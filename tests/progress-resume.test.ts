@@ -67,7 +67,7 @@ test("resume: fishing retains its sequential scoring and resumes at the first un
 
 test("checkpoints: stable snapshots survive JSON storage and never depend on newly shuffled questions", () => {
     const first = new QuizSession(quiz); first.submitAnswerFor(4, answer(4));
-    const saved = saveCheckpoint({ studentId: "ani", runId: "run-one", startedAt, quiz, progress: { quiz: first.snapshot(), misses: 0 } });
+    const saved = saveCheckpoint({ studentId: "jeni", runId: "run-one", startedAt, quiz, progress: { quiz: first.snapshot(), misses: 0 } });
     const restored = sanitizeCheckpoint(JSON.parse(JSON.stringify(saved)))!;
     const newlyShuffled = { ...quiz, questions: [...questions].reverse() };
     assert.notDeepEqual(restored.quiz.questions.map((q) => q.id), newlyShuffled.questions.map((q) => q.id));
@@ -79,12 +79,12 @@ test("checkpoints: stable snapshots survive JSON storage and never depend on new
 
 test("checkpoints: a stale run cannot erase a newer checkpoint; owners and quizzes stay separate", () => {
     const progress = { quiz: new QuizSession(quiz).snapshot() };
-    saveCheckpoint({ studentId: "ani", runId: "new-run", startedAt, quiz, progress });
+    saveCheckpoint({ studentId: "jeni", runId: "new-run", startedAt, quiz, progress });
     saveCheckpoint({ studentId: "budi", runId: "other-student", startedAt, quiz, progress });
-    removeCheckpoint("ani", quiz.id, "old-run");
-    assert.equal(checkpointStore.get(checkpointId("ani", quiz.id))?.runId, "new-run");
-    removeCheckpoint("ani", quiz.id, "new-run");
-    assert.equal(checkpointStore.get(checkpointId("ani", quiz.id)), undefined);
+    removeCheckpoint("jeni", quiz.id, "old-run");
+    assert.equal(checkpointStore.get(checkpointId("jeni", quiz.id))?.runId, "new-run");
+    removeCheckpoint("jeni", quiz.id, "new-run");
+    assert.equal(checkpointStore.get(checkpointId("jeni", quiz.id)), undefined);
     assert.equal(checkpointStore.get(checkpointId("budi", quiz.id))?.runId, "other-student");
 });
 
@@ -102,7 +102,7 @@ test("checkpoints: malformed/duplicate answers and unknown versions are rejected
 
 test("resume: one run creates one attempt even if completion is delivered twice after reload", () => {
     const first = new QuizSession({ ...quiz, questions: [questions[0]] }); first.submitAnswer(answer(0));
-    const input = { student: { id: "ani", name: "Ani" }, summary: first.summary(), startedAt, runId: "same-completion" };
+    const input = { student: { id: "jeni", name: "jeni" }, summary: first.summary(), startedAt, runId: "same-completion" };
     const a = recordAttempt(input), b = recordAttempt(input);
     assert.equal(a.id, b.id); assert.equal(a.completedAt, b.completedAt);
     assert.equal(attemptStore.getSnapshot().filter((attempt) => attempt.id === a.id).length, 1);
@@ -123,7 +123,7 @@ test("storage: a failed strict write is atomic and reports failure instead of pr
 
 test("attempt durability: quota errors never acknowledge an in-memory result or delete the checkpoint", () => {
     const first = new QuizSession({ ...quiz, questions: [questions[0]] }); first.submitAnswer(answer(0));
-    const input = { student: { id: "quota-student", name: "Ani" }, summary: first.summary(), startedAt, runId: "quota-run" };
+    const input = { student: { id: "quota-student", name: "jeni" }, summary: first.summary(), startedAt, runId: "quota-run" };
     saveCheckpoint({ studentId: input.student.id, runId: input.runId, startedAt, quiz, progress: { quiz: first.snapshot() } });
     const persistentCheckpoint = data.get("learning-world.lms.checkpoints.v1");
     const write = window.localStorage.setItem;

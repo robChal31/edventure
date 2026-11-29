@@ -35,7 +35,7 @@ test("question images: only bounded, actual raster data is accepted, never remot
 
 test("question images: a corrupted saved image invalidates the checkpoint rather than losing an image-only question", () => {
     const question = questionFromDraft({ ...emptyDraft("true_false"), image }, "image", "2026-10-23");
-    const checkpoint = { version: 1, studentId: "ani", runId: "run", startedAt: "2026-10-23T00:00:00Z", savedAt: "2026-10-23T00:00:01Z",
+    const checkpoint = { version: 1, studentId: "jeni", runId: "run", startedAt: "2026-10-23T00:00:00Z", savedAt: "2026-10-23T00:00:01Z",
         quiz: { id: "image-quiz", name: "Pictures", activityId: "fishing", questions: [question] }, progress: { quiz: { version: 1, answers: [] } } };
     assert.ok(sanitizeCheckpoint(checkpoint));
     assert.equal(sanitizeCheckpoint({ ...checkpoint, quiz: { ...checkpoint.quiz, questions: [{ ...question, image: { ...image, src: "bad" } }] } }), null);
@@ -54,7 +54,7 @@ test("i18n: Indonesian and English UI, interpolation and legacy native game prom
 test("i18n: unknown/teacher content is never reinterpreted by count templates", () => {
     const custom = "No one has played yet. Share the student codes in my own way.";
     assert.equal(translate("id", custom), custom);
-    assert.equal(translate("en", "Nama kuis buatan Ibu Ani"), "Nama kuis buatan Ibu Ani");
+    assert.equal(translate("en", "Nama kuis buatan Ibu Jeni"), "Nama kuis buatan Ibu Jeni");
 });
 
 test("i18n: every static translated UI message and activity instruction has an Indonesian/English pair", () => {
@@ -85,7 +85,7 @@ test("i18n: every static translated UI message and activity instruction has an I
 test("question images: CSV identifies image-only prompts by description without embedding raster data", () => {
     const question = questionFromDraft({ ...emptyDraft("true_false"), image }, "image", "2026-10-23");
     const csv = attemptsToCsv([{
-        id: "image-attempt", studentId: "ani", studentName: "Ani", quizId: "image-quiz", quizName: "Plants", activityId: "fishing",
+        id: "image-attempt", studentId: "jeni", studentName: "Jeni", quizId: "image-quiz", quizName: "Plants", activityId: "fishing",
         startedAt: "2026-10-23T00:00:00Z", completedAt: "2026-10-23T00:00:01Z", total: 1, correct: 1, score: 100,
         records: [{ question, answer: { type: "true_false", value: true }, correct: true }],
     }]);
