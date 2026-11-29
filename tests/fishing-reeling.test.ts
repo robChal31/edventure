@@ -265,7 +265,7 @@ test("fishing results UI: 100% academic score can honestly coexist with zero cau
 });
 
 /** Exercise the actual Phaser activity state machine with fake visuals/time, not copied logic. */
-function activityHarness(progress?: ActivityProgress) {
+function activityHarness(progress?: ActivityProgress, reducedMotion = false) {
     let now = 0;
     type Timer = { at: number; removed: boolean; callback: () => void; loop?: number; remove: () => void };
     const timers: Timer[] = [], events: GameEvent[] = [], effects: string[] = [], sounds: string[] = [], poses: string[] = [];
@@ -292,14 +292,20 @@ function activityHarness(progress?: ActivityProgress) {
         dive(duration: number, callback: () => void) { later(duration, callback); }
     }
     class Surface { hasOpenWater = true; randomReachablePoint() { return null; } }
-    class Water { ripple() {} bubbles() {} splash() {} dust() {} }
+    const water: { kind: string; args: number[] }[] = [];
+    class Water {
+        ripple(...args: number[]) { water.push({ kind: "ripple", args }); }
+        splash(...args: number[]) { water.push({ kind: "splash", args }); }
+        bubbles() {} dust() {}
+    }
     class Feedback { clear() {} exclaim() {} sparkles() { effects.push("sparkles"); } popup(text: string) { effects.push(text); } }
     class School { destroy() {} }
     const sandboxModule = { exports: {} };
     const compiled = ts.transpileModule(readFileSync("src/game/activities/fishing/fishing-activity.ts", "utf8"), {
         compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
     }).outputText;
-    runInNewContext(compiled, { module: sandboxModule, exports: sandboxModule.exports, require: (path: string) => {
+    runInNewContext(compiled, { module: sandboxModule, exports: sandboxModule.exports,
+        window: { matchMedia: () => ({ matches: reducedMotion }) }, require: (path: string) => {
         if (path === "phaser") return { Math: { Between: (min: number) => min } };
         if (path.endsWith("/grading")) return { describeCorrectAnswer: () => "12" };
         if (path.endsWith("/sfx")) return { sfx: new Proxy({}, { get: (_target, key: string) => {
@@ -349,7 +355,7 @@ function activityHarness(progress?: ActivityProgress) {
             activity.update(now, 1000 / 60); advance(1000 / 60);
         }
     };
-    return { activity, events, effects, sounds, poses, advance, latestReel, castAndAnswer, closeQuestion, win };
+    return { activity, events, effects, sounds, poses, water, advance, latestReel, castAndAnswer, closeQuestion, win };
 }
 
 test("fishing activity: feedback and actual question-unmount receipt precede reeling; only winning triggers original +1/leap", () => {
@@ -507,4 +513,57 @@ test("fishing feedback: restart and travel/destroy cancel owned sound, and stale
     assert.equal(h.sounds.filter(s => s === "reeling:stop").length, 2);
     h.activity.fishingReelInput(current, { type: "hold", held: true }); h.advance(10000);
     assert.equal(h.sounds.filter(s => s === "reeling:start").length, 2);
+});
+
+test("fishing intensity feedback: one water response per surge, tense recordings even in-zone, no extra effects on re-hold or unpause", () => {
+    const h = activityHarness(); h.castAndAnswer(correct); h.closeQuestion();
+    let state = h.latestReel()!;
+    for (let i = 0; i < 120 && state.fight !== "surge"; i++) {
+        h.activity.fishingReelInput(state.id, { type: "hold", held: state.fish >= state.zone });
+        h.activity.update(i * 16, 1000 / 60); state = h.latestReel()!;
+    }
+    assert.equal(state.fight, "surge"); assert.equal(state.tracking, true);
+    const surgeRipples = () => h.water.filter(e => e.kind === "ripple" && e.args[2] === 10 && e.args[3] === 450).length;
+    const surgeSplashes = () => h.water.filter(e => e.kind === "splash" && e.args[2] === 2 && e.args[3] === 6).length;
+    assert.equal(surgeRipples(), 1); assert.equal(surgeSplashes(), 1);
+    h.activity.fishingReelInput(state.id, { type: "hold", held: true });
+    assert.equal(h.sounds.at(-1), "reeling:tense", "the original tense recording reinforces the surge, not just a missed zone");
+    for (const held of [false, true, false, true]) h.activity.fishingReelInput(state.id, { type: "hold", held });
+    h.activity.fishingReelInput(state.id, { type: "pause", paused: true });
+    h.activity.update(0, 60000);
+    h.activity.fishingReelInput(state.id, { type: "pause", paused: false });
+    h.activity.fishingReelInput(state.id, { type: "hold", held: true });
+    for (let i = 0; i < 10; i++) h.activity.update(i * 8, 1000 / 120);
+    assert.equal(surgeRipples(), 1); assert.equal(surgeSplashes(), 1, "do not spawn effects per frame or restart the same surge");
+    h.activity.destroy(); const count = h.water.length; h.activity.update(0, 100); h.advance(10000);
+    assert.equal(h.water.length, count, "travel cancels old feedback");
+});
+
+test("fishing intensity feedback: a resumed pending fight has no made-up splash at the dry-land spawn", () => {
+    const session = new FishingSession(single); session.answer(correct);
+    const h = activityHarness(session.snapshot()); h.activity.create();
+    let state = h.latestReel()!;
+    for (let i = 0; i < 120 && state.fight !== "surge"; i++) {
+        h.activity.fishingReelInput(state.id, { type: "hold", held: state.fish >= state.zone });
+        h.activity.update(i * 16, 1000 / 60); state = h.latestReel()!;
+    }
+    assert.equal(state.fight, "surge"); assert.equal(h.water.length, 0);
+    h.activity.destroy();
+});
+
+test("fishing intensity feedback: reduced motion suppresses extra surge splashes, not game state or real reel audio", () => {
+    const h = activityHarness(undefined, true); h.castAndAnswer(correct); h.closeQuestion();
+    let state = h.latestReel()!;
+    for (let i = 0; i < 120 && state.fight !== "surge"; i++) {
+        h.activity.fishingReelInput(state.id, { type: "hold", held: state.fish >= state.zone });
+        h.activity.update(i * 16, 1000 / 60); state = h.latestReel()!;
+    }
+    assert.equal(state.fight, "surge");
+    assert.equal(h.water.filter(e => e.kind === "splash" && e.args[2] === 2).length, 0);
+    assert.equal(h.water.filter(e => e.kind === "ripple" && e.args[2] === 10).length, 0);
+    h.activity.fishingReelInput(state.id, { type: "hold", held: true });
+    assert.equal(h.sounds.at(-1), "reeling:tense");
+    h.win(); h.advance(4000);
+    const event = h.events.find(e => e.type === "complete"); assert.ok(event?.type === "complete");
+    assert.equal(event.summary.correct, 1); assert.equal(event.summary.fishing?.caught, 1);
 });

@@ -101,7 +101,7 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   zoom COVER, setidaknya satu sumbu menampilkan seluruh map sehingga gerak kamera
   pada sumbu itu memang dibatasi.
 
-### Fishing — hold/release reeling prototype
+### Fishing — hold/release surge fights
 
 - Lempar kail, tunggu gigitan, dan jawab seperti sebelumnya. **Salah → ikan lepas**.
   **Benar → feedback 2,2 detik → kartu soal benar-benar ditutup → tantangan reeling**.
@@ -109,6 +109,18 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   bukan gambar baru. **Tahan F / Spasi atau tombol** menggeser zona hijau ke kanan;
   **lepas** menggesernya ke kiri. Ikan bergerak halus di lintasan yang terbaca.
   Jaga ikan di zona untuk mengisi meter: penuh = tertangkap, kosong = lepas.
+- Tarik-ulur lebih intens: **3 pola gerak + versi cerminnya** dipilih dari ID tiap
+  challenge, deterministik tanpa RNG per frame. Ikan bergantian meluncur, memberi
+  aba-aba arah **360ms**, lalu meronta lebih cepat sebelum pulih. Tidak ada teleport.
+  Zona mulai **28%**, kontrol lebih responsif (**0,6 bar/detik**); saat meter mencapai
+  **75%**, zona perlahan menyempit ke **24%** selama sekitar 0,8 detik. Fase akhir
+  tidak bolak-balik jika meter turun. Toleransi keluar zona **100ms** memberi ruang
+  koreksi, tetapi terus salah arah tetap bisa kehilangan ikan. Tuning terpusat di
+  `REELING_RULES` pada `reeling-challenge.ts`.
+- Status arah, warna batas air dan riak menandai sentakan; meter waktu aktif menipis
+  dan peringatan muncul saat hampir lepas. Efek tambahan hanya di ikan/tali/air,
+  **tanpa menggoyang kamera/box atau kedipan layar**. Petunjuk rinci opsional dan
+  cue pembaca layar tersedia dalam ID/EN; intro singkat tidak diperpanjang.
 - Bar menampilkan **pelampung → benang → ikan**, tanpa gambar joran. Pelampung
   adalah crop **6×4** piksel dari frame idle-down asli, bukan artwork pengganti;
   ikan asli diperbesar **3×** (2× di layar pendek). Tali menegang saat ditahan dan
@@ -121,7 +133,7 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   berganti sisi, atau berpindah mengikuti karakter. Kepadatan isi responsif dan
   kedua tombol **≥44px** tetap seperti sebelumnya; kamera tidak mengubah CSS panel.
 - Memakai rekaman **`smooth_reeling_sound.mp3`** saat ikan di zona hijau dan
-  **`tense_reeling_sound.mp3`** saat di luar zona, dengan crossfade tanpa restart
+  **`tense_reeling_sound.mp3`** saat di luar zona atau saat meronta, dengan crossfade tanpa restart
   tiap frame. Keduanya dipreload/decode sekali per AudioContext, hanya terdengar
   selama tombol ditahan, dan dimiliki tiap hold. Dilepas/menu/blur/selesai/restart/
   travel langsung menghentikannya dengan fade singkat; fetch/decode yang terlambat

@@ -85,13 +85,24 @@ export default function FishingReelPanel({ state, controller, suspended, onPause
     const paused = suspended || state.paused;
     const active = state.stage === "reeling" && !paused;
     const pulling = active && state.holding;
+    const remainingMs = Math.max(0, state.limitMs - state.elapsedMs);
+    const danger = active && (state.progress <= 0.2 || remainingMs <= 2000);
+    const cue = paused ? "Paused" : ready ? "Watch the surge arrow!"
+        : state.fight === "warning" ? (state.fightDirection > 0 ? "Surge right soon →" : "← Surge left soon")
+        : state.fight === "surge" ? (state.fightDirection > 0 ? "Surging right →" : "← Surging left")
+        : danger ? "Fish slipping away!" : state.finishing ? "Last push!"
+        : state.tracking ? "In the zone!" : "Follow the fish!";
+    // Announce meaningful phase changes, not every tracking-edge crossing or timer tick.
+    const announcement = paused ? "Paused" : ready ? "Ready when you are"
+        : state.fight !== "steady" || danger ? cue : state.finishing ? "Last push!" : "Fish on!";
     const fishX = Math.round(state.fish * 500);
     // Same horizontal coordinates as the actual catch game; the curve is cosmetic only.
     const line = `M 30 37 Q ${Math.round((30 + fishX) / 2)} ${pulling ? 36 : 88} ${fishX} 58`;
     return <section className="fishing-reel-shell" role="region" aria-labelledby={headingId} aria-describedby={instructionsId}
         inert={suspended} aria-hidden={suspended || undefined} data-reel-id={state.id} data-stage={state.stage}
-        data-fish={state.fish} data-zone={state.zone} data-progress={state.progress} data-paused={paused}
-        data-active={active} data-reeling={pulling}>
+        data-fish={state.fish} data-zone={state.zone} data-zone-width={state.zoneWidth} data-progress={state.progress} data-paused={paused}
+        data-active={active} data-reeling={pulling} data-fight={state.fight} data-fight-direction={state.fightDirection}
+        data-finishing={state.finishing} data-danger={danger}>
         <div className="fishing-reel-panel pixel-panel world-hud-panel">
             <header className="flex items-center justify-between gap-3">
                 <h2 id={headingId} className="font-pixel text-[10px] leading-relaxed text-amber-200 sm:text-xs">{t("REEL IT IN!")}</h2>
@@ -101,12 +112,13 @@ export default function FishingReelPanel({ state, controller, suspended, onPause
                         <path d="M10 3V8 M17 10H12 M10 17V12 M3 10H8" />
                     </svg>
                     <span aria-hidden="true">{t(paused ? "Paused" : ready ? "Ready when you are" : pulling ? "Reeling" : "Line released")}</span>
-                    <span className="sr-only" role="status">{t(paused ? "Paused" : ready ? "Ready when you are" : "Fish on!")}</span>
+                    <span className="sr-only" role="status">{t(announcement)}</span>
                 </span>
             </header>
             <p id={instructionsId} className="fishing-reel-instructions mt-2 text-sm leading-snug text-slate-100">
                 <span className="fishing-reel-instruction-full">{t("Keep the fish in the green zone. Hold: right. Release: left.")}</span>
                 <span className="fishing-reel-instruction-short">{t("Fish in green. Hold → Release ←")}</span>
+                <span className="sr-only"> {t("An arrow warns before each surge. The zone narrows near the catch.")}</span>
             </p>
             <div className={`fishing-reel-water ${state.tracking ? "is-tracking" : "is-slipping"}`} aria-hidden="true">
                 <span className="fishing-reel-zone" style={{ left: `${(state.zone - state.zoneWidth / 2) * 100}%`, width: `${state.zoneWidth * 100}%` }} />
@@ -117,11 +129,13 @@ export default function FishingReelPanel({ state, controller, suspended, onPause
                 <span className="fishing-reel-bobber" style={{ backgroundImage: `url("${REEL_BOBBER_ICON}")` }} />
                 <span className="fishing-reel-wake" style={{ left: `${state.fish * 100}%` }} />
                 <span className="fishing-reel-fish" style={{ left: `${state.fish * 100}%`, backgroundImage: `url("${REEL_FISH_ICON}")` }} />
+                {active && state.fight !== "steady" && <span className="fishing-reel-surge-arrow" style={{ left: `${state.fish * 100}%` }}>{state.fightDirection > 0 ? "»" : "«"}</span>}
                 <span className="fishing-reel-direction">{state.holding ? "→" : "←"}</span>
+                <span className="fishing-reel-clock" style={{ width: `${remainingMs / state.limitMs * 100}%` }} />
             </div>
             <div className="fishing-reel-status mt-2 flex items-center justify-between gap-3 text-xs text-slate-100" aria-hidden="true">
-                <span>{t(state.tracking ? "In the zone!" : "Follow the fish!")}</span>
-                <span className="tabular-nums">{ready ? t("Hold to start") : t("{seconds}s left", { seconds: Math.max(0, Math.ceil((state.limitMs - state.elapsedMs) / 1000)) })}</span>
+                <span className="fishing-reel-cue">{t(cue)}</span>
+                <span className="shrink-0 tabular-nums">{ready ? t("Hold to start") : t("{seconds}s left", { seconds: Math.ceil(remainingMs / 1000) })}</span>
             </div>
             <div className="fishing-reel-progress" role="progressbar" aria-label={t("Reeling progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
                 <div style={{ width: `${percent}%` }} />

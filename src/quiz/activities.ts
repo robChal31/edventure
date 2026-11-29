@@ -87,6 +87,7 @@ export const ACTIVITIES: ActivityDefinition[] = [
                 "A question appears: answer it.",
                 "Correct → reeling challenge. Wrong → the fish escapes and the right answer is shown.",
                 "Hold F / Space or the button to move the green zone right; release to move left. Keep the fish inside to fill the catch meter.",
+                "An arrow warns before each surge. The zone narrows near the catch.",
                 "Full meter = fish caught. Empty meter or time runs out = fish escapes. Your answer stays correct; continue to the next question.",
                 "The challenge waits for your first hold. Menus and background tabs pause it; Let fish go skips the catch without changing your score.",
             ],
