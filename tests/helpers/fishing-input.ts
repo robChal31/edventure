@@ -1,14 +1,14 @@
 import type { FishingReelInput, FishingReelState } from "../../src/game/activities/fishing/reeling-challenge";
 
-/** Drive the real public input API; never skip a clash, edit model state, or award a catch. */
-export function hybridInput(state: FishingReelState, send: (input: FishingReelInput) => void,
-    { track = true, winClash = true } = {}) {
-    if (state.stage === "ready") { send({ type: "hold", held: true }); return; }
-    if (state.stage !== "reeling") return;
-    if (state.clash.phase === "tracking") send({ type: "hold", held: track ? state.fish >= state.zone : state.fish < state.zone });
-    else if (state.clash.phase === "ready") send(state.clash.assist ? { type: "hold", held: true } : { type: "tap" });
-    else if (state.clash.phase === "active") {
-        if (state.clash.assist) send({ type: "hold", held: winClash });
-        else if (winClash) send({ type: "tap" });
-    }
+/** Deliberate, paced public inputs, never a snapshot edit, skipped mechanic, or awarded catch. */
+export function createReelDriver(tapEveryMs = 500) {
+    let id = "", lastTapMs = -Infinity;
+    return (state: FishingReelState, send: (input: FishingReelInput) => void, pulling = true) => {
+        if (state.id !== id) { id = state.id; lastTapMs = -Infinity; }
+        if (state.paused || (state.stage !== "ready" && state.stage !== "reeling")) return;
+        if (state.assist) send({ type: "hold", held: pulling });
+        else if (pulling && state.elapsedMs - lastTapMs + 1e-6 >= tapEveryMs) {
+            send({ type: "tap" }); lastTapMs = state.elapsedMs;
+        }
+    };
 }

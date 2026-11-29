@@ -10,6 +10,7 @@ import { playReelingLoop, preloadReelingSounds, REELING_SOUND } from "../src/gam
 import { ASSET_KEYS, PLAYER_ANIMATION_KEYS } from "../src/game/common/assets";
 import FishingReelPanel, { REEL_BOBBER_ICON } from "../src/components/student/fishing-reel-panel";
 import { ReelingChallenge } from "../src/game/activities/fishing/reeling-challenge";
+import { reelLinePath, reelPose } from "../src/game/activities/fishing/reeling-presentation";
 import { hasTranslation, translate } from "../src/i18n/translate";
 
 class AudioParamStub {
@@ -200,23 +201,21 @@ test("native reeling pose: missing animation never resolves the catch or strands
         [["fishing_roll_down", 4], ["fishing_roll_back", 4], ["fishing_roll_side", 4]]);
 });
 
-test("reeling presentation: original bobber and fish (no rod), taut vs slack line, crank state, localized labels and honest pause", () => {
+test("reeling presentation: original bobber/fish (no rod), connected tension, crank, localized cues and honest pause", () => {
     const icon = readFileSync(`public${REEL_BOBBER_ICON}`); assert.equal(icon.readUInt32BE(16), 6); assert.equal(icon.readUInt32BE(20), 4);
-    const model = new ReelingChallenge("visible"); model.input({ type: "hold", held: true });
+    const model = new ReelingChallenge("visible"); model.input({ type: "tap" }); model.update(100);
     const state = model.snapshot(), original = JSON.stringify(state);
-    const render = (suspended = false, holding = state.holding) => renderToStaticMarkup(createElement(FishingReelPanel, {
-        state: { ...state, holding }, controller: null, suspended, onPause: () => {},
+    const render = (suspended = false, effort = state.effort, tension = state.tension) => renderToStaticMarkup(createElement(FishingReelPanel, {
+        state: { ...state, effort, tension }, controller: null, suspended, onPause: () => {},
     }));
-    const held = render();
-    assert.ok(held.includes('data-reeling="true"')); assert.ok(held.includes('data-active="true"'));
+    const held = render(); assert.ok(held.includes('data-reeling="true"')); assert.ok(held.includes('data-active="true"'));
     for (const part of ["fishing-reel-line", "fishing-reel-bobber", "fishing-reel-wake", "fishing-reel-spool"]) assert.ok(held.includes(part));
-    assert.ok(held.includes('d="M 250 18 Q 250 42 250 66"'));
-    assert.ok(render(false, false).includes('d="M 250 18 Q 278 84 250 66"'));
-    assert.ok(held.includes(translate("id", "Reeling"))); assert.ok(render(false, false).includes(translate("id", "Line released")));
+    assert.ok(held.includes(`d="${reelLinePath(reelPose(state))}"`));
+    assert.notEqual(render(false, false, 0.2), held, "tension/effort, not a separate steering mode, drives the presentation");
+    assert.ok(held.includes(translate("id", "Reeling"))); assert.ok(render(false, false).includes(translate("id", "Fish on!")));
     assert.ok(render(true).includes('data-reeling="false"')); assert.ok(render(true).includes('data-active="false"'));
-    assert.equal(JSON.stringify(state), original, "all visual effects are cosmetic, never edits to the catch simulation");
-    assert.ok(!held.includes("fishing-reel-rod"));
-    for (const label of ["Reeling", "Line released", "Float over fish. Hold → Release ←"]) assert.ok(hasTranslation(label));
+    assert.equal(JSON.stringify(state), original, "presentation never edits the catch simulation"); assert.ok(!held.includes("fishing-reel-rod"));
+    for (const label of ["Reeling", "Fish pulling!", "Tap to start"]) assert.ok(hasTranslation(label));
     const css = readFileSync("src/app/globals.css", "utf8");
     assert.ok(css.includes("background-size: 192px 48px")); assert.ok(css.includes("background-size: 128px 32px"));
     assert.ok(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.fishing-reel-spool[\s\S]*?animation: none !important/.test(css));
