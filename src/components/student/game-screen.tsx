@@ -23,6 +23,7 @@ import EquipmentPicker from "./equipment-picker";
 import GameHelp from "./game-help";
 import GameMenu from "./game-menu";
 import FishingReelPanel from "./fishing-reel-panel";
+import { useGameCameraFrame } from "./use-game-camera-frame";
 import type { FishingReelState } from "@/game/activities/fishing/reeling-challenge";
 import InventoryPanel from "./inventory-panel";
 import type { InventoryItems } from "@/game/inventory/inventory";
@@ -63,6 +64,8 @@ export default function GameScreen({ initialQuiz, playerName, renderHub, badge, 
     const [loading, setLoading] = useState(0);
     const [music, setMusic] = useState<MusicState>({ available: false, enabled: true, playing: false });
     const [mapId, setMapId] = useState<MapId | null>(null);
+    const stage = useRef<HTMLDivElement>(null);
+    useGameCameraFrame(stage, controller, mapId);
     const [activityId, setActivityId] = useState<ActivityId | null>(null);
     const [travelling, setTravelling] = useState(false);
     const [phase, setPhase] = useState<ActivityPhase>("idle");
@@ -289,21 +292,21 @@ export default function GameScreen({ initialQuiz, playerName, renderHub, badge, 
     const statusLine = activityId ? activity.copy.status[phase] : undefined;
     const leaveLabel = leaveAction === "reload" ? "reload" : leaveAction === "hub" ? "return to village" : "exit";
 
-    return <div className="relative h-full w-full overflow-hidden bg-[#edf9fb]">
+    return <div ref={stage} className="relative h-full w-full overflow-hidden bg-[#edf9fb]">
         <PhaserGame options={gameOptions} onReady={handleReady} />
         {!mapId && <div className="absolute inset-0"><WorldLoading progress={loading} /></div>}
-        {ribbon && <div className="pointer-events-none absolute left-1/2 top-2 z-10 -translate-x-1/2 rounded-md bg-violet-600/90 px-3 py-1 font-pixel text-[9px] text-white shadow">{t(ribbon)}</div>}
+        {ribbon && <div data-camera-obstacle className="pointer-events-none absolute left-1/2 top-2 z-10 -translate-x-1/2 rounded-md bg-violet-600/90 px-3 py-1 font-pixel text-[9px] text-white shadow">{t(ribbon)}</div>}
         {isHub && !travelling && <>
-            {badge && <div className="game-hub-header pointer-events-auto absolute left-2 top-2 max-w-[calc(100%-76px)] sm:left-3 sm:top-3">{badge}</div>}
+            {badge && <div data-camera-obstacle className="game-hub-header pointer-events-auto absolute left-2 top-2 max-w-[calc(100%-76px)] sm:left-3 sm:top-3">{badge}</div>}
             {!resumeCandidate && renderHub && <HubOverlay renderHub={renderHub} controls={hubControls} />}
         </>}
         {activityId && !travelling && <ActivityHud roomName={activeQuiz ? systemQuestText(activeQuiz.id, "name", activeQuiz.name, t) : t(activity.label)}
             questionNumber={hud.questionNumber} total={hud.total} answered={hud.answered} round={hud.round} rounds={hud.rounds} mode={hud.mode} />}
         {prompt && !summary && !current && !travelling && <div className="equipment-prompt pointer-events-none absolute inset-x-0 z-10 flex justify-center px-3">
-            <div className="lw-pop-in pixel-panel world-hud-panel max-w-[92vw] rounded-lg bg-slate-900 px-4 py-2 text-center text-sm text-amber-200">{t(prompt)}</div>
+            <div data-camera-obstacle className="lw-pop-in pixel-panel world-hud-panel max-w-[92vw] rounded-lg bg-slate-900 px-4 py-2 text-center text-sm text-amber-200">{t(prompt)}</div>
         </div>}
         {statusLine && !summary && !current && <div className="pointer-events-none absolute inset-x-0 top-20 flex justify-center">
-            <span className="font-pixel world-hud-panel rounded px-3 py-1 text-[10px] text-sky-200">{t(statusLine)}</span>
+            <span data-camera-obstacle className="font-pixel world-hud-panel rounded px-3 py-1 text-[10px] text-sky-200">{t(statusLine)}</span>
         </div>}
         {activityId && current && !summary && <QuestionCard key={`${current.questionNumber}-${current.question.id}`} cue={activity.copy.questionCue} shortAnswerHint={activity.copy.shortAnswerHint} feedbackCopy={activity.copy.answerFeedback}
             question={current.question} questionNumber={current.questionNumber} total={current.total} reveal={reveal} closing={closeRequest !== null}

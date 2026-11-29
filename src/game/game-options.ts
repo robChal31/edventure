@@ -9,6 +9,7 @@ import type {
 import type { ActivityProgress } from "@/quiz/progress";
 import type { FishingReelInput, FishingReelState } from "./activities/fishing/reeling-challenge";
 import type { MapId } from "./world/maps/map-registry";
+import type { CameraOcclusion } from "./camera/camera-framing";
 
 import type { MusicState } from "./common/audio/map-music";
 import type { EquipmentId, EquipmentState } from "./equipment/equipment";
@@ -119,8 +120,8 @@ export type ActivityController = {
     questionClosed(requestId: number): void;
     /** Challenge-scoped input never reaches world movement or answers, including stale releases. */
     fishingReelInput(id: string, input: FishingReelInput): void;
-    /** Presentation-only space for the fixed reel footer; never changes world/quiz state. */
-    setReelingPanelHeight?(pixels: number): void;
+    /** Presentation-only UI bounds, normalized to the game stage. Never changes map/quiz state. */
+    setCameraOcclusions?(rects: readonly CameraOcclusion[]): void;
     answer(answer: AnswerValue): void;
     /** Replay the current quiz from question 1 on the same map. */
     restart(): void;

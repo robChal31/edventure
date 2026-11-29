@@ -108,7 +108,7 @@ export class GameScene extends Phaser.Scene {
             },
             questionClosed: (id) => this.#activity?.questionClosed?.(id),
             fishingReelInput: (id, input) => this.#activity?.fishingReelInput?.(id, input),
-            setReelingPanelHeight: (height) => this.#playerCamera?.setBottomInset(this.#phase === "reel-challenge" ? height : 0),
+            setCameraOcclusions: (rects) => this.#playerCamera?.setOcclusions(rects),
             answer: (answer) => this.#activity?.answer(answer),
             restart: () => {
                 this.#controls?.reset();
@@ -312,7 +312,9 @@ export class GameScene extends Phaser.Scene {
     // ─────────────────────────────────────────
 
     #initCamera(): void {
-        this.#playerCamera = new PlayerCamera(this, this.#player);
+        this.#playerCamera = new PlayerCamera(this, this.#player, {
+            x: 0, y: 0, width: this.#worldMap.widthInPixels, height: this.#worldMap.heightInPixels,
+        });
     }
 
     // ─────────────────────────────────────────
@@ -420,7 +422,6 @@ export class GameScene extends Phaser.Scene {
         if (event.type === "phase") {
             this.#phase = event.phase;
             this.#controls.reset();
-            if (event.phase !== "reel-challenge") this.#playerCamera?.setBottomInset(0);
         }
         this.#options?.onEvent(event);
         this.#syncEquipment();
