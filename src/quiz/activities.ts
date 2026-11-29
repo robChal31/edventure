@@ -86,7 +86,7 @@ export const ACTIVITIES: ActivityDefinition[] = [
                 "Wait until something bites. Press F to reel in early if you want to cast again.",
                 "A question appears: answer it.",
                 "Correct → reeling challenge. Wrong → the fish escapes and the right answer is shown.",
-                "Hold F / Space or the button to move the green zone right; release to move left. Keep the fish inside to fill the catch meter.",
+                "Hold F / Space or the button to move the float right; release to drift left. Keep the fish in the glow beneath it to fill the catch meter.",
                 "An arrow warns before each surge. The zone narrows near the catch.",
                 "Full meter = fish caught. Empty meter or time runs out = fish escapes. Your answer stays correct; continue to the next question.",
                 "The challenge waits for your first hold. Menus and background tabs pause it; Let fish go skips the catch without changing your score.",
@@ -94,7 +94,7 @@ export const ACTIVITIES: ActivityDefinition[] = [
             controls: [
                 ["Arrow keys", "Walk"],
                 ["F or Space", "Use equipped tool (rod: cast / reel in)"],
-                ["Hold F / Space", "Reeling: hold right, release left; keep the fish in the green zone"],
+                ["Hold F / Space", "Reeling: hold right, release left; align the float above the fish"],
                 ["Equipment slot", "Choose a tool or empty hands"],
                 ["1–4 or A–D", "Choose an answer"],
                 ["T / F", "True or false"],

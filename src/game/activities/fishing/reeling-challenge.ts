@@ -1,16 +1,16 @@
 /** A deterministic hold/release fight. No browser, Phaser, quiz grading or wall-clock timers. */
 export const REELING_RULES = {
-    zoneWidth: 0.28,
+    zoneWidth: 0.34,
     zoneSpeed: 0.6,
     initialProgress: 0.4,
-    gainPerSecond: 0.16,
-    lossPerSecond: 0.26,
-    graceMs: 650,
-    slipGraceMs: 100,
+    gainPerSecond: 0.18,
+    lossPerSecond: 0.2,
+    graceMs: 800,
+    slipGraceMs: 180,
     limitMs: 9000,
-    warningMs: 360,
+    warningMs: 500,
     finishingProgress: 0.75,
-    finishingZoneWidth: 0.24,
+    finishingZoneWidth: 0.3,
     finishingShrinkPerSecond: 0.05,
 } as const;
 
@@ -23,6 +23,8 @@ export type FishingReelState = {
     id: string;
     stage: "ready" | "reeling" | "caught" | "escaped";
     fish: number;
+    /** Actual swim direction for the original sprite; independent of the next surge cue. */
+    fishDirection: -1 | 1;
     zone: number;
     zoneWidth: number;
     progress: number;
@@ -64,13 +66,14 @@ function fishAt(time: number, route: readonly FishLeg[], mirrored: boolean) {
             const direction = surge ? Math.sign(finish - start) : warning ? Math.sign(next[1] - finish) : 0;
             return {
                 fish: mirrored ? 1 - position : position,
+                fishDirection: ((finish > start ? 1 : -1) * (mirrored ? -1 : 1)) as -1 | 1,
                 fight: surge ? "surge" as const : warning ? "warning" as const : "steady" as const,
                 fightDirection: (direction === 0 ? 0 : mirrored ? -direction : direction) as -1 | 0 | 1,
             };
         }
         startMs = endMs; start = finish;
     }
-    return { fish: mirrored ? 1 - start : start, fight: "steady" as const, fightDirection: 0 as const };
+    return { fish: mirrored ? 1 - start : start, fishDirection: 1 as const, fight: "steady" as const, fightDirection: 0 as const };
 }
 
 export class ReelingChallenge {
@@ -83,7 +86,7 @@ export class ReelingChallenge {
         const seed = seedFor(id);
         this.#route = routes[(seed >>> 1) % routes.length];
         this.#mirrored = Boolean(seed & 1);
-        this.#state = { id, stage: "ready", fish: 0.5, zone: 0.5, zoneWidth: REELING_RULES.zoneWidth,
+        this.#state = { id, stage: "ready", fish: 0.5, fishDirection: 1, zone: 0.5, zoneWidth: REELING_RULES.zoneWidth,
             progress: REELING_RULES.initialProgress, elapsedMs: 0, limitMs: REELING_RULES.limitMs,
             holding: false, paused: false, tracking: true, fight: "steady", fightDirection: 0, finishing: false };
     }

@@ -210,13 +210,13 @@ test("reeling presentation: original bobber and fish (no rod), taut vs slack lin
     const held = render();
     assert.ok(held.includes('data-reeling="true"')); assert.ok(held.includes('data-active="true"'));
     for (const part of ["fishing-reel-line", "fishing-reel-bobber", "fishing-reel-wake", "fishing-reel-spool"]) assert.ok(held.includes(part));
-    assert.ok(held.includes('d="M 30 37 Q 140 36 250 58"'));
-    assert.ok(render(false, false).includes('d="M 30 37 Q 140 88 250 58"'));
+    assert.ok(held.includes('d="M 250 18 Q 250 42 250 66"'));
+    assert.ok(render(false, false).includes('d="M 250 18 Q 278 84 250 66"'));
     assert.ok(held.includes(translate("id", "Reeling"))); assert.ok(render(false, false).includes(translate("id", "Line released")));
     assert.ok(render(true).includes('data-reeling="false"')); assert.ok(render(true).includes('data-active="false"'));
     assert.equal(JSON.stringify(state), original, "all visual effects are cosmetic, never edits to the catch simulation");
     assert.ok(!held.includes("fishing-reel-rod"));
-    for (const label of ["Reeling", "Line released", "Fish in green. Hold → Release ←"]) assert.ok(hasTranslation(label));
+    for (const label of ["Reeling", "Line released", "Float over fish. Hold → Release ←"]) assert.ok(hasTranslation(label));
     const css = readFileSync("src/app/globals.css", "utf8");
     assert.ok(css.includes("background-size: 192px 48px")); assert.ok(css.includes("background-size: 128px 32px"));
     assert.ok(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.fishing-reel-spool[\s\S]*?animation: none !important/.test(css));

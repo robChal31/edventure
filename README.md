@@ -105,26 +105,33 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
 
 - Lempar kail, tunggu gigitan, dan jawab seperti sebelumnya. **Salah → ikan lepas**.
   **Benar → feedback 2,2 detik → kartu soal benar-benar ditutup → tantangan reeling**.
-- Panel air horizontal memakai frame pertama **Clownfish 16×16 asli** dari icon pack,
-  bukan gambar baru. **Tahan F / Spasi atau tombol** menggeser zona hijau ke kanan;
-  **lepas** menggesernya ke kiri. Ikan bergerak halus di lintasan yang terbaca.
-  Jaga ikan di zona untuk mengisi meter: penuh = tertangkap, kosong = lepas.
-- Tarik-ulur lebih intens: **3 pola gerak + versi cerminnya** dipilih dari ID tiap
-  challenge, deterministik tanpa RNG per frame. Ikan bergantian meluncur, memberi
-  aba-aba arah **360ms**, lalu meronta lebih cepat sebelum pulih. Tidak ada teleport.
-  Zona mulai **28%**, kontrol lebih responsif (**0,6 bar/detik**); saat meter mencapai
-  **75%**, zona perlahan menyempit ke **24%** selama sekitar 0,8 detik. Fase akhir
-  tidak bolak-balik jika meter turun. Toleransi keluar zona **100ms** memberi ruang
-  koreksi, tetapi terus salah arah tetap bisa kehilangan ikan. Tuning terpusat di
-  `REELING_RULES` pada `reeling-challenge.ts`.
-- Status arah, warna batas air dan riak menandai sentakan; meter waktu aktif menipis
+- Box menjadi **jendela bawah air**: permukaan air di atas, pelampung bergerak
+  kiri–kanan sesuai kontrol, tali turun ke ikan, dan rumput laut asli di dasar.
+  **Tahan F / Spasi atau tombol** menggeser pelampung beserta sorotan tangkap ke
+  kanan; **lepas** ke kiri. Ikan berenang di bawah dan membalik mengikuti arah
+  geraknya. Tali menegang saat ditahan, melengkung saat dilepas, dengan kedua ujung
+  selalu mengikuti pelampung dan ikan. Sorotan lembut tetap sama lebarnya dengan
+  zona kontak yang benar-benar dipakai gameplay—bukan efek yang menipu.
+- Tetap memakai frame pertama **Clownfish 16×16 asli**, bukan gambar pengganti.
+  Frame kayu `ui/fishing-window.png` adalah crop persis **(1,9,30,19)** dari
+  `farm asset pack/Objects/Exterior/Notice Boards.png`, dirender nine-slice. Rumput
+  laut memakai frame **(32,16,16,16)** dari `Objects/Exterior/Beach/sea coral.png`
+  pada skala native 1×/2×. Tidak ada artwork generatif atau perubahan aset map.
+- Intensitas sentakan dipertahankan: **3 pola gerak + versi cerminnya**, dipilih
+  dari ID challenge tanpa RNG per frame atau teleport. Tuning lebih ramah: aba-aba
+  **500ms**, zona awal **34%**, zona akhir **30%** saat meter mencapai **75%**,
+  menyempit halus selama sekitar 0,8 detik. Kontrol tetap **0,6 bar/detik**; meter
+  naik **0,18/detik**, turun **0,20/detik**, dengan toleransi awal **800ms** dan
+  toleransi keluar zona singkat **180ms**. Kesalahan bisa dikoreksi, tetapi terus
+  salah arah tetap kehilangan ikan. Tuning terpusat di `REELING_RULES`.
+- Status arah, kilau permukaan dan riak menandai sentakan; meter waktu aktif menipis
   dan peringatan muncul saat hampir lepas. Efek tambahan hanya di ikan/tali/air,
   **tanpa menggoyang kamera/box atau kedipan layar**. Petunjuk rinci opsional dan
   cue pembaca layar tersedia dalam ID/EN; intro singkat tidak diperpanjang.
 - Bar menampilkan **pelampung → benang → ikan**, tanpa gambar joran. Pelampung
   adalah crop **6×4** piksel dari frame idle-down asli, bukan artwork pengganti;
   ikan asli diperbesar **3×** (2× di layar pendek). Tali menegang saat ditahan dan
-  mengendur saat dilepas, gulungan berputar, serta ikan melawan dengan riak kecil.
+  mengendur saat dilepas, gulungan berputar, serta riak muncul di pelampung.
   Animasi dekoratif mengikuti reduced motion. Karakter di dunia memakai tag
   **`fishing_roll_*` asli** selama menahan tombol, kembali ke `fishing_hooked_*`
   saat melepas—bukan mengambil ikan sebelum challenge selesai. Resume di rumah
