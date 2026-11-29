@@ -80,6 +80,20 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
 - Fishing dimulai di depan pintu rumah nelayan pada dermaga, `(456, 536)` dalam
   piksel map. Geometri Tiled dan gabungan collision otomatis + authored tetap utuh.
 
+### Camera — original view on every map
+
+- **Semua map** (village, beach/Fishing, farm/Catching Bugs dan deep_forest/Forest
+  Serenade) kembali memakai setting kamera sebelum eksperimen framing UI:
+  native follow dengan smoothing **0,08** pada kedua sumbu dan pixel rounding.
+- Zoom kembali ke **COVER**: `max(lebar layar / lebar map, tinggi layar / tinggi map)`,
+  tanpa pembulatan integer atau minimum zoom tambahan. Zoom hanya dihitung ulang
+  saat ukuran layar/orientasi berubah. Batas kamera tetap mengikuti map asli.
+- Tidak ada lagi kamera khusus Fishing, pan/zoom penghindar box, pengukuran alpha
+  sprite atau observer box UI. Soal, menu, inventory dan reeling tidak mengatur
+  posisi kamera. Panel tetap di tempat semula dan bisa menutupi dunia/player di
+  belakangnya. Full-screen viewport, map, spawn, collision dan gameplay tidak berubah.
+- Listener resize dilepas saat shutdown/travel agar kamera map lama tidak ikut aktif.
+
 ### Fishing — hold/release reeling prototype
 
 - Lempar kail, tunggu gigitan, dan jawab seperti sebelumnya. **Salah → ikan lepas**.
@@ -99,21 +113,6 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
 - Box reeling **selalu di bawah-tengah**, di posisi semula: tidak memilih sudut,
   berganti sisi, atau berpindah mengikuti karakter. Kepadatan isi responsif dan
   kedua tombol **≥44px** tetap seperti sebelumnya; kamera tidak mengubah CSS panel.
-- **Khusus Fishing / map beach: clamped follow biasa (gaya Stardew Valley).** Player
-  berada di tengah layar selama viewport masih di dalam map. Begitu pinggiran layar
-  menyentuh batas map, kamera berhenti pada sumbu tersebut dan player bergerak ke
-  pinggir layar. Bergerak kembali ke bagian dalam membuat kamera mengikuti lagi.
-- Kamera fishing **tidak lagi menghindari box otomatis**. Soal, feedback, reeling,
-  menu/panduan/inventory, pergantian bahasa dan animasi hold/release tidak memicu
-  pan, perubahan offset, atau switching zoom. Tidak ada observer box/scan alpha
-  animasi pada jalur kamera fishing; panel tetap di posisi semula dan dapat menutupi
-  dunia di belakangnya. Prioritas revisi ini adalah gerak kamera yang stabil.
-- Zoom integer hanya ditentukan oleh ukuran layar/map dan dihitung ulang saat
-  resize/orientasi, bukan saat fase aktivitas berubah. Viewport tetap selayar penuh
-  dan tidak membuka area kosong di luar map. Tidak ada padding/terrain baru, pemindahan
-  player/panel, atau perubahan map, collision UNION dan spawn. Follow dihentikan dan
-  listener resize dilepas saat shutdown/travel. Kamera village, Catching Bugs dan Forest Serenade
-  belum diubah oleh revisi ini.
 - Memakai rekaman **`smooth_reeling_sound.mp3`** saat ikan di zona hijau dan
   **`tense_reeling_sound.mp3`** saat di luar zona, dengan crossfade tanpa restart
   tiap frame. Keduanya dipreload/decode sekali per AudioContext, hanya terdengar

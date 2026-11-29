@@ -39,7 +39,7 @@ export default function ResultsScreen({ summary, primary, secondary, note, saveE
 
     return (
         <div className="lw-fade-in absolute inset-0 z-30 flex items-center justify-center bg-slate-950/80 p-4">
-            <div data-camera-obstacle className="lw-pop-in pixel-panel relative max-h-[92dvh] w-[min(94vw,620px)] overflow-y-auto rounded-2xl border-4 border-amber-700 bg-slate-900 p-6">
+            <div className="lw-pop-in pixel-panel relative max-h-[92dvh] w-[min(94vw,620px)] overflow-y-auto rounded-2xl border-4 border-amber-700 bg-slate-900 p-6">
                 {pct >= 80 && <Confetti pieces={36} />}
 
                 <h2 className="text-center font-pixel text-lg text-amber-300">{t("QUEST COMPLETE")}</h2>

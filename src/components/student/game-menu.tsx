@@ -56,7 +56,7 @@ export default function GameMenu({ open, onOpenChange, suspended = false, help, 
     };
 
     return <>
-        <button data-camera-obstacle ref={trigger} type="button" aria-label={t("Game menu")} title={t("Game menu")} aria-haspopup="dialog"
+        <button ref={trigger} type="button" aria-label={t("Game menu")} title={t("Game menu")} aria-haspopup="dialog"
             aria-expanded={open && !suspended} aria-controls={dialogId} aria-describedby={saveError ? warningId : undefined}
             onMouseDown={event => event.preventDefault()} onClick={() => onOpenChange(!open)}
             onKeyDown={isolateTriggerActivation} onKeyUp={isolateTriggerActivation}

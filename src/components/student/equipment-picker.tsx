@@ -50,9 +50,9 @@ export default function EquipmentPicker({ state, onEquip, onOpenChange }: {
     }, [open]);
 
     return (
-        <div data-camera-obstacle ref={root} className="equipment-dock" onKeyDown={(event) => { if (open && event.key !== "Escape") event.stopPropagation(); }}>
+        <div ref={root} className="equipment-dock" onKeyDown={(event) => { if (open && event.key !== "Escape") event.stopPropagation(); }}>
             {open && !state.locked && (
-                <div data-camera-obstacle id={id} role="group" aria-label={t("Choose equipment")} className="equipment-picker pixel-panel rounded-xl bg-slate-950/95 p-3 text-slate-100">
+                <div id={id} role="group" aria-label={t("Choose equipment")} className="equipment-picker pixel-panel rounded-xl bg-slate-950/95 p-3 text-slate-100">
                     <p className="mb-1 font-pixel text-[9px] uppercase text-amber-200">{t("Equipment")}</p>
                     <p className="mb-3 text-xs text-slate-400">{t("F / Space uses the selected tool.")}</p>
                     <div className="grid grid-cols-3 gap-2">
