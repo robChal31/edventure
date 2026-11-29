@@ -70,6 +70,7 @@ export default function QuestBoard({ controls, quests, buildQuiz, autoOpen = fal
         <>
             <div className="hub-quest-trigger absolute right-2 top-16 sm:right-3 sm:top-[68px]">
                 <button
+                    data-camera-obstacle
                     type="button"
                     tabIndex={-1}
                     onMouseDown={(e) => e.preventDefault()}

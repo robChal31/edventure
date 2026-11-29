@@ -96,16 +96,28 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   **`fishing_roll_*` asli** selama menahan tombol, kembali ke `fishing_hooked_*`
   saat melepas—bukan mengambil ikan sebelum challenge selesai. Resume di rumah
   tidak mengarang cast/ikan di darat.
-- Box reeling kembali **selalu di bawah-tengah**, di posisi semula: tidak memilih
-  sudut, berganti sisi, atau berpindah mengikuti karakter. Hanya kepadatan isi yang
-  menyesuaikan viewport; kedua tombol tetap **≥44px**. Tinggi footer dilaporkan ke
-  kamera agar player berada di tengah area map yang tersisa di atas box.
-- Kamera semua map berpusat pada player tanpa lerp tertinggal/dead zone, bukan lagi
-  zoom `cover` seluruh map. Zoom integer menjaga pixel art tetap terbaca dan sama
-  lintas map. Bahkan di tepi map/dermaga player tetap di tengah; area di luar map
-  memakai backdrop gelap, bukan tile baru. Batas fisik dunia, collision UNION,
-  geometri map dan spawn tidak berubah. Resize/orientasi menghitung ulang framing;
-  selesai/restart/travel menghapus inset reeling dan mengembalikan pusat layar.
+- Box reeling **selalu di bawah-tengah**, di posisi semula: tidak memilih sudut,
+  berganti sisi, atau berpindah mengikuti karakter. Kepadatan isi responsif dan
+  kedua tombol **≥44px** tetap seperti sebelumnya; kamera tidak mengubah CSS panel.
+- Kamera mengikuti player di tengah map dan **berhenti di tepi map**, bukan memaksa
+  player selalu center sampai memperlihatkan area kosong. Zoom integer dipertahankan;
+  map kecil memakai minimum zoom yang menutup seluruh layar tanpa keluar map.
+- Batas nyata kartu soal, reeling, panduan/menu, HUD dan panel lain dilaporkan oleh
+  satu observer UI. Kamera mencari pan terdekat **di dalam map** agar piksel karakter
+  beserta joran bebas dari box (termasuk ke samping box jika di ujung dermaga).
+  Margin transparan sprite tidak dianggap karakter; union piksel animasi asli dicache
+  supaya pergantian frame tidak membuat framing bergetar. Hooked/roll memakai union
+  bersama agar hold/release tidak memindahkan kamera bolak-balik.
+- Pan diprioritaskan; jika tidak ada pan aman, dicoba paling banyak dua langkah zoom
+  integer tambahan. Bila box memenuhi layar/posisi player membuat framing mustahil,
+  kamera tetap bounded pada view dasar terbaik—**bukan** menambah tekstur, memindah
+  player/panel, memperbesar area bermain, membelah viewport, atau zoom ekstrem.
+  Kartu soal/panduan hampir selayar (terutama landscape pendek), atau HUD di pojok
+  map, masih bisa menutupi player bila tidak tersedia ruang legal; ini bukan jaminan
+  semua overlay selalu bisa dihindari. Batas fisik dunia, collision UNION, geometri
+  map dan spawn tidak berubah.
+  Resize/orientasi, ukuran/bahasa panel dan travel memperbarui framing; observer dan
+  listener lama dilepas saat unmount/shutdown.
 - Memakai rekaman **`smooth_reeling_sound.mp3`** saat ikan di zona hijau dan
   **`tense_reeling_sound.mp3`** saat di luar zona, dengan crossfade tanpa restart
   tiap frame. Keduanya dipreload/decode sekali per AudioContext, hanya terdengar
