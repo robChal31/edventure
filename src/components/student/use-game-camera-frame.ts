@@ -10,6 +10,8 @@ const PANELS = 'dialog[open], [role="dialog"], [data-camera-obstacle]';
 /** Report visible UI bounds only. No panel styles, player positions or map data are ever written. */
 export function useGameCameraFrame(ref: RefObject<HTMLElement | null>, controller: ActivityController | null, mapId: MapId | null): void {
     useLayoutEffect(() => {
+        // Fishing uses plain clamped follow: do not measure or react to its HTML panels.
+        if (mapId === "beach") return;
         const stage = ref.current;
         if (!stage || !controller?.setCameraOcclusions || !mapId) return;
         let pending = 0, stopped = false;
