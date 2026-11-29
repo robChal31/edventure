@@ -80,11 +80,13 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
 - Fishing dimulai di depan pintu rumah nelayan pada dermaga, `(456, 536)` dalam
   piksel map. Geometri Tiled dan gabungan collision otomatis + authored tetap utuh.
 
-### Camera — original view on every map
+### Camera — smooth clamped follow on every map
 
 - **Semua map** (village, beach/Fishing, farm/Catching Bugs dan deep_forest/Forest
-  Serenade) kembali memakai setting kamera sebelum eksperimen framing UI:
-  native follow dengan smoothing **0,08** pada kedua sumbu dan pixel rounding.
+  Serenade) memakai native follow dengan smoothing **0,08** pada kedua sumbu dan
+  pixel rounding. `#initCamera()` dipanggil setelah player dibuat; follow dan bounds
+  diatur di satu tempat. Kamera mengejar tengah secara halus (ada sedikit lag saat
+  bergerak), lalu berhenti pada batas map sementara player dapat mendekati tepi layar.
 - Zoom kembali ke **COVER**: `max(lebar layar / lebar map, tinggi layar / tinggi map)`,
   tanpa pembulatan integer atau minimum zoom tambahan. Zoom hanya dihitung ulang
   saat ukuran layar/orientasi berubah. Batas kamera tetap mengikuti map asli.
@@ -92,7 +94,12 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   sprite atau observer box UI. Soal, menu, inventory dan reeling tidak mengatur
   posisi kamera. Panel tetap di tempat semula dan bisa menutupi dunia/player di
   belakangnya. Full-screen viewport, map, spawn, collision dan gameplay tidak berubah.
-- Listener resize dilepas saat shutdown/travel agar kamera map lama tidak ikut aktif.
+- Resize dengan ukuran nol/tidak valid diabaikan. Listener resize dan target follow
+  dilepas saat shutdown/travel agar kamera map lama tidak ikut aktif.
+- Lerp lebih kecil (misalnya **0,04**) terasa lebih lambat/mengambang; lebih besar
+  (**0,15–0,2**) lebih responsif. **1** mengikuti langsung tanpa smoothing. Dengan
+  zoom COVER, setidaknya satu sumbu menampilkan seluruh map sehingga gerak kamera
+  pada sumbu itu memang dibatasi.
 
 ### Fishing — hold/release reeling prototype
 
