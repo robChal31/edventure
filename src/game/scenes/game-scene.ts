@@ -171,8 +171,8 @@ export class GameScene extends Phaser.Scene {
         this.#initWorld();
         this.#initMapAnimations();
         this.#initObjects();
-        this.#initCamera();
         this.#initPlayer();
+        this.#initCamera();
         this.#initSystems();
         this.#marker = new TargetMarker(this);
         this.#collisionSystem.setup();
@@ -307,26 +307,31 @@ export class GameScene extends Phaser.Scene {
     // ─────────────────────────────────────────
 
     #initCamera(): void {
+        const camera = this.cameras.main;
         const worldWidth = this.#worldMap.widthInPixels;
         const worldHeight = this.#worldMap.heightInPixels;
 
-        this.cameras.main.resetFX();
-        this.cameras.main.setBounds(0, 0, worldWidth, worldHeight);
+        camera.resetFX();
+        camera.roundPixels = true;
+        camera.setBounds(0, 0, worldWidth, worldHeight);
 
         const applyZoom = () => {
-            const zoomX = this.scale.width / worldWidth;
-            const zoomY = this.scale.height / worldHeight;
+            const { width, height } = this.scale;
+            if (width <= 0 || height <= 0 || !Number.isFinite(width + height)) return;
 
-            // COVER — pakai max, TANPA floor
-            const zoom = Math.max(zoomX, zoomY);
-
-            this.cameras.main.setZoom(zoom);
+            const zoomX = width / worldWidth;
+            const zoomY = height / worldHeight;
+            camera.setZoom(Math.max(zoomX, zoomY)); // COVER, tanpa pembulatan zoom.
         };
 
         applyZoom();
+        // Phaser menghaluskan follow lalu membatasi scroll pada tepi map per sumbu.
+        camera.startFollow(this.#player, true, 0.08, 0.08);
+
         this.scale.on("resize", applyZoom);
         this.events.once("shutdown", () => {
             this.scale.off("resize", applyZoom);
+            camera.stopFollow(); // Lepaskan target kamera milik scene ini, bukan map berikutnya.
         });
     }
 
@@ -364,13 +369,6 @@ export class GameScene extends Phaser.Scene {
         }
 
         this.#nameConnector = this.add.graphics().setName("player-name-connector").setDepth(DEPTH_CONFIG.WORLD_UI - 1).setVisible(false);
-
-        this.cameras.main.startFollow(
-            this.#player,
-            true,
-            0.08,
-            0.08
-        );
     }
 
     #equipmentState(): EquipmentState {
