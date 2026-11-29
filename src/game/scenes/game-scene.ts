@@ -32,6 +32,7 @@ import { INVENTORY_PICKUP, addItem, type InventoryItems, type PickupRequest } fr
 import { collectItem, inventoryStore } from "@/lms/repositories/inventory-repository";
 import { sfx } from "../common/audio/sfx";
 import { PlayerCamera } from "../camera/player-camera";
+import { FishingCamera } from "../camera/fishing-camera";
 
 /** Data passed to `scene.restart()` when travelling between maps. */
 type GameSceneData = {
@@ -77,7 +78,7 @@ export class GameScene extends Phaser.Scene {
         window.removeEventListener("keydown", this.#unlockAudio, true);
     };
     #music?: MapMusic;
-    #playerCamera?: PlayerCamera;
+    #playerCamera?: PlayerCamera | FishingCamera;
 
     // Per-run state (reset in init/create on every map load).
     #mapId: MapId = HUB_MAP_ID;
@@ -108,7 +109,10 @@ export class GameScene extends Phaser.Scene {
             },
             questionClosed: (id) => this.#activity?.questionClosed?.(id),
             fishingReelInput: (id, input) => this.#activity?.fishingReelInput?.(id, input),
-            setCameraOcclusions: (rects) => this.#playerCamera?.setOcclusions(rects),
+            setCameraOcclusions: (rects) => {
+                // Fishing deliberately ignores even stale UI measurements arriving during travel.
+                if (this.#playerCamera instanceof PlayerCamera) this.#playerCamera.setOcclusions(rects);
+            },
             answer: (answer) => this.#activity?.answer(answer),
             restart: () => {
                 this.#controls?.reset();
@@ -312,9 +316,13 @@ export class GameScene extends Phaser.Scene {
     // ─────────────────────────────────────────
 
     #initCamera(): void {
-        this.#playerCamera = new PlayerCamera(this, this.#player, {
+        const bounds = {
             x: 0, y: 0, width: this.#worldMap.widthInPixels, height: this.#worldMap.heightInPixels,
-        });
+        };
+        // Limit the simpler follow behavior to fishing's beach; other maps stay unchanged.
+        this.#playerCamera = this.#mapId === "beach"
+            ? new FishingCamera(this, this.#player, bounds)
+            : new PlayerCamera(this, this.#player, bounds);
     }
 
     // ─────────────────────────────────────────

@@ -120,7 +120,7 @@ export type ActivityController = {
     questionClosed(requestId: number): void;
     /** Challenge-scoped input never reaches world movement or answers, including stale releases. */
     fishingReelInput(id: string, input: FishingReelInput): void;
-    /** Presentation-only UI bounds, normalized to the game stage. Never changes map/quiz state. */
+    /** Presentation-only UI bounds normalized to the game stage. Fishing's clamped follow ignores these. */
     setCameraOcclusions?(rects: readonly CameraOcclusion[]): void;
     answer(answer: AnswerValue): void;
     /** Replay the current quiz from question 1 on the same map. */

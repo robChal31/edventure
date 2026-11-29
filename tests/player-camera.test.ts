@@ -6,6 +6,8 @@ import { PlayerCamera } from "../src/game/camera/player-camera";
 import { CameraActorBounds } from "../src/game/camera/actor-bounds";
 import { framePlayerCamera, playerCameraZoom, type CameraRect, type CameraFrame } from "../src/game/camera/camera-framing";
 
+// Adaptive framing is retained for non-fishing maps. These synthetic solver/actor fixtures
+// (including legacy rod-sized bounds) are NOT Fishing's active camera policy; see fishing-camera.test.ts.
 const map = { x: 0, y: 0, width: 960, height: 640 };
 const actorAt = (x: number, y: number) => ({ x: x - 10, y: y - 22, width: 20, height: 30 });
 const overlap = (a: CameraRect, b: CameraRect) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x))
@@ -28,7 +30,7 @@ test("bounded camera: integer exploration zoom also fills small maps on tall/wid
     }
 });
 
-test("bounded camera: follows in the middle, stops independently at each map edge and preserves the pier spawn", () => {
+test("adaptive solver (non-fishing): without obstacles, base follow clamps independently at each map edge", () => {
     for (const target of [{ x: 480, y: 320 }, { x: 456, y: 536 }, { x: 24, y: 24 }, { x: 936, y: 616 }, { x: 24, y: 320 }]) {
         const f = framePlayerCamera({ width: 1280, height: 800, map, target, actor: actorAt(target.x, target.y), obstacles: [] });
         assert.equal(f.x, Math.max(320, Math.min(640, target.x)));
@@ -44,14 +46,14 @@ test("bounded camera: an overlapping box reframes above it with the smallest leg
     assert.equal(overlap(project(actor, f, 1280, 800), obstacles[0]), 0);
 });
 
-test("bounded camera: at the bottom pier edge, pans BESIDE the fixed footer instead of outside the map", () => {
+test("adaptive solver (non-fishing): at a bottom map edge, pans beside a fixed overlay without leaving the map", () => {
     const target = { x: 456, y: 536 }, actor = actorAt(target.x, target.y), obstacles = [{ x: 370, y: 459, width: 540, height: 329 }];
     const f = framePlayerCamera({ width: 1280, height: 800, map, target, actor, obstacles });
     assert.equal(f.clear, true); assert.equal(f.zoom, 2); assert.ok(f.x > target.x); assert.equal(f.y, 440);
     bounded(f, 1280, 800); assert.equal(overlap(project(actor, f, 1280, 800), obstacles[0]), 0);
 });
 
-test("bounded camera: a small integer zoom can solve a portrait edge when no safe pan exists; it restores when UI closes", () => {
+test("adaptive solver (non-fishing): limited zoom can solve a portrait edge when no safe pan exists; it restores when UI closes", () => {
     const target = { x: 456, y: 536 }, actor = actorAt(target.x, target.y), obstacles = [{ x: 12, y: 650, width: 366, height: 182 }];
     const f = framePlayerCamera({ width: 390, height: 844, map, target, actor, obstacles });
     assert.equal(f.clear, true); assert.equal(f.zoom, 3); bounded(f, 390, 844);
@@ -60,10 +62,9 @@ test("bounded camera: a small integer zoom can solve a portrait edge when no saf
     assert.equal(normal.zoom, 2); bounded(normal, 390, 844);
 });
 
-test("bounded camera: the native downward rod union clears the lowest usable pier in narrow portrait and short landscape", () => {
+test("adaptive solver (non-fishing): tall actor bounds at a map edge can clear overlays in narrow portrait and short landscape", () => {
     const target = { x: 520, y: 560 };
-    // Alpha-union of the actual fishing_hooked_down + fishing_roll_down exports,
-    // including the line/bobber at y + 30, not just the character's feet/body.
+    // Keep the legacy tall-sprite geometry as a solver regression, not a fishing visibility requirement.
     const actor = { x: target.x - 9, y: target.y - 14, width: 21, height: 44 };
     for (const [width, height] of [[600, 800], [540, 720], [390, 844], [320, 568], [320, 480], [480, 320], [568, 320]]) {
         const panelHeight = height < 420 ? 130 : 181.75;
@@ -76,7 +77,7 @@ test("bounded camera: the native downward rod union clears the lowest usable pie
     }
 });
 
-test("bounded camera: on a 480x320 teacher preview, tight legal clearance wins over hiding the rod", () => {
+test("adaptive solver (non-fishing): on a 480x320 view, tight legal clearance wins over hiding a tall actor", () => {
     const target = { x: 520, y: 560 }, actor = { x: 511, y: 546, width: 21, height: 44 };
     const obstacles = [{ x: 12, y: 178, width: 456, height: 130 }, { x: 8, y: 8, width: 167.703125, height: 87.75 },
         { x: 120, y: 8, width: 240, height: 35 }, { x: 428, y: 8, width: 44, height: 44 }];
@@ -203,9 +204,9 @@ test("camera actor bounds: hooked/roll share a cached union so holding or releas
     } finally { if (previous) Object.defineProperty(globalThis, "document", previous); else Reflect.deleteProperty(globalThis, "document"); }
 });
 
-test("bounded camera integration: maps/physics remain authored; full-screen viewport and all overlay types use one read-only measurement hook", () => {
+test("non-fishing camera integration: authored maps/physics and existing UI-aware framing remain unchanged", () => {
     const scene = readFileSync("src/game/scenes/game-scene.ts", "utf8"), camera = readFileSync("src/game/camera/player-camera.ts", "utf8");
-    assert.ok(scene.includes("new PlayerCamera(this, this.#player, {")); assert.ok(scene.includes("width: this.#worldMap.widthInPixels"));
+    assert.ok(scene.includes("new PlayerCamera(this, this.#player, bounds)")); assert.ok(scene.includes("width: this.#worldMap.widthInPixels"));
     assert.ok(scene.includes("setCameraOcclusions:")); assert.ok(!scene.includes("setBottomInset")); assert.ok(scene.includes("this.#playerCamera?.destroy()"));
     assert.ok(camera.includes("camera.setBounds(map.x, map.y, map.width, map.height)")); assert.ok(camera.includes("camera.setViewport(0, 0, width, height)"));
     assert.ok(!camera.includes("removeBounds")); assert.ok(!camera.includes("setBackgroundColor"));

@@ -88,7 +88,7 @@ export default function FishingReelPanel({ state, controller, suspended, onPause
     const fishX = Math.round(state.fish * 500);
     // Same horizontal coordinates as the actual catch game; the curve is cosmetic only.
     const line = `M 30 37 Q ${Math.round((30 + fishX) / 2)} ${pulling ? 36 : 88} ${fishX} 58`;
-    return <section data-camera-obstacle className="fishing-reel-shell" role="region" aria-labelledby={headingId} aria-describedby={instructionsId}
+    return <section className="fishing-reel-shell" role="region" aria-labelledby={headingId} aria-describedby={instructionsId}
         inert={suspended} aria-hidden={suspended || undefined} data-reel-id={state.id} data-stage={state.stage}
         data-fish={state.fish} data-zone={state.zone} data-progress={state.progress} data-paused={paused}
         data-active={active} data-reeling={pulling}>
