@@ -5,6 +5,7 @@
  */
 
 import { playSerenadeFinale } from "./serenade-music";
+import { playReelingLoop } from "./reeling-sound";
 
 let ctx: AudioContext | null = null;
 
@@ -98,6 +99,8 @@ export const sfx = {
             tone(1100, 800, 0.03, "square", 0.02, when)
         );
     },
+    /** Sustained, owned ratchet while the player holds the reel; caller must cancel on release/pause. */
+    reelingLoop(): () => void { return playReelingLoop(getCtx()); },
     bite(): void {
         tone(700, 900, 0.08, "square", 0.05);
         tone(900, 1200, 0.08, "square", 0.05, 0.09);

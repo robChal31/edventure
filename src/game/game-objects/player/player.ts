@@ -354,6 +354,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.#playFishingAnimation("hooked", this.#fishingFacing, {}, true);
     }
 
+    /** Hold feedback only: loop the original roll tag without retrieving/resolving the cast. */
+    public playFishingReel(): void {
+        if (!this.#isFishing) return;
+        this.#playFishingAnimation("roll", this.#fishingFacing, {}, true);
+    }
+
     /**
      * The result of the question: the caught fish (or an empty hook) is
      * shown, then the line is reeled in.

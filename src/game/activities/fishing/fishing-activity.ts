@@ -56,6 +56,8 @@ export class FishingActivity implements Activity {
     #closeGate = new QuestionCloseGate();
     #reel: ReelingChallenge | null = null;
     #reelPublishMs = 0;
+    #reelPulling = false;
+    #stopReelSound: (() => void) | null = null;
     /** Bumped whenever a round is cancelled so stale callbacks do nothing. */
     #round = 0;
 
@@ -188,9 +190,8 @@ export class FishingActivity implements Activity {
 
     public fishingReelInput(id: string, input: FishingReelInput): void {
         if (this.#phase !== "reel-challenge" || this.#reel?.snapshot().id !== id) return;
-        const wasReady = this.#reel.snapshot().stage === "ready";
         this.#reel.input(input);
-        if (wasReady && this.#reel.snapshot().stage === "reeling") sfx.reel();
+        this.#syncReelingFeedback();
         this.#publishReel();
         this.#resolveReel();
     }
@@ -212,6 +213,7 @@ export class FishingActivity implements Activity {
         const state = this.#reel.snapshot();
         if (state.stage !== "reeling" || state.paused) return;
         this.#reel.update(delta);
+        this.#syncReelingFeedback();
         this.#reelPublishMs += Number.isFinite(delta) ? Math.max(0, delta) : 0;
         // The model runs every frame; React receives at most 30 visual updates/second.
         if (this.#reelPublishMs >= 1000 / 30) this.#publishReel();
@@ -391,6 +393,25 @@ export class FishingActivity implements Activity {
         this.#publishReel();
     }
 
+    /** Presentation follows hold transitions, never frame count or academic correctness. */
+    #syncReelingFeedback(): void {
+        const state = this.#reel?.snapshot();
+        const pulling = Boolean(state?.stage === "reeling" && state.holding && !state.paused);
+        if (pulling === this.#reelPulling) return;
+        if (!pulling) { this.#stopReelingFeedback(); return; }
+        this.#reelPulling = true;
+        this.#stopReelSound = sfx.reelingLoop();
+        this.player.playFishingReel();
+    }
+
+    #stopReelingFeedback(restorePlayer = true): void {
+        const wasPulling = this.#reelPulling;
+        this.#reelPulling = false;
+        this.#stopReelSound?.();
+        this.#stopReelSound = null;
+        if (wasPulling && restorePlayer && this.player.active) this.player.playFishingBite();
+    }
+
     #publishReel(): void {
         this.#reelPublishMs = 0;
         this.emit({ type: "fishing:reel", state: this.#reel?.snapshot() ?? null });
@@ -400,6 +421,7 @@ export class FishingActivity implements Activity {
         const stage = this.#reel?.snapshot().stage;
         if (stage !== "caught" && stage !== "escaped") return;
         const caught = stage === "caught";
+        this.#stopReelingFeedback();
         this.#reel = null;
         this.#publishReel();
         if (!this.#session.resolveCatch(caught)) return;
@@ -581,6 +603,7 @@ export class FishingActivity implements Activity {
     /** Cancels everything in flight for the current challenge. */
     #clearRound(): void {
         this.#round += 1;
+        this.#stopReelingFeedback(false);
         this.#closeGate.cancel();
         this.#reel = null;
         this.#publishReel();

@@ -268,7 +268,7 @@ test("fishing results UI: 100% academic score can honestly coexist with zero cau
 function activityHarness(progress?: ActivityProgress) {
     let now = 0;
     type Timer = { at: number; removed: boolean; callback: () => void; loop?: number; remove: () => void };
-    const timers: Timer[] = [], events: GameEvent[] = [], effects: string[] = [], sounds: string[] = [];
+    const timers: Timer[] = [], events: GameEvent[] = [], effects: string[] = [], sounds: string[] = [], poses: string[] = [];
     const later = (delay: number, callback: () => void, loop?: number) => {
         const timer: Timer = { at: now + delay, removed: false, callback, loop, remove() { this.removed = true; } };
         timers.push(timer); return timer;
@@ -302,7 +302,11 @@ function activityHarness(progress?: ActivityProgress) {
     runInNewContext(compiled, { module: sandboxModule, exports: sandboxModule.exports, require: (path: string) => {
         if (path === "phaser") return { Math: { Between: (min: number) => min } };
         if (path.endsWith("/grading")) return { describeCorrectAnswer: () => "12" };
-        if (path.endsWith("/sfx")) return { sfx: new Proxy({}, { get: (_target, key: string) => () => sounds.push(key) }) };
+        if (path.endsWith("/sfx")) return { sfx: new Proxy({}, { get: (_target, key: string) => {
+            if (key !== "reelingLoop") return () => sounds.push(key);
+            return () => { sounds.push("reeling:start"); let stopped = false;
+                return () => { if (!stopped) sounds.push("reeling:stop"); stopped = true; }; };
+        } }) };
         if (path.endsWith("/debug-config")) return { DEBUG_CONFIG: {} };
         if (path.endsWith("/water-debug")) return {};
         if (path.endsWith("/water-surface")) return { WaterSurface: Surface };
@@ -324,7 +328,8 @@ function activityHarness(progress?: ActivityProgress) {
     const activity = new FishingActivity({ quiz: single, progress, emit: e => events.push(e), mapObjects: [], worldMap: {} as never,
         scene: { time: { delayedCall: later, addEvent: (config: { delay: number; loop: boolean; callback: () => void }) => later(config.delay, config.callback, config.loop ? config.delay : undefined) } } as never,
         player: { x: 376, y: 360, active: true, castLine: (_water: boolean, landed: () => void, done: () => void) => { landed(); done(); },
-            playFishingIdle() {}, playFishingBite() {}, stopFishing() {}, setInputLocked() {}, showCatch: (_success: boolean, done: () => void) => done(),
+            playFishingIdle() {}, playFishingBite() { poses.push("hooked"); }, playFishingReel() { poses.push("roll"); },
+            stopFishing() {}, setInputLocked() {}, showCatch: (_success: boolean, done: () => void) => done(),
             reelIn: (done?: () => void) => done?.() } as never });
     const latestReel = (): FishingReelState | null => {
         const event = [...events].reverse().find(e => e.type === "fishing:reel");
@@ -343,7 +348,7 @@ function activityHarness(progress?: ActivityProgress) {
             activity.update(now, 1000 / 60); advance(1000 / 60);
         }
     };
-    return { activity, events, effects, sounds, advance, latestReel, castAndAnswer, closeQuestion, win };
+    return { activity, events, effects, sounds, poses, advance, latestReel, castAndAnswer, closeQuestion, win };
 }
 
 test("fishing activity: feedback and actual question-unmount receipt precede reeling; only winning triggers original +1/leap", () => {
@@ -424,4 +429,67 @@ test("fishing activity: ready/paused reels do not publish continuous React updat
     for (let i = 0; i < 600; i += 1) h.activity.update(i * 16, 16);
     assert.equal(h.events.length, pausedEvents);
     assert.equal(h.latestReel()?.progress, REELING_RULES.initialProgress);
+});
+
+test("fishing feedback: only deliberate holds run one ratchet/roll loop; release, pause and let-go stop it immediately", () => {
+    const h = activityHarness(); h.castAndAnswer(correct);
+    assert.equal(h.sounds.includes("reeling:start"), false, "no reel noise during answer feedback or DOM exit");
+    h.closeQuestion(); const id = h.latestReel()!.id;
+    assert.equal(h.sounds.includes("reeling:start"), false, "preparation is silent");
+    for (let i = 0; i < 30; i += 1) { h.activity.fishingReelInput(id, { type: "hold", held: true }); h.activity.update(i * 16, 16); }
+    assert.equal(h.sounds.filter(s => s === "reeling:start").length, 1);
+    assert.equal(h.poses.filter(s => s === "roll").length, 1, "do not restart native frames every update/input");
+    h.activity.fishingReelInput(id, { type: "hold", held: false });
+    assert.equal(h.sounds.filter(s => s === "reeling:stop").length, 1); assert.equal(h.poses.at(-1), "hooked");
+    h.activity.fishingReelInput(id, { type: "hold", held: true });
+    h.activity.fishingReelInput(id, { type: "pause", paused: true });
+    assert.equal(h.sounds.filter(s => s === "reeling:stop").length, 2);
+    h.activity.fishingReelInput(id, { type: "hold", held: true });
+    h.activity.fishingReelInput("stale-id", { type: "hold", held: true });
+    h.activity.fishingReelInput(id, { type: "pause", paused: false });
+    assert.equal(h.sounds.filter(s => s === "reeling:start").length, 2, "unpausing never restarts a stale hold");
+    h.activity.fishingReelInput(id, { type: "hold", held: true });
+    h.activity.fishingReelInput(id, { type: "let-go" });
+    assert.equal(h.sounds.filter(s => s === "reeling:start").length, 3);
+    assert.equal(h.sounds.filter(s => s === "reeling:stop").length, 3);
+    h.advance(4000);
+    const event = h.events.find(e => e.type === "complete"); assert.ok(event?.type === "complete");
+    assert.equal(event.summary.correct, 1); assert.deepEqual(event.summary.fishing, { caught: 0, escaped: 1 });
+});
+
+test("fishing feedback: success and natural failure stop all reeling audio before outcome cues, with no overlapping holds", () => {
+    for (const win of [true, false]) {
+        const h = activityHarness(); h.castAndAnswer(correct); h.closeQuestion();
+        if (win) h.win();
+        else {
+            h.activity.fishingReelInput(h.latestReel()!.id, { type: "hold", held: true });
+            for (let i = 0; i < 150; i += 1) h.activity.update(i * 100, 100);
+        }
+        h.advance(4000);
+        let active = 0;
+        for (const sound of h.sounds) {
+            if (sound === "reeling:start") active += 1;
+            if (sound === "reeling:stop") active -= 1;
+            assert.ok(active === 0 || active === 1, "never stack a voice per frame/duplicate hold");
+            if (sound === "fishLeap" || sound === "escape") assert.equal(active, 0);
+        }
+        assert.equal(active, 0);
+        const event = h.events.find(e => e.type === "complete"); assert.ok(event?.type === "complete");
+        assert.equal(event.summary.correct, 1); assert.equal(event.summary.fishing?.caught, Number(win));
+    }
+});
+
+test("fishing feedback: restart and travel/destroy cancel owned sound, and stale releases cannot silence a new challenge", () => {
+    const h = activityHarness(); h.castAndAnswer(correct); h.closeQuestion();
+    const old = h.latestReel()!.id; h.activity.fishingReelInput(old, { type: "hold", held: true });
+    h.activity.restart(); assert.equal(h.sounds.filter(s => s === "reeling:stop").length, 1);
+    h.activity.handlePrimaryAction(); h.advance(3000); h.activity.answer(correct); h.advance(2200); h.closeQuestion();
+    const current = h.latestReel()!.id; h.activity.fishingReelInput(current, { type: "hold", held: true });
+    h.activity.fishingReelInput(old, { type: "hold", held: false });
+    assert.equal(h.sounds.filter(s => s === "reeling:stop").length, 1);
+    h.activity.destroy(); h.activity.destroy();
+    assert.equal(h.sounds.filter(s => s === "reeling:start").length, 2);
+    assert.equal(h.sounds.filter(s => s === "reeling:stop").length, 2);
+    h.activity.fishingReelInput(current, { type: "hold", held: true }); h.advance(10000);
+    assert.equal(h.sounds.filter(s => s === "reeling:start").length, 2);
 });
