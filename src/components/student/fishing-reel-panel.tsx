@@ -4,7 +4,9 @@ import { useId, useLayoutEffect, useRef } from "react";
 import { useI18n } from "@/i18n/provider";
 import type { ActivityController } from "@/game/game-options";
 import type { FishingReelState } from "@/game/activities/fishing/reeling-challenge";
+import { EQUIPMENT } from "@/game/equipment/equipment";
 
+export const REEL_ROD_ICON = EQUIPMENT.rod.icon!.url;
 export const REEL_FISH_ICON = "/assets/images/farm asset pack/Icons/Fish/Sea/Clownfish.png";
 
 type Props = {
@@ -80,19 +82,37 @@ export default function FishingReelPanel({ state, controller, suspended, onPause
 
     const percent = Math.round(state.progress * 100);
     const ready = state.stage === "ready";
+    const paused = suspended || state.paused;
+    const active = state.stage === "reeling" && !paused;
+    const pulling = active && state.holding;
+    const fishX = Math.round(state.fish * 500);
+    // Same horizontal coordinates as the actual catch game; the curve is cosmetic only.
+    const line = `M 28 18 Q ${Math.round((28 + fishX) / 2)} ${pulling ? 14 : 86} ${fishX} 58`;
     return <section className="fishing-reel-shell" role="region" aria-labelledby={headingId} aria-describedby={instructionsId}
         inert={suspended} aria-hidden={suspended || undefined} data-reel-id={state.id} data-stage={state.stage}
-        data-fish={state.fish} data-zone={state.zone} data-progress={state.progress} data-paused={state.paused}>
+        data-fish={state.fish} data-zone={state.zone} data-progress={state.progress} data-paused={paused}
+        data-active={active} data-reeling={pulling}>
         <div className="fishing-reel-panel pixel-panel world-hud-panel">
             <header className="flex items-center justify-between gap-3">
                 <h2 id={headingId} className="font-pixel text-[10px] leading-relaxed text-amber-200 sm:text-xs">{t("REEL IT IN!")}</h2>
-                <span className="shrink-0 text-xs font-semibold text-sky-100" role="status">
-                    {t(state.paused ? "Paused" : ready ? "Ready when you are" : "Fish on!")}
+                <span className="fishing-reel-action-status flex shrink-0 items-center gap-1.5 text-xs font-semibold text-sky-100">
+                    <svg className="fishing-reel-spool" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                        <circle cx="10" cy="10" r="7" /><circle cx="10" cy="10" r="2" />
+                        <path d="M10 3V8 M17 10H12 M10 17V12 M3 10H8" />
+                    </svg>
+                    <span aria-hidden="true">{t(paused ? "Paused" : ready ? "Ready when you are" : pulling ? "Reeling" : "Line released")}</span>
+                    <span className="sr-only" role="status">{t(paused ? "Paused" : ready ? "Ready when you are" : "Fish on!")}</span>
                 </span>
             </header>
             <p id={instructionsId} className="fishing-reel-instructions mt-2 text-sm leading-snug text-slate-100">{t("Keep the fish in the green zone. Hold: right. Release: left.")}</p>
             <div className={`fishing-reel-water ${state.tracking ? "is-tracking" : "is-slipping"}`} aria-hidden="true">
                 <span className="fishing-reel-zone" style={{ left: `${(state.zone - state.zoneWidth / 2) * 100}%`, width: `${state.zoneWidth * 100}%` }} />
+                <svg className="fishing-reel-line-art" viewBox="0 0 500 100" preserveAspectRatio="none">
+                    <path className="fishing-reel-line-shadow" d={line} vectorEffect="non-scaling-stroke" />
+                    <path className="fishing-reel-line" d={line} vectorEffect="non-scaling-stroke" />
+                </svg>
+                <span className="fishing-reel-rod" style={{ backgroundImage: `url("${REEL_ROD_ICON}")` }} />
+                <span className="fishing-reel-wake" style={{ left: `${state.fish * 100}%` }} />
                 <span className="fishing-reel-fish" style={{ left: `${state.fish * 100}%`, backgroundImage: `url("${REEL_FISH_ICON}")` }} />
                 <span className="fishing-reel-direction">{state.holding ? "→" : "←"}</span>
             </div>

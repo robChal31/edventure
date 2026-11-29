@@ -318,8 +318,8 @@ body {
 .game-menu-dialog :focus-visible, .game-menu-trigger:focus-visible { outline: 3px solid #fcd34d; outline-offset: 3px; }
 .game-menu-flag { display: block; flex: none; width: 27px; height: 18px; overflow: hidden; border-radius: 2px; box-shadow: 0 0 0 1px #ffffff40; }
 
-/* A compact post-answer fishing tank. Only the catch game moves; world art is untouched.
-   The fish is frame 0 (16x16) of the original 64x16 Clownfish icon, shown at 2x. */
+/* Post-answer fishing: original icon art, a visible line and an input-driven crank.
+   Clownfish frame 0 is 16x16, shown at 3x (2x on short landscape screens). */
 .fishing-reel-shell {
     position: absolute; z-index: 20; left: 50%; bottom: max(12px, env(safe-area-inset-bottom, 0px));
     transform: translateX(-50%); width: min(540px, calc(100% - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
@@ -328,26 +328,52 @@ body {
 }
 .fishing-reel-panel { padding: 14px; border-radius: 12px; }
 .fishing-reel-water {
-    position: relative; height: 72px; margin-top: 12px; overflow: hidden;
+    position: relative; height: 112px; margin-top: 12px; overflow: hidden;
     border: 3px solid #091329; border-radius: 5px; box-shadow: inset 0 0 0 2px #75cbf0;
     background: repeating-linear-gradient(0deg, #0f679155 0 3px, transparent 3px 18px), #174a70;
 }
 .fishing-reel-zone { position: absolute; top: 5px; bottom: 5px; border: 3px solid #a7f3d0; background: #10b98166; box-shadow: inset 0 0 0 1px #052e16; }
 .is-slipping .fishing-reel-zone { border-style: dashed; }
-.fishing-reel-fish { position: absolute; top: 50%; width: 32px; height: 32px; transform: translate(-50%, -50%); background-repeat: no-repeat; background-position: 0 0; background-size: 128px 32px; image-rendering: pixelated; filter: drop-shadow(2px 2px 0 #071929); }
+.fishing-reel-line-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; pointer-events: none; }
+.fishing-reel-line-shadow { stroke: #071929; stroke-width: 5px; opacity: 0.7; }
+.fishing-reel-line { stroke: #fef3c7; stroke-width: 2px; stroke-dasharray: 6 4; }
+.fishing-reel-rod { position: absolute; top: 0; left: 3px; width: 48px; height: 48px; background-repeat: no-repeat; background-size: 96px 48px; image-rendering: pixelated; }
+.fishing-reel-fish { position: absolute; top: 58%; width: 48px; height: 48px; transform: translate(-50%, -50%); background-repeat: no-repeat; background-position: 0 0; background-size: 192px 48px; image-rendering: pixelated; filter: drop-shadow(2px 2px 0 #071929); }
+.fishing-reel-wake { position: absolute; top: 58%; width: 34px; height: 16px; border: 2px solid #b9edff; border-radius: 50%; transform: translate(-50%, -50%); opacity: 0; }
+.fishing-reel-spool { flex: none; animation: reel-crank 0.56s linear infinite; animation-play-state: paused; }
+[data-reeling="true"] .fishing-reel-spool { animation-play-state: running; color: #5eead4; }
+[data-reeling="true"] .fishing-reel-water { box-shadow: inset 0 0 0 2px #5eead4; }
+[data-reeling="true"] .fishing-reel-line { animation: reel-line-feed 0.56s linear infinite; stroke: #fcd34d; }
+[data-active="true"] .fishing-reel-fish { animation: reel-fish-fight 0.56s ease-in-out infinite; }
+[data-active="true"] .is-slipping .fishing-reel-fish { animation-duration: 0.38s; }
+[data-active="true"] .fishing-reel-wake { animation: reel-fish-wake 0.9s ease-out infinite; }
+@keyframes reel-crank { to { transform: rotate(1turn); } }
+@keyframes reel-line-feed { to { stroke-dashoffset: 20; } }
+@keyframes reel-fish-fight {
+    0%, 100% { transform: translate(-50%, -50%) rotate(-6deg); }
+    50% { transform: translate(-50%, -54%) rotate(6deg); }
+}
+@keyframes reel-fish-wake {
+    from { transform: translate(-50%, -50%) scale(0.7); opacity: 0.65; }
+    to { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }
+}
 .fishing-reel-direction { position: absolute; right: 8px; bottom: 0; color: #fef3c7; font-size: 22px; font-weight: bold; line-height: 1.2; }
 .fishing-reel-progress { height: 12px; margin-top: 5px; border: 2px solid #030b18; border-radius: 3px; background: #334155; overflow: hidden; }
-.fishing-reel-progress > div { height: 100%; background: #fcd34d; box-shadow: inset 0 2px 0 #fef08a; }
+.fishing-reel-progress > div { position: relative; height: 100%; background: #fcd34d; box-shadow: inset 0 2px 0 #fef08a; }
+[data-reeling="true"] .fishing-reel-progress > div::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(120deg, #fff6 0 4px, transparent 4px 10px); animation: reel-meter-feed 0.56s linear infinite; }
+@keyframes reel-meter-feed { to { background-position: 20px 0; } }
 .fishing-reel-hold { background: #38bdf8; color: #082f49; touch-action: none; cursor: pointer; }
 .fishing-reel-hold[aria-pressed="true"] { background: #5eead4; color: #042f2e; }
 .fishing-reel-panel button:focus-visible { outline: 3px solid #fcd34d; outline-offset: 3px; }
 @media (max-height: 480px) {
     .fishing-reel-panel { padding: 10px 14px; }
-    .fishing-reel-water { height: 48px; margin-top: 8px; }
+    .fishing-reel-water { height: 64px; margin-top: 8px; }
+    .fishing-reel-fish { width: 32px; height: 32px; background-size: 128px 32px; }
+    .fishing-reel-rod { width: 32px; height: 32px; background-size: 64px 32px; }
 }
 /* Small landscape phones keep the left progress HUD and both touch targets visible. */
 @media (max-height: 400px) and (min-width: 480px) {
-    .fishing-reel-panel { padding: 6px 14px; }
+    .fishing-reel-panel { padding: 5px 14px; }
     .fishing-reel-instructions { margin-top: 4px; font-size: 12px; }
     .fishing-reel-water { height: 40px; margin-top: 6px; }
     .fishing-reel-status, .fishing-reel-note { margin-top: 4px; }
@@ -355,6 +381,11 @@ body {
     .fishing-reel-actions { margin-top: 8px; }
     .fishing-reel-actions button { min-height: 44px; }
     .fishing-reel-note { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .fishing-reel-spool, .fishing-reel-line, .fishing-reel-fish,
+    .fishing-reel-wake, .fishing-reel-progress > div::after { animation: none !important; }
+    .fishing-reel-wake { display: none; }
 }
 
 /* Activity instructions: original nine-slice RPG frame + one native portrait expression.

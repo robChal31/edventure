@@ -88,6 +88,16 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   bukan gambar baru. **Tahan F / Spasi atau tombol** menggeser zona hijau ke kanan;
   **lepas** menggesernya ke kiri. Ikan bergerak halus di lintasan yang terbaca.
   Jaga ikan di zona untuk mengisi meter: penuh = tertangkap, kosong = lepas.
+- Feedback reeling lebih jelas: panel air lebih tinggi, ikan asli diperbesar **3×**
+  (2× di layar pendek), tali menegang saat ditahan/mengendur saat dilepas, ikon
+  gulungan berputar, dan ikan melawan dengan riak kecil. Animasi dekoratif mengikuti
+  reduced motion. Karakter di dunia memakai tag **`fishing_roll_*` asli** selama
+  menahan tombol, kembali ke `fishing_hooked_*` saat melepas—bukan mengambil ikan
+  sebelum challenge selesai. Resume di rumah tidak mengarang cast/ikan di darat.
+  Bunyi ratchet + dengung gulungan WebAudio berulang hanya selama menahan tombol;
+  dilepas/menu/blur/selesai/restart/travel langsung menghentikannya dengan fade singkat.
+  Loop dimiliki tiap hold, tidak ditumpuk tiap frame, memakai buffer PCM cache, dan
+  kegagalan/tidak tersedianya audio tidak memengaruhi game atau nilai.
 - Tidak ada timer membaca soal/petunjuk. Tantangan baru berjalan saat mulai menahan
   tombol, biasanya selesai sekitar 4–6 detik, dengan batas **9 detik waktu aktif**.
   Ada meter awal dan toleransi singkat; sekali keluar zona tidak langsung kalah.
