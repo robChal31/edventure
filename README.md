@@ -111,12 +111,17 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   perpindahan mode, ronde tetap, jeda hasil atau syarat menang dua dari tiga.
   Meter **pemain vs ikan** selalu sama: penuh menangkap, kosong atau waktu habis lepas.
 - Tarikan dibangkitkan sekali dari seed ID, bukan RNG tiap frame. Ada ancang-ancang
-  dan pelepasan tenaga yang halus. Sentakan menarik ikan menjauh/lebih dalam sekaligus
-  menyeret dan memiringkan pelampung; tenaga pemain menggulungnya mendekat/naik.
-  Posisi, kedalaman, kemiringan dan kelengkungan senar merespons kedua tenaga,
-  bukan ikan membeku saat meter berubah. Satu pose diinterpolasi pada FPS layar,
-  dengan kedua ujung SVG senantiasa menempel pada ikan dan pelampung.
-- Box bawah air memakai frame pertama **Clownfish 16×16 asli**, pelampung crop **6×4**,
+  dan pelepasan tenaga yang halus. Perlawanan naik tipis, dengan beberapa kayuhan ekor
+  dalam satu tarikan, bukan tambahan ronde atau perubahan tenaga tap pemain.
+  Ikan menahan badan menghadap menjauh, menyentak lebih dalam/ke luar; pelampung
+  menyusul terseret dan miring dengan redaman, bukan bergerak kaku serentak.
+  Tenaga pemain menggulungnya mendekat/naik tanpa ikan bolak-balik arah tiap pencet.
+  Posisi, kedalaman, kemiringan dan kelengkungan senar merespons kedua tenaga.
+  Satu pose diinterpolasi pada FPS layar; ujung SVG menempel pada **mulut ikan**
+  dan pelampung, termasuk saat badan/ekor bergerak dan senar menegang/mengendur.
+- Box bawah air memakai frame pertama **Clownfish 16×16 asli**. Badan dan ekornya
+  diartikulasikan dari piksel frame yang sama; tiga frame lain adalah varian
+  highlight/mask UI, **bukan** frame berenang. Pelampung tetap crop **6×4**,
   frame kayu **(1,9,30,19)** dari `Objects/Exterior/Notice Boards.png`, serta rumput
   laut **(32,16,16,16)** dari `Objects/Exterior/Beach/sea coral.png` pada skala 1×/2×.
   Tidak ada artwork generatif, gambar joran dalam bar, atau perubahan aset map.
@@ -140,8 +145,8 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   **`smooth_reeling_sound.mp3`** dan **`tense_reeling_sound.mp3`** dicrossfade mengikuti
   perlawanan ikan. Satu loop + ekor usaha **900ms** menghubungkan tap, tidak restart
   tiap pencet. Pause/hasil/restart/travel menghentikannya; decode terlambat tidak
-  boleh membunyikan input lama. Reduced motion mematikan interpolasi/dekorasi ekstra,
-  tidak mengubah hasil game. Tidak ada kamera/box shake atau layar berkedip.
+  boleh membunyikan input lama. Reduced motion mematikan interpolasi, ayunan ekor dan
+  dekorasi ekstra, tidak mengubah hasil game. Tidak ada kamera/box shake atau layar berkedip.
 - **Nilai akademik ≠ tangkapan.** Gagal reeling tidak mengubah jawaban benar,
   menambah miss akademik, atau mengulang soal. Attempt menyimpan tangkapan/lepas
   terpisah dari skor. Semua soal terjawab tetap menyelesaikan kuis, termasuk nilai 0%.

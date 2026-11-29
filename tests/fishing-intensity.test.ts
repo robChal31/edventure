@@ -50,6 +50,48 @@ test("random resistance: wind-up and recovery blend force smoothly, including ev
     }
 });
 
+test("random resistance: repeated tail strokes lunge away/down, then drag the damped float instead of moving one rigid pair", () => {
+    for (const id of ids) {
+        const reel = new ReelingChallenge(id);
+        reel.input({ type: "clash-assist", enabled: true }); reel.input({ type: "hold", held: true });
+        const states = Array.from({ length: 240 }, () => reel.update(1000 / 60));
+        const first = states.find(s => s.fight === "surge")!;
+        const end = states.find(s => s.elapsedMs > first.elapsedMs && s.fight === "steady")!;
+        const stroke = states.filter(s => s.elapsedMs >= first.elapsedMs - 50 && s.elapsedMs < end.elapsedMs + 100);
+        const side = first.fishDirection;
+        const peaks = (key: "fish" | "float" | "tailAngle") => {
+            const direction = key === "tailAngle" ? 1 : side;
+            return stroke.filter((s, i) => i > 0 && i < stroke.length - 1 && s[key] * direction > stroke[i - 1][key] * direction
+                && s[key] * direction >= stroke[i + 1][key] * direction);
+        };
+        const fishPeaks = peaks("fish"), floatPeaks = peaks("float");
+        assert.ok(peaks("tailAngle").length >= 2, `${id}: multiple tail strokes within ONE continuous pull`);
+        assert.ok(fishPeaks.length >= 1, `${id}: a lunge and recoil, not monotonous sliding`);
+        assert.ok(fishPeaks.some(fish => floatPeaks.some(float => {
+            const lag = float.elapsedMs - fish.elapsedMs; return lag >= 20 && lag <= 150;
+        })), `${id}: fish leads; the loaded float follows, not a simultaneous decorative bob`);
+        const range = (key: "fish" | "tailAngle") => Math.max(...stroke.map(s => s[key])) - Math.min(...stroke.map(s => s[key]));
+        assert.ok(range("fish") > 0.02, `${id}: visible counter-pull, not only a meter change`);
+        assert.ok(range("tailAngle") > 16 && range("tailAngle") < 28, `${id}: stronger but bounded tail work`);
+        const divingStrokes = stroke.filter((s, i) => i > 0 && (s.fish - stroke[i - 1].fish) * side > 0.0005
+            && s.fishDepth > stroke[i - 1].fishDepth);
+        assert.ok(divingStrokes.length >= 12, `${id}: the fish actually pulls away AND deeper`);
+    }
+});
+
+test("random resistance: spring momentum and tail phase freeze through long suspension without a resume kick or reroll", () => {
+    const paused = new ReelingChallenge("spring-pause"), reference = new ReelingChallenge("spring-pause");
+    for (const reel of [paused, reference]) {
+        reel.input({ type: "clash-assist", enabled: true }); reel.input({ type: "hold", held: true });
+        for (let frame = 0; frame < 110; frame++) reel.update(1000 / 60);
+        reel.input({ type: "pause", paused: true });
+    }
+    const frozen = paused.snapshot();
+    for (let frame = 0; frame < 200; frame++) assert.deepEqual(paused.update(60000), frozen);
+    for (const reel of [paused, reference]) { reel.input({ type: "pause", paused: false }); reel.input({ type: "hold", held: true }); }
+    for (let frame = 0; frame < 120; frame++) assert.deepEqual(paused.update(1000 / 60), reference.update(1000 / 60));
+});
+
 test("random resistance: continuous effort reels the fish closer and shallower than leaving the same fish unattended", () => {
     for (const id of ids) {
         const active = new ReelingChallenge(id), idle = new ReelingChallenge(id), drive = createReelDriver();
@@ -57,7 +99,9 @@ test("random resistance: continuous effort reels the fish closer and shallower t
         let a = active.snapshot(), b = idle.snapshot();
         for (let frame = 0; frame < 150; frame++) {
             drive(a, input => active.input(input)); a = active.update(1000 / 60); b = idle.update(1000 / 60);
-            assert.ok(Math.abs(a.fishForce - b.fishForce) < 1e-10, "inputs don't reroll the fish's strength/schedule");
+            for (const key of ["fishForce", "pull", "tailAngle"] as const) {
+                assert.ok(Math.abs(a[key] - b[key]) < 1e-10, `inputs don't reroll the fish's seeded ${key}`);
+            }
         }
         assert.ok(a.progress > b.progress + 0.1, id);
         assert.ok(a.fishDepth < b.fishDepth - 0.03, `${id}: the fish is actually reeled upward`);
@@ -83,7 +127,7 @@ test("random resistance: the same fish advances comparably at 10/30/60/120 FPS, 
             for (let frame = 0; frame < fps * 2; frame++) reel.update(1000 / fps);
             return reel.snapshot();
         });
-        for (const s of states) for (const key of ["progress", "fish", "float", "fishForce", "playerForce"] as const) {
+        for (const s of states) for (const key of ["progress", "fish", "float", "fishDepth", "floatDepth", "fishAngle", "floatAngle", "tailAngle", "pull", "tension", "fishForce", "playerForce"] as const) {
             assert.ok(Math.abs(s[key] - states[0][key]) < 0.002, `${id}: FPS-stable ${key}`);
         }
     }
