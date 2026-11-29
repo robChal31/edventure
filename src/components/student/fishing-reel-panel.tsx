@@ -21,7 +21,7 @@ type Props = {
 function poseStyle(pose: ReelPose): CSSProperties {
     return { "--float-x": `${pose.float * 100}%`, "--float-y": `${pose.floatDepth * 100}%`, "--float-angle": `${pose.floatAngle}deg`,
         "--fish-x": `${pose.fish * 100}%`, "--fish-y": `${pose.fishDepth * 100}%`, "--fish-angle": `${pose.fishAngle}deg`,
-        "--fish-flip": pose.fishDirection } as CSSProperties;
+        "--fish-flip": pose.fishDirection, "--fish-tail-angle": `${pose.tailAngle}deg` } as CSSProperties;
 }
 
 /** Interpolate the entire tether as ONE pose, rather than detached CSS transitions.
@@ -84,7 +84,11 @@ function UnderwaterReel({ state, active }: { state: FishingReelState; active: bo
         <span className="fishing-reel-wake" />
         <span className="fishing-reel-bobber" style={{ backgroundImage: `url("${REEL_BOBBER_ICON}")` }} />
         <span className="fishing-reel-fish">
-            <span className="fishing-reel-fish-art" style={{ backgroundImage: `url("${REEL_FISH_ICON}")` }} />
+            {/* Frame 0 is the fish; the other three are UI highlight/mask variants, not swim frames. */}
+            <span className="fishing-reel-fish-art" style={{ "--reel-fish-art": `url("${REEL_FISH_ICON}")` } as CSSProperties}>
+                <span className="fishing-reel-fish-body" />
+                <span className="fishing-reel-fish-tail" />
+            </span>
         </span>
         <span className="fishing-reel-clock" style={{ width: `${Math.max(0, 1 - state.elapsedMs / state.limitMs) * 100}%` }} />
     </div>;

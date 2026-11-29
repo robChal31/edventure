@@ -31,10 +31,14 @@ export type FishingReelState = {
     assist: boolean;
     effort: boolean;
     taps: number;
+    /** Mouth/hook coordinates, not the centre of the fish artwork. */
     fish: number;
     fishDepth: number;
+    /** The fish braces away from the float, even while being reeled backwards. */
     fishDirection: -1 | 1;
     fishAngle: number;
+    tailAngle: number;
+    pull: number;
     float: number;
     floatDepth: number;
     floatAngle: number;
@@ -69,6 +73,7 @@ export class ReelingChallenge {
     #anchor: number;
     #swayPhase: number;
     #drive = 0;
+    #velocity = { fish: 0, fishDepth: 0, float: 0, floatDepth: 0 };
     #lastTapMs = -Infinity;
     #effortUntilMs = 0;
 
@@ -81,13 +86,13 @@ export class ReelingChallenge {
         // Generated once, so pauses/frame rate/input spam cannot reroll a difficult pull.
         for (let start = 650 + random() * 700; start < REELING_RULES.limitMs;) {
             const pull = { start, warning: 260 + random() * 180, duration: 550 + random() * 550,
-                recovery: 450 + random() * 250, strength: 0.72 + random() * 0.24, sway: (random() - 0.5) * 0.05 };
+                recovery: 450 + random() * 250, strength: 0.76 + random() * 0.22, sway: (random() - 0.5) * 0.05 };
             this.#pulls.push(pull);
             start += pull.warning + pull.duration + pull.recovery + 400 + random() * 800;
         }
         this.#state = { id, stage: "ready", progress: REELING_RULES.initialProgress, elapsedMs: 0, limitMs: REELING_RULES.limitMs,
             holding: false, paused: false, assist: false, effort: false, taps: 0,
-            fish: this.#anchor + this.#side * 0.27, fishDepth: 0.66, fishDirection: this.#side, fishAngle: 0,
+            fish: this.#anchor + this.#side * 0.27, fishDepth: 0.66, fishDirection: this.#side, fishAngle: this.#side * 45, tailAngle: 0, pull: 0,
             float: this.#anchor + this.#side * 0.07, floatDepth: 0.18, floatAngle: 0,
             tension: 0.4, fishForce: 0.34, playerForce: 0, fight: "steady" };
     }
@@ -132,16 +137,32 @@ export class ReelingChallenge {
             const envelope = age < pull.warning ? ease(age / pull.warning)
                 : age < pull.warning + pull.duration ? 1
                 : 1 - ease((age - pull.warning - pull.duration) / pull.recovery);
-            return { force: base + (pull.strength - base) * envelope, sway: pull.sway * envelope,
+            // Centre each short tail stroke around its cycle mean (5/16), rather
+            // than adding a sustained difficulty spike on top of the stronger pull.
+            const cycleMs = 360 + (pull.duration - 550) / 5.5;
+            const phase = (age - pull.warning) / cycleMs * Math.PI * 2;
+            const kick = ((1 + Math.cos(phase)) / 2) ** 3;
+            return { force: clamp(base + (pull.strength - base) * envelope + (kick - 0.3125) * 0.09 * envelope),
+                load: envelope, kick, beat: Math.sin(phase), sway: pull.sway * envelope,
                 fight: age < pull.warning ? "warning" as const : age < pull.warning + pull.duration ? "surge" as const : "steady" as const };
         }
-        return { force: base, sway: 0, fight: "steady" as const };
+        return { force: base, load: 0, kick: 0, beat: Math.sin(time / 180), sway: 0, fight: "steady" as const };
+    }
+
+    /** Sub-stepped, damped motion: the fish lunges first; the float follows under load.
+     * Tiny recoil belongs to this tether, never the window or world camera. */
+    #follow(part: "fish" | "fishDepth" | "float" | "floatDepth", target: number, seconds: number, frequency: number, damping: number, min = 0.1, max = 0.9): void {
+        const s = this.#state;
+        const acceleration = (target - s[part]) * frequency * frequency - 2 * damping * frequency * this.#velocity[part];
+        this.#velocity[part] += acceleration * seconds;
+        const next = s[part] + this.#velocity[part] * seconds;
+        s[part] = clamp(next, min, max);
+        if (s[part] !== next) this.#velocity[part] = 0;
     }
 
     update(deltaMs: number): FishingReelState {
         const s = this.#state;
         if (s.paused || s.stage !== "reeling" || !Number.isFinite(deltaMs) || deltaMs <= 0) return this.snapshot();
-        const previousFish = s.fish;
         let remaining = Math.min(deltaMs, 100);
         while (remaining > 0 && s.stage === "reeling") {
             const step = Math.min(remaining, 1000 / 120), seconds = step / 1000;
@@ -149,28 +170,31 @@ export class ReelingChallenge {
             if (s.elapsedMs + 1e-6 >= s.limitMs) s.elapsedMs = s.limitMs;
             const pull = this.#pullAt(s.elapsedMs);
             s.fight = pull.fight;
-            s.fishForce = approach(s.fishForce, pull.force, seconds, 6);
+            s.pull = approach(s.pull, pull.load, seconds, 10);
+            s.fishForce = approach(s.fishForce, pull.force, seconds, 5);
             this.#drive = s.assist && s.holding ? REELING_RULES.assistedDrive : this.#drive * Math.exp(-REELING_RULES.driveDecay * seconds);
             const effort = this.#drive > 0.015 ? 0.15 + Math.sqrt(this.#drive) * 0.85 : 0;
             s.playerForce = approach(s.playerForce, effort, seconds, 10);
             s.effort = s.assist ? s.holding : s.elapsedMs < this.#effortUntilMs;
             const loss = s.elapsedMs > REELING_RULES.graceMs ? s.fishForce * REELING_RULES.lossPerSecond : 0;
             s.progress = clamp(s.progress + (s.playerForce * REELING_RULES.gainPerSecond - loss) * seconds);
-            s.tension = approach(s.tension, clamp(0.15 + s.fishForce * 0.55 + s.playerForce * 0.4), seconds);
+            const stroke = s.pull * pull.kick;
+            s.tension = approach(s.tension, clamp(0.15 + s.fishForce * 0.55 + s.playerForce * 0.4 + stroke * 0.04), seconds, 7);
             const sway = Math.sin(s.elapsedMs / 550 + this.#swayPhase) * 0.012 + pull.sway;
             const stretch = Math.max(0, s.fishForce - s.playerForce * 0.55);
-            // Power physically reels the fish toward the float; its counter-pulls stretch
-            // the line, drag the float sideways, and pull the fish deeper. No mode switches.
-            s.fish = approach(s.fish, clamp(this.#anchor + this.#side * (0.13 + 0.23 * (1 - s.progress) + stretch * 0.065) + sway, 0.12, 0.88), seconds);
-            s.fishDepth = approach(s.fishDepth, clamp(0.44 + 0.3 * (1 - s.progress) + 0.05 * s.fishForce - 0.07 * s.playerForce, 0.38, 0.72), seconds);
-            s.float = approach(s.float, this.#anchor + this.#side * (0.045 + 0.065 * s.fishForce - 0.05 * s.playerForce) + sway * 0.2, seconds);
-            s.floatDepth = approach(s.floatDepth, 0.18 + s.fishForce * 0.022 - s.playerForce * 0.012, seconds);
-            s.floatAngle = approach(s.floatAngle, this.#side * (s.fishForce - s.playerForce) * 16, seconds);
-            s.fishAngle = approach(s.fishAngle, this.#side * (s.fishForce * 9 - s.playerForce * 14), seconds);
+            // Fish coordinates are now the mouth/hook point. The fish braces AWAY
+            // from the float even when reeled backwards, rather than flipping on each tap.
+            this.#follow("fish", clamp(this.#anchor + this.#side *
+                (0.13 + 0.23 * (1 - s.progress) + stretch * 0.115 + s.pull * 0.008 + stroke * 0.035) + sway, 0.12, 0.88), seconds, 18, 0.82, 0.12, 0.88);
+            this.#follow("fishDepth", clamp(0.44 + 0.3 * (1 - s.progress) + 0.065 * s.fishForce - 0.07 * s.playerForce + stroke * 0.025, 0.38, 0.68), seconds, 16, 0.85, 0.38, 0.68);
+            this.#follow("float", this.#anchor + this.#side * (0.045 + 0.085 * s.fishForce - 0.05 * s.playerForce + stroke * 0.01) + sway * 0.2, seconds, 11, 0.9);
+            this.#follow("floatDepth", 0.18 + s.fishForce * 0.025 - s.playerForce * 0.012 + stroke * 0.024, seconds, 12, 0.85, 0.15, 0.24);
+            s.floatAngle = approach(s.floatAngle, this.#side * ((s.fishForce - s.playerForce) * 18 + stroke * 9), seconds, 7);
+            s.fishAngle = approach(s.fishAngle, this.#side * (45 + s.pull * 14 - s.playerForce * 5 + pull.beat * s.pull * 4), seconds, 12);
+            s.tailAngle = approach(s.tailAngle, pull.beat * (2 + s.pull * 12), seconds, 24);
             if (s.progress >= 1) s.stage = "caught";
             else if (s.progress <= 0 || s.elapsedMs >= s.limitMs) { s.stage = "escaped"; s.progress = 0; }
         }
-        if (Math.abs(s.fish - previousFish) > 0.000001) s.fishDirection = s.fish > previousFish ? 1 : -1;
         if (s.stage !== "reeling") { s.holding = false; s.effort = false; }
         return this.snapshot();
     }
