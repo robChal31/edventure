@@ -215,12 +215,12 @@ export class FishingActivity implements Activity {
     public update(_time: number, delta: number): void {
         if (!this.#reel || this.#phase !== "reel-challenge") return;
         const state = this.#reel.snapshot();
-        if (state.stage !== "reeling" || state.paused || state.clash.phase === "ready") return;
+        if (state.stage !== "reeling" || state.paused) return;
         const updated = this.#reel.update(delta);
         this.#syncReelingFeedback();
         this.#reelPublishMs += Number.isFinite(delta) ? Math.max(0, delta) : 0;
-        // The model runs every frame; React receives at most 30 visual updates/second.
-        if (this.#reelPublishMs >= 1000 / 30 || updated.clash.phase !== state.clash.phase) this.#publishReel();
+        // One continuous model at 30Hz; the connected DOM pose interpolates at display FPS.
+        if (this.#reelPublishMs >= 1000 / 30 || updated.fight !== state.fight) this.#publishReel();
         this.#resolveReel();
     }
 
@@ -400,17 +400,15 @@ export class FishingActivity implements Activity {
     /** Presentation follows hold/surge transitions, never frame count or academic correctness. */
     #syncReelingFeedback(): void {
         const state = this.#reel?.snapshot();
-        const surging = Boolean(state?.stage === "reeling" && (state.clash.phase === "active" ||
-            (state.clash.phase === "tracking" && state.fight === "surge")));
+        const surging = Boolean(state?.stage === "reeling" && state.fight === "surge");
         if (surging && !this.#reelSurging && !state!.paused && this.#cast && !this.#reducedMotion) {
             // One small water response per surge, not per frame/hold. No invented fish on resume.
             this.#water.ripple(this.#cast.point.x, this.#cast.point.y, 10, 450);
             this.#water.splash(this.#cast.point.x, this.#cast.point.y, 2, 6);
         }
         this.#reelSurging = surging;
-        const pulling = Boolean(state?.stage === "reeling" && !state.paused &&
-            (state.clash.phase === "active" ? state.clash.effort : state.clash.phase === "tracking" && state.holding));
-        const tense = Boolean(state && (!state.tracking || surging));
+        const pulling = Boolean(state?.stage === "reeling" && !state.paused && state.effort);
+        const tense = Boolean(state && (surging || state.fishForce > state.playerForce + 0.05));
         if (pulling === this.#reelPulling) {
             if (pulling) this.#reelSound?.setTense(tense);
             return;

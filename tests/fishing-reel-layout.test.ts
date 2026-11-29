@@ -11,7 +11,7 @@ test("reeling layout: the original bottom-centre anchor is fixed in CSS, never s
     const shell = css.match(/\.fishing-reel-shell\s*\{([^}]+)\}/)![1];
     assert.ok(shell.includes("position: absolute")); assert.ok(shell.includes("left: 50%"));
     assert.ok(shell.includes("bottom: max(12px, env(safe-area-inset-bottom, 0px))"));
-    assert.ok(shell.includes("transform: translateX(-50%)")); assert.ok(shell.includes("width: min(540px"));
+    assert.ok(shell.includes("transform: translateX(-50%)")); assert.ok(shell.includes("width: min(680px"));
     assert.ok(!shell.includes("top:")); assert.ok(!css.includes("fishing-reel-layer"));
     assert.ok(!css.includes('[data-layout="rail"]')); assert.ok(!css.includes('[data-layout="compact"]'));
 });
@@ -19,7 +19,7 @@ test("reeling layout: the original bottom-centre anchor is fixed in CSS, never s
 test("reeling layout: ready, held, released and paused always render the same fixed footer, without inline placement", () => {
     const reel = new ReelingChallenge("fixed-footer");
     const states = [reel.snapshot()];
-    reel.input({ type: "hold", held: true }); states.push(reel.update(100));
+    reel.input({ type: "tap" }); states.push(reel.update(100));
     reel.input({ type: "hold", held: false }); states.push(reel.update(100));
     reel.input({ type: "pause", paused: true }); states.push(reel.snapshot());
     for (const state of states) {
