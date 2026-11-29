@@ -65,7 +65,7 @@ export default function TouchControls({ controller, action, hidden = false }: To
     return (
         <div data-testid="touch-controls" className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between p-3 sm:p-4">
             {/* D-pad */}
-            <div data-camera-obstacle className="pointer-events-auto grid grid-cols-3 gap-1 opacity-90">
+            <div className="pointer-events-auto grid grid-cols-3 gap-1 opacity-90">
                 <div />
                 {dirButton("up", "▲")}
                 <div />
@@ -78,7 +78,7 @@ export default function TouchControls({ controller, action, hidden = false }: To
             </div>
 
             {action && (
-                <div data-camera-obstacle className="pointer-events-auto">
+                <div className="pointer-events-auto">
                     <button
                         type="button"
                         tabIndex={-1}

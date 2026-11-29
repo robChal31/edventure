@@ -31,8 +31,6 @@ import { MapMusic } from "../common/audio/map-music";
 import { INVENTORY_PICKUP, addItem, type InventoryItems, type PickupRequest } from "../inventory/inventory";
 import { collectItem, inventoryStore } from "@/lms/repositories/inventory-repository";
 import { sfx } from "../common/audio/sfx";
-import { PlayerCamera } from "../camera/player-camera";
-import { FishingCamera } from "../camera/fishing-camera";
 
 /** Data passed to `scene.restart()` when travelling between maps. */
 type GameSceneData = {
@@ -78,7 +76,6 @@ export class GameScene extends Phaser.Scene {
         window.removeEventListener("keydown", this.#unlockAudio, true);
     };
     #music?: MapMusic;
-    #playerCamera?: PlayerCamera | FishingCamera;
 
     // Per-run state (reset in init/create on every map load).
     #mapId: MapId = HUB_MAP_ID;
@@ -109,10 +106,6 @@ export class GameScene extends Phaser.Scene {
             },
             questionClosed: (id) => this.#activity?.questionClosed?.(id),
             fishingReelInput: (id, input) => this.#activity?.fishingReelInput?.(id, input),
-            setCameraOcclusions: (rects) => {
-                // Fishing deliberately ignores even stale UI measurements arriving during travel.
-                if (this.#playerCamera instanceof PlayerCamera) this.#playerCamera.setOcclusions(rects);
-            },
             answer: (answer) => this.#activity?.answer(answer),
             restart: () => {
                 this.#controls?.reset();
@@ -159,7 +152,6 @@ export class GameScene extends Phaser.Scene {
         this.#lastEquipmentState = "";
         this.#marker = undefined;
         this.#nameTag = undefined;
-        this.#playerCamera = undefined;
         this.#isReady = false;
         this.#isTravelling = false;
     }
@@ -179,8 +171,8 @@ export class GameScene extends Phaser.Scene {
         this.#initWorld();
         this.#initMapAnimations();
         this.#initObjects();
-        this.#initPlayer();
         this.#initCamera();
+        this.#initPlayer();
         this.#initSystems();
         this.#marker = new TargetMarker(this);
         this.#collisionSystem.setup();
@@ -235,7 +227,6 @@ export class GameScene extends Phaser.Scene {
         window.removeEventListener("pointerdown", this.#unlockAudio, true);
         window.removeEventListener("keydown", this.#unlockAudio, true);
         this.#music?.destroy();
-        this.#playerCamera?.destroy();
     }
 
     // ─────────────────────────────────────────
@@ -316,13 +307,27 @@ export class GameScene extends Phaser.Scene {
     // ─────────────────────────────────────────
 
     #initCamera(): void {
-        const bounds = {
-            x: 0, y: 0, width: this.#worldMap.widthInPixels, height: this.#worldMap.heightInPixels,
+        const worldWidth = this.#worldMap.widthInPixels;
+        const worldHeight = this.#worldMap.heightInPixels;
+
+        this.cameras.main.resetFX();
+        this.cameras.main.setBounds(0, 0, worldWidth, worldHeight);
+
+        const applyZoom = () => {
+            const zoomX = this.scale.width / worldWidth;
+            const zoomY = this.scale.height / worldHeight;
+
+            // COVER — pakai max, TANPA floor
+            const zoom = Math.max(zoomX, zoomY);
+
+            this.cameras.main.setZoom(zoom);
         };
-        // Limit the simpler follow behavior to fishing's beach; other maps stay unchanged.
-        this.#playerCamera = this.#mapId === "beach"
-            ? new FishingCamera(this, this.#player, bounds)
-            : new PlayerCamera(this, this.#player, bounds);
+
+        applyZoom();
+        this.scale.on("resize", applyZoom);
+        this.events.once("shutdown", () => {
+            this.scale.off("resize", applyZoom);
+        });
     }
 
     // ─────────────────────────────────────────
@@ -360,6 +365,12 @@ export class GameScene extends Phaser.Scene {
 
         this.#nameConnector = this.add.graphics().setName("player-name-connector").setDepth(DEPTH_CONFIG.WORLD_UI - 1).setVisible(false);
 
+        this.cameras.main.startFollow(
+            this.#player,
+            true,
+            0.08,
+            0.08
+        );
     }
 
     #equipmentState(): EquipmentState {

@@ -17,7 +17,7 @@ export default function InventoryPanel({ items, open, onOpenChange, visible = tr
 }) {
     const { t } = useI18n();
     return <>
-        <button data-camera-obstacle hidden={!visible} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => onOpenChange(true)}
+        <button hidden={!visible} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => onOpenChange(true)}
             aria-label={t("Inventory: {count} wood logs", { count: items.wood })} title={t("Inventory")}
             className="inventory-button pixel-panel rounded-xl bg-slate-900/95 px-3 py-2 text-amber-100">
             <span className="flex items-center justify-center gap-2"><ItemIcon /><span aria-live="polite" className="font-pixel text-[10px]">{items.wood}</span></span>

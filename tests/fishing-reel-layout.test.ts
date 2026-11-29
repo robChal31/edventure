@@ -36,12 +36,8 @@ test("reeling layout: responsive density keeps one anchor and accessible touch a
     const css = readFileSync("src/app/globals.css", "utf8");
     assert.ok(css.includes("@media (max-height: 600px), (max-width: 600px)"));
     assert.ok(css.includes("@media (max-height: 420px)")); assert.ok(css.includes("min-height: 44px"));
-    const hook = readFileSync("src/components/student/use-game-camera-frame.ts", "utf8");
-    assert.ok(hook.includes("ResizeObserver")); assert.ok(hook.includes("resize?.disconnect()"));
-    assert.ok(hook.includes("controller.setCameraOcclusions?.([])"));
-    assert.ok(!hook.includes(".style")); assert.ok(!hook.includes("setAttribute"));
     const panel = readFileSync("src/components/student/fishing-reel-panel.tsx", "utf8");
     assert.ok(!panel.includes("data-camera-obstacle")); assert.ok(!panel.includes("useFishingReelPlacement"));
-    assert.ok(hook.includes('if (mapId === "beach") return;'), "fishing never observes its boxes");
-    assert.ok(readFileSync("src/components/student/game-screen.tsx", "utf8").includes("useGameCameraFrame(stage, controller, mapId)"));
+    assert.ok(!panel.includes("ResizeObserver")); assert.ok(!panel.includes("getBoundingClientRect"));
+    assert.ok(!readFileSync("src/components/student/game-screen.tsx", "utf8").includes("useGameCameraFrame"));
 });
