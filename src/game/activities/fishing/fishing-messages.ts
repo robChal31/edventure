@@ -45,7 +45,7 @@ export const FISHING_TEXT = {
         `Question ${questionNumber} of ${total} — face the water and press F (or Space / CAST).`,
     waiting: "Waiting for a bite… press F to reel in.",
     reeledIn: "Reeled in. Cast again whenever you're ready!",
-    correct: "Correct! You caught a fish!",
+    correct: "Correct! Now reel in the fish!",
     incorrect: "Not quite — the fish got away!",
     gotAway: "It got away!",
 } as const;

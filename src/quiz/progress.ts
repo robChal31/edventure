@@ -1,11 +1,12 @@
 import type { AnswerValue, Question } from "./types";
+import { sanitizeFishingProgress, type FishingProgress } from "./fishing-progress";
 
-/** Only academic state is persisted. Animations, timers and DOM-close receipts never are. */
+/** Academic answers are durable. Animations, timers and DOM-close receipts never are. */
 export type QuizProgress = {
     version: 1;
     answers: { questionIndex: number; answer: AnswerValue }[];
 };
-export type ActivityProgress = { quiz: QuizProgress; misses?: number };
+export type ActivityProgress = { quiz: QuizProgress; misses?: number; fishing?: FishingProgress };
 
 export function isAnswerForQuestion(answer: unknown, question: Question): answer is AnswerValue {
     if (!answer || typeof answer !== "object") return false;
@@ -35,5 +36,8 @@ export function sanitizeProgress(raw: unknown, questions: readonly Question[]): 
         answers.push({ questionIndex: questionIndex as number, answer: { ...answer } });
     }
     if (value.misses !== undefined && (!Number.isSafeInteger(value.misses) || (value.misses as number) < 0)) return null;
-    return { quiz: { version: 1, answers }, ...(value.misses !== undefined ? { misses: value.misses as number } : {}) };
+    const fishing = value.fishing === undefined ? undefined : sanitizeFishingProgress(value.fishing, answers, questions);
+    if (fishing === null) return null;
+    return { quiz: { version: 1, answers }, ...(value.misses !== undefined ? { misses: value.misses as number } : {}),
+        ...(fishing ? { fishing } : {}) };
 }

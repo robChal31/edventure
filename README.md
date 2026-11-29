@@ -80,6 +80,33 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
 - Fishing dimulai di depan pintu rumah nelayan pada dermaga, `(456, 536)` dalam
   piksel map. Geometri Tiled dan gabungan collision otomatis + authored tetap utuh.
 
+### Fishing — hold/release reeling prototype
+
+- Lempar kail, tunggu gigitan, dan jawab seperti sebelumnya. **Salah → ikan lepas**.
+  **Benar → feedback 2,2 detik → kartu soal benar-benar ditutup → tantangan reeling**.
+- Panel air horizontal memakai frame pertama **Clownfish 16×16 asli** dari icon pack,
+  bukan gambar baru. **Tahan F / Spasi atau tombol** menggeser zona hijau ke kanan;
+  **lepas** menggesernya ke kiri. Ikan bergerak halus di lintasan yang terbaca.
+  Jaga ikan di zona untuk mengisi meter: penuh = tertangkap, kosong = lepas.
+- Tidak ada timer membaca soal/petunjuk. Tantangan baru berjalan saat mulai menahan
+  tombol, biasanya selesai sekitar 4–6 detik, dengan batas **9 detik waktu aktif**.
+  Ada meter awal dan toleransi singkat; sekali keluar zona tidak langsung kalah.
+  Menu/Panduan/Simpan, blur dan tab latar menjeda tantangan serta melepas input.
+  **Esc** membuka menu; **Enter** pada tombol menjadi alternatif toggle aksesibel.
+  **Lepas ikan** selalu tersedia untuk lanjut tanpa gerbang keterampilan/refleks.
+- **Nilai akademik ≠ tangkapan.** Gagal reeling tidak mengubah jawaban benar, tidak
+  menambah jawaban salah/miss akademik, dan tidak mengulang soal. Hasil akhir dan
+  attempt menyimpan tangkapan/lepas terpisah dari skor. Contoh: benar 7/7 dan tangkap
+  4/7 tetap bernilai 100%; semua soal salah tetap menyelesaikan kuis dengan nilai 0%.
+  HUD kiri dan satu menu kanan tetap; tidak ada kartu Caught/Miss tambahan.
+- Checkpoint menyimpan ledger hasil tangkapan dan satu reeling yang belum selesai,
+  **bukan** posisi/timer/tween. Resume mengulang tantangan pending dari keadaan siap,
+  termasuk sesudah jawaban terakhir, tanpa menilai ulang atau menggandakan ikan.
+  Save lama tanpa ledger tetap mengikuti aturan lama (benar = sudah tertangkap).
+- Spawn rumah/dermaga, cast resolver, air/collision, sprite/animasi dunia, popup hijau
+  `+1`, sparkle dan fish-leap asli tetap. `+1` hanya muncul jika reeling berhasil.
+  Restart/travel membatalkan challenge, token penutup soal dan seluruh callback lama.
+
 ### Catching Bugs — farm
 
 - Pilih **Catching Bugs** di editor kuis. Pilih **Asesmen** (satu percobaan per

@@ -1,6 +1,5 @@
 import Phaser from "phaser";
 import { describeCorrectAnswer } from "@/quiz/grading";
-import { QuizSession } from "@/quiz/quiz-session";
 import type { AnswerValue } from "@/quiz/types";
 import { sfx } from "@/game/common/audio/sfx";
 import { DEBUG_CONFIG } from "@/game/config/debug-config";
@@ -20,24 +19,27 @@ import { Fish, fishFootprint, randomFishVariant } from "./fish/fish";
 import { planFishApproach, planNibble, type FishApproach } from "./fish/fish-approach";
 import { FISHING_CONFIG } from "./fishing-config";
 import { FISHING_TEXT, missMessage } from "./fishing-messages";
+import { FishingSession } from "./fishing-session";
+import { ReelingChallenge, type FishingReelInput } from "./reeling-challenge";
+import { QuestionCloseGate } from "../catching-bugs/question-close-gate";
 
 const { timing } = FISHING_CONFIG;
+let nextReelId = 0;
 
 /**
  * The Fishing activity. One challenge per quiz question:
  *
- *   idle ─F─▶ casting ─(float on water)─▶ waiting ─▶ bite ─▶ answering
- *     ▲          │                          │                   │
- *     │       (miss: sand / pier /          F (reel in)     catching | escaped
- *     │        boat...) reeling ◀───────────┘                   │
- *     └─────────────────────────────────────────────────────────┘ (next question)
+ *   cast → wait → bite → answer → feedback + question DOM close
+ *                                   ├─ wrong: escape
+ *                                   └─ correct: hold/release reel → catch OR escape
+ *   Either physical outcome advances; it never changes the academic answer.
  *
  * There are no fishing spots: wherever the student stands, the cast counts
  * if the float lands on a water layer. Fish only ever appear in open water.
  */
 export class FishingActivity implements Activity {
     #ctx: ActivityContext;
-    #session: QuizSession;
+    #session: FishingSession;
     #surface: WaterSurface;
     #water: WaterEffects;
     #feedback: FeedbackEffects;
@@ -51,12 +53,15 @@ export class FishingActivity implements Activity {
     #timers = new Set<Phaser.Time.TimerEvent>();
     #rippleTimer: Phaser.Time.TimerEvent | null = null;
     #revealPending = false;
+    #closeGate = new QuestionCloseGate();
+    #reel: ReelingChallenge | null = null;
+    #reelPublishMs = 0;
     /** Bumped whenever a round is cancelled so stale callbacks do nothing. */
     #round = 0;
 
     constructor(ctx: ActivityContext) {
         this.#ctx = ctx;
-        this.#session = new QuizSession(ctx.quiz, ctx.progress?.quiz);
+        this.#session = new FishingSession(ctx.quiz, ctx.progress);
         this.#surface = new WaterSurface(ctx.worldMap, ctx.mapObjects);
         this.#water = new WaterEffects(ctx.scene);
         this.#feedback = new FeedbackEffects(ctx.scene);
@@ -97,11 +102,13 @@ export class FishingActivity implements Activity {
 
         this.#school = new AmbientFishSchool(this.scene, this.#surface);
 
-        if (this.#session.isComplete) { this.#emitHud(); this.#complete(); }
+        if (this.#session.pendingQuestionIndex !== null) {
+            this.#emitHud(this.#session.pendingQuestionIndex + 1); this.#beginReel();
+        } else if (this.#session.isComplete) { this.#emitHud(); this.#complete(); }
         else this.#toIdle();
     }
 
-    public snapshot() { return { quiz: this.#session.snapshot() }; }
+    public snapshot() { return this.#session.snapshot(); }
 
     public handlePrimaryAction(): void {
         switch (this.#phase) {
@@ -135,7 +142,7 @@ export class FishingActivity implements Activity {
             return;
         }
 
-        const outcome = this.#session.submitAnswer(answer);
+        const outcome = this.#session.answer(answer);
         if (!outcome) {
             return;
         }
@@ -148,14 +155,14 @@ export class FishingActivity implements Activity {
             question: outcome.question,
             answer: outcome.answer,
             correctAnswer: describeCorrectAnswer(outcome.question),
-            caught: this.#session.correctCount,
-            answered: this.#session.answeredCount,
-            total: this.#session.total,
+            caught: this.#session.caughtCount,
+            answered: this.#session.quiz.answeredCount,
+            total: this.#session.quiz.total,
             feedback: outcome.correct ? FISHING_TEXT.correct : FISHING_TEXT.incorrect,
         });
-        // Update the catch count now, but keep showing this question's number
-        // until the next challenge starts.
-        this.#emitHud(this.#session.answeredCount);
+        // Academic completion advances now; a correct answer's fish is still pending.
+        // Keep showing this question's number until its physical outcome resolves.
+        this.#emitHud(this.#session.quiz.answeredCount);
 
         if (outcome.correct) {
             sfx.correct();
@@ -166,12 +173,26 @@ export class FishingActivity implements Activity {
         // Let the student see the reveal on the question card first.
         this.#later(timing.revealDuration, () => {
             this.#revealPending = false;
-            if (outcome.correct) {
-                this.#catchFish();
-            } else {
-                this.#loseFish();
-            }
+            const requestId = this.#closeGate.request(() => {
+                if (outcome.correct) this.#beginReel();
+                else this.#loseFish();
+            });
+            this.#setPhase("closing-question");
+            this.emit({ type: "question:close", requestId });
         });
+    }
+
+    public questionClosed(requestId: number): void {
+        if (this.#phase === "closing-question") this.#closeGate.acknowledge(requestId);
+    }
+
+    public fishingReelInput(id: string, input: FishingReelInput): void {
+        if (this.#phase !== "reel-challenge" || this.#reel?.snapshot().id !== id) return;
+        const wasReady = this.#reel.snapshot().stage === "ready";
+        this.#reel.input(input);
+        if (wasReady && this.#reel.snapshot().stage === "reeling") sfx.reel();
+        this.#publishReel();
+        this.#resolveReel();
     }
 
     public restart(): void {
@@ -182,13 +203,19 @@ export class FishingActivity implements Activity {
             this.player.setInputLocked(false);
         }
 
-        this.#session = new QuizSession(this.#ctx.quiz);
+        this.#session = new FishingSession(this.#ctx.quiz);
         this.#toIdle();
     }
 
-    public update(): void {
-        // Rod, line and float are part of the player's fishing animation;
-        // nothing to redraw per frame.
+    public update(_time: number, delta: number): void {
+        if (!this.#reel || this.#phase !== "reel-challenge") return;
+        const state = this.#reel.snapshot();
+        if (state.stage !== "reeling" || state.paused) return;
+        this.#reel.update(delta);
+        this.#reelPublishMs += Number.isFinite(delta) ? Math.max(0, delta) : 0;
+        // The model runs every frame; React receives at most 30 visual updates/second.
+        if (this.#reelPublishMs >= 1000 / 30) this.#publishReel();
+        this.#resolveReel();
     }
 
     /** Scene shutdown: the scene destroys game objects itself. */
@@ -337,7 +364,7 @@ export class FishingActivity implements Activity {
     }
 
     #askQuestion(): void {
-        const question = this.#session.currentQuestion;
+        const question = this.#session.quiz.currentQuestion;
         if (!question) {
             this.#complete();
             return;
@@ -346,8 +373,8 @@ export class FishingActivity implements Activity {
         this.#setPhase("answering");
         this.emit({
             type: "question",
-            questionNumber: this.#session.currentNumber,
-            total: this.#session.total,
+            questionNumber: this.#session.quiz.currentNumber,
+            total: this.#session.quiz.total,
             question,
         });
     }
@@ -356,15 +383,44 @@ export class FishingActivity implements Activity {
     // Outcome
     // ─────────────────────────────────────────
 
+    #beginReel(): void {
+        if (this.#session.pendingQuestionIndex === null) return;
+        this.#reel = new ReelingChallenge(`fishing-reel-${++nextReelId}`);
+        this.#setPhase("reel-challenge");
+        this.#prompt(null);
+        this.#publishReel();
+    }
+
+    #publishReel(): void {
+        this.#reelPublishMs = 0;
+        this.emit({ type: "fishing:reel", state: this.#reel?.snapshot() ?? null });
+    }
+
+    #resolveReel(): void {
+        const stage = this.#reel?.snapshot().stage;
+        if (stage !== "caught" && stage !== "escaped") return;
+        const caught = stage === "caught";
+        this.#reel = null;
+        this.#publishReel();
+        if (!this.#session.resolveCatch(caught)) return;
+        // Persist the outcome BEFORE animation, so reloads cannot duplicate or lose a catch.
+        this.#emitHud(this.#session.quiz.answeredCount);
+        if (caught) this.#catchFish();
+        else this.#loseFish();
+    }
+
     #catchFish(): void {
         const cast = this.#cast;
+        this.#setPhase("catching");
+        sfx.fishLeap();
         if (!cast) {
+            // A resumed pending reel has no saved world-space fish/tween. Keep the
+            // original small reward, without inventing a fish over land at the house spawn.
+            this.#feedback.sparkles(this.player.x, this.player.y - 12);
+            this.#feedback.popup("+1", this.player.x, this.player.y - 28, "#4ade80");
             this.#afterResolve();
             return;
         }
-
-        this.#setPhase("catching");
-        sfx.fishLeap();
 
         // A hidden fish jumps out right at the float (which is on water).
         const fish = this.#fish ?? this.#emergeFish(cast.point);
@@ -429,7 +485,7 @@ export class FishingActivity implements Activity {
 
     /** Shows the result on the player (fish or empty hook), then reels in. */
     #showCatch(success: boolean): void {
-        this.player.showCatch(success, () => this.player.reelIn());
+        this.player.showCatch(success, this.#guard(() => this.player.reelIn()));
     }
 
     #emergeFish(point: Point): Fish {
@@ -465,7 +521,7 @@ export class FishingActivity implements Activity {
         this.#setPhase("idle");
         if (!silent) {
             this.#prompt(
-                FISHING_TEXT.idle(this.#session.currentNumber, this.#session.total)
+                FISHING_TEXT.idle(this.#session.quiz.currentNumber, this.#session.quiz.total)
             );
         }
     }
@@ -479,13 +535,13 @@ export class FishingActivity implements Activity {
         this.emit({ type: "prompt", message });
     }
 
-    #emitHud(questionNumber: number = this.#session.currentNumber): void {
+    #emitHud(questionNumber: number = this.#session.quiz.currentNumber): void {
         this.emit({ type: "progress", progress: this.snapshot() });
         this.emit({
             type: "hud",
-            caught: this.#session.correctCount,
-            answered: this.#session.answeredCount,
-            total: this.#session.total,
+            caught: this.#session.caughtCount,
+            answered: this.#session.quiz.answeredCount,
+            total: this.#session.quiz.total,
             questionNumber,
         });
     }
@@ -525,6 +581,9 @@ export class FishingActivity implements Activity {
     /** Cancels everything in flight for the current challenge. */
     #clearRound(): void {
         this.#round += 1;
+        this.#closeGate.cancel();
+        this.#reel = null;
+        this.#publishReel();
         this.#feedback.clear();
         this.#timers.forEach((timer) => timer.remove(false));
         this.#timers.clear();

@@ -56,11 +56,11 @@ export type ActivityDefinition = {
 export const ACTIVITIES: ActivityDefinition[] = [
     {
         id: "fishing",
-        quickInstruction: "Choose the rod by the water. Press F / Space or CAST, then answer to catch a fish.",
+        quickInstruction: "Cast with the rod, then answer. Correct answers start a hold-and-release reeling challenge. Catching or losing the fish never changes your score.",
         label: "Fishing",
         icon: "🎣",
         location: "Beach",
-        tagline: "Cast your line and answer to reel in fish.",
+        tagline: "Answer, then hold and release to reel in your catch.",
         available: true,
         copy: {
             startLabel: "Play",
@@ -70,6 +70,7 @@ export const ACTIVITIES: ActivityDefinition[] = [
             playAgainLabel: "🎣 FISH AGAIN",
             scoreIcon: "🐟",
             scoreLabel: "caught",
+            answerFeedback: { correct: "✔ CORRECT! REEL IT IN!", incorrect: "✘ THE FISH GOT AWAY…", retry: "" },
             status: {
                 casting: "Casting…",
                 waiting: "Waiting for a bite…",
@@ -78,17 +79,21 @@ export const ACTIVITIES: ActivityDefinition[] = [
             },
         },
         guide: {
-            goal: "Answer each question correctly to catch a fish. Finish all questions to end the quest.",
+            goal: "Finish every question. Correct answers unlock reeling; catch results never change your academic score.",
             steps: [
                 "Select the rod in the equipment slot, walk to the water's edge and face the water. The marker shows the landing point.",
                 "Press F (or Space) to cast your line. The float must land on the water — sand, the pier and boats don't count.",
                 "Wait until something bites. Press F to reel in early if you want to cast again.",
                 "A question appears: answer it.",
-                "Correct → you catch the fish. Wrong → it gets away and the right answer is shown.",
+                "Correct → reeling challenge. Wrong → the fish escapes and the right answer is shown.",
+                "Hold F / Space or the button to move the green zone right; release to move left. Keep the fish inside to fill the catch meter.",
+                "Full meter = fish caught. Empty meter or time runs out = fish escapes. Your answer stays correct; continue to the next question.",
+                "The challenge waits for your first hold. Menus and background tabs pause it; Let fish go skips the catch without changing your score.",
             ],
             controls: [
                 ["Arrow keys", "Walk"],
                 ["F or Space", "Use equipped tool (rod: cast / reel in)"],
+                ["Hold F / Space", "Reeling: hold right, release left; keep the fish in the green zone"],
                 ["Equipment slot", "Choose a tool or empty hands"],
                 ["1–4 or A–D", "Choose an answer"],
                 ["T / F", "True or false"],

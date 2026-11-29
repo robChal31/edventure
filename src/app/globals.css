@@ -318,6 +318,45 @@ body {
 .game-menu-dialog :focus-visible, .game-menu-trigger:focus-visible { outline: 3px solid #fcd34d; outline-offset: 3px; }
 .game-menu-flag { display: block; flex: none; width: 27px; height: 18px; overflow: hidden; border-radius: 2px; box-shadow: 0 0 0 1px #ffffff40; }
 
+/* A compact post-answer fishing tank. Only the catch game moves; world art is untouched.
+   The fish is frame 0 (16x16) of the original 64x16 Clownfish icon, shown at 2x. */
+.fishing-reel-shell {
+    position: absolute; z-index: 20; left: 50%; bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%); width: min(540px, calc(100% - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    max-height: calc(100dvh - 80px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto; overscroll-behavior: contain; border-radius: 12px;
+}
+.fishing-reel-panel { padding: 14px; border-radius: 12px; }
+.fishing-reel-water {
+    position: relative; height: 72px; margin-top: 12px; overflow: hidden;
+    border: 3px solid #091329; border-radius: 5px; box-shadow: inset 0 0 0 2px #75cbf0;
+    background: repeating-linear-gradient(0deg, #0f679155 0 3px, transparent 3px 18px), #174a70;
+}
+.fishing-reel-zone { position: absolute; top: 5px; bottom: 5px; border: 3px solid #a7f3d0; background: #10b98166; box-shadow: inset 0 0 0 1px #052e16; }
+.is-slipping .fishing-reel-zone { border-style: dashed; }
+.fishing-reel-fish { position: absolute; top: 50%; width: 32px; height: 32px; transform: translate(-50%, -50%); background-repeat: no-repeat; background-position: 0 0; background-size: 128px 32px; image-rendering: pixelated; filter: drop-shadow(2px 2px 0 #071929); }
+.fishing-reel-direction { position: absolute; right: 8px; bottom: 0; color: #fef3c7; font-size: 22px; font-weight: bold; line-height: 1.2; }
+.fishing-reel-progress { height: 12px; margin-top: 5px; border: 2px solid #030b18; border-radius: 3px; background: #334155; overflow: hidden; }
+.fishing-reel-progress > div { height: 100%; background: #fcd34d; box-shadow: inset 0 2px 0 #fef08a; }
+.fishing-reel-hold { background: #38bdf8; color: #082f49; touch-action: none; cursor: pointer; }
+.fishing-reel-hold[aria-pressed="true"] { background: #5eead4; color: #042f2e; }
+.fishing-reel-panel button:focus-visible { outline: 3px solid #fcd34d; outline-offset: 3px; }
+@media (max-height: 480px) {
+    .fishing-reel-panel { padding: 10px 14px; }
+    .fishing-reel-water { height: 48px; margin-top: 8px; }
+}
+/* Small landscape phones keep the left progress HUD and both touch targets visible. */
+@media (max-height: 400px) and (min-width: 480px) {
+    .fishing-reel-panel { padding: 6px 14px; }
+    .fishing-reel-instructions { margin-top: 4px; font-size: 12px; }
+    .fishing-reel-water { height: 40px; margin-top: 6px; }
+    .fishing-reel-status, .fishing-reel-note { margin-top: 4px; }
+    .fishing-reel-progress { height: 10px; margin-top: 4px; }
+    .fishing-reel-actions { margin-top: 8px; }
+    .fishing-reel-actions button { min-height: 44px; }
+    .fishing-reel-note { font-size: 11px; }
+}
+
 /* Activity instructions: original nine-slice RPG frame + one native portrait expression.
    Kept separate from staff panels, questions, results and the village Help modal. */
 .activity-dialogue {

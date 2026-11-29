@@ -7,6 +7,7 @@ import type {
     QuizMode,
 } from "@/quiz/types";
 import type { ActivityProgress } from "@/quiz/progress";
+import type { FishingReelInput, FishingReelState } from "./activities/fishing/reeling-challenge";
 import type { MapId } from "./world/maps/map-registry";
 
 import type { MusicState } from "./common/audio/map-music";
@@ -26,6 +27,8 @@ export type FishingPhase =
     | "waiting"
     | "bite"
     | "answering"
+    | "closing-question"
+    | "reel-challenge"
     | "reeling"
     | "catching"
     | "escaped"
@@ -64,6 +67,7 @@ export type GameEvent =
     | ({ type: "equipment" } & EquipmentState)
     | { type: "inventory"; items: InventoryItems }
     | { type: "question:close"; requestId: number }
+    | { type: "fishing:reel"; state: FishingReelState | null }
     /** A map finished loading (first boot or after travelling). */
     | {
           type: "map:loaded";
@@ -113,6 +117,8 @@ export type ActivityController = {
     equip(equipment: EquipmentId): void;
     setEquipmentPickerOpen(open: boolean): void;
     questionClosed(requestId: number): void;
+    /** Challenge-scoped input never reaches world movement or answers, including stale releases. */
+    fishingReelInput(id: string, input: FishingReelInput): void;
     answer(answer: AnswerValue): void;
     /** Replay the current quiz from question 1 on the same map. */
     restart(): void;

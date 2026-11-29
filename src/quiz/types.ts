@@ -134,6 +134,9 @@ export type AnswerRecord = {
     correct: boolean;
 };
 
+/** Physical fishing results; these never participate in grading or completion percentages. */
+export type FishingCatchSummary = { caught: number; escaped: number };
+
 export type QuizSummary = {
     quizId: string;
     quizName: string;
@@ -146,4 +149,6 @@ export type QuizSummary = {
     mode?: QuizMode;
     /** Wrong catch attempts, including practice retries (not final incorrect questions). */
     misses?: number;
+    /** Omitted by old fishing results, when each correct answer automatically caught a fish. */
+    fishing?: FishingCatchSummary;
 };

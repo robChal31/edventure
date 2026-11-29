@@ -105,6 +105,7 @@ export class GameScene extends Phaser.Scene {
                 this.#applyControlsEnabled();
             },
             questionClosed: (id) => this.#activity?.questionClosed?.(id),
+            fishingReelInput: (id, input) => this.#activity?.fishingReelInput?.(id, input),
             answer: (answer) => this.#activity?.answer(answer),
             restart: () => {
                 this.#controls?.reset();

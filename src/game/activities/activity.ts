@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import type { AnswerValue, PlayableQuiz } from "@/quiz/types";
 import type { ActivityProgress } from "@/quiz/progress";
+import type { FishingReelInput } from "./fishing/reeling-challenge";
 import type { PreparedAction } from "../equipment/targeting";
 import type { GameEvent } from "../game-options";
 import type { Player } from "../game-objects/player/player";
@@ -33,6 +34,7 @@ export interface Activity {
     preparePrimaryAction?(): PreparedAction;
     /** React confirms that the closing question DOM has actually unmounted. */
     questionClosed?(requestId: number): void;
+    fishingReelInput?(id: string, input: FishingReelInput): void;
     answer(answer: AnswerValue): void;
     /** Replay the quiz from the first question. */
     restart(): void;
