@@ -101,92 +101,57 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   zoom COVER, setidaknya satu sumbu menampilkan seluruh map sehingga gerak kamera
   pada sumbu itu memang dibatasi.
 
-### Fishing — hybrid tracking + power clashes
+### Fishing — continuous random power reeling
 
 - Lempar kail, tunggu gigitan, dan jawab seperti sebelumnya. **Salah → ikan lepas**.
   **Benar → feedback 2,2 detik → kartu soal benar-benar ditutup → tantangan reeling**.
-- Box menjadi **jendela bawah air**: permukaan air di atas, pelampung bergerak
-  kiri–kanan sesuai kontrol, tali turun ke ikan, dan rumput laut asli di dasar.
-  **Tahan F / Spasi atau tombol** menggeser pelampung beserta sorotan tangkap ke
-  kanan; **lepas** ke kiri. Ikan berenang di bawah dan membalik mengikuti arah
-  geraknya. Tali menegang saat ditahan, melengkung saat dilepas, dengan kedua ujung
-  selalu mengikuti pelampung dan ikan. Sorotan lembut tetap sama lebarnya dengan
-  zona kontak yang benar-benar dipakai gameplay—bukan efek yang menipu.
-- Tetap memakai frame pertama **Clownfish 16×16 asli**, bukan gambar pengganti.
-  Frame kayu `ui/fishing-window.png` adalah crop persis **(1,9,30,19)** dari
-  `farm asset pack/Objects/Exterior/Notice Boards.png`, dirender nine-slice. Rumput
-  laut memakai frame **(32,16,16,16)** dari `Objects/Exterior/Beach/sea coral.png`
-  pada skala native 1×/2×. Tidak ada artwork generatif atau perubahan aset map.
-- Intensitas sentakan dipertahankan: **3 pola gerak + versi cerminnya**, dipilih
-  dari ID challenge tanpa RNG per frame atau teleport. Tuning lebih ramah: aba-aba
-  **500ms**, zona awal **34%**, zona akhir **30%** saat meter mencapai **75%**,
-  menyempit halus selama sekitar 0,8 detik. Kontrol tetap **0,6 bar/detik**; meter
-  naik **0,18/detik**, turun **0,20/detik**, dengan toleransi awal **800ms** dan
-  toleransi keluar zona singkat **180ms**. Kesalahan bisa dikoreksi, tetapi terus
-  salah arah tetap kehilangan ikan. Tuning terpusat di `REELING_RULES`.
-- **Hybrid, bukan pengganti tracking:** sesudah **1,2 / 2,5 / 3,8 detik waktu
-  tracking**, ikan mengajak **3 adu tenaga**. Menangkan **2 dari 3** dan penuhi
-  meter tangkapan untuk menangkapnya. Satu duel kalah masih bisa dibalas; dua
-  kekalahan membuat ikan lepas setelah rangkaian selesai. Meter tangkapan ditahan
-  maksimal **95%** sampai seluruh duel dijalani, jadi tidak bisa melewati sequence.
-- Saat duel, kemudi serta jam tracking berhenti. Meter berubah menjadi **tenaga
-  pemain vs ikan**, dengan titik tengah dan tiga penanda hasil ronde. **Pencet
-  F / Spasi atau tap tombol berulang** untuk mendorong tenaga melewati tengah.
-  Ronde selesai lebih cepat jika tenaga penuh (minimal **900ms**), atau setelah
-  **2,4 detik**: tenaga **≥50%** menang. Menang menambah meter tangkapan **6%**,
-  kalah menguranginya **16%**. Ada jeda hasil **550ms**, lalu kembali tracking
-  dengan toleransi orientasi **450ms**; tidak ada perpindahan ikan/zona mendadak.
-- Setiap duel **menunggu pencetan pertama tanpa countdown**, termasuk untuk
-  membaca aksi baru atau memilih bantuan. Tapping cukup stabil, bukan harus
-  secepat mungkin: kenaikan **18% per pencet**, lawan **18%/detik**, input dibatasi
-  sekali per **150ms** waktu model; key auto-repeat dan click sintetis pointer
-  tidak dihitung ganda. Input tracking/ronde sebelumnya tidak boleh terbawa.
-  Pilihan **Tahan sebagai pengganti spam** memakai tahanan sengaja, bukan auto-win,
-  serta diingat sebagai preferensi lokal. Enter tetap bisa mengaktifkan tombol
-  yang sama / toggle tahanan bantu. Semua tuning duel di `CLASH_RULES`.
-- Status arah, kilau permukaan dan riak menandai sentakan; meter waktu aktif menipis
-  dan peringatan muncul saat hampir lepas. Efek tambahan hanya di ikan/tali/air,
-  **tanpa menggoyang kamera/box atau kedipan layar**. Petunjuk rinci opsional dan
-  cue pembaca layar tersedia dalam ID/EN; intro singkat tidak diperpanjang.
-- Bar menampilkan **pelampung → benang → ikan**, tanpa gambar joran. Pelampung
-  adalah crop **6×4** piksel dari frame idle-down asli, bukan artwork pengganti;
-  ikan asli diperbesar **3×** (2× di layar pendek). Tali menegang saat ditahan dan
-  mengendur saat dilepas, gulungan berputar, serta riak muncul di pelampung.
-  Animasi dekoratif mengikuti reduced motion. Karakter di dunia memakai tag
-  **`fishing_roll_*` asli** selama menahan tombol, kembali ke `fishing_hooked_*`
-  saat melepas—bukan mengambil ikan sebelum challenge selesai. Resume di rumah
-  tidak mengarang cast/ikan di darat.
-- Box reeling **selalu di bawah-tengah**, di posisi semula: tidak memilih sudut,
-  berganti sisi, atau berpindah mengikuti karakter. Kepadatan isi responsif dan
-  tombol aksi, lepas ikan, dan pilihan bantuan **≥44px**; kamera tidak mengubah CSS panel.
-- Memakai rekaman **`smooth_reeling_sound.mp3`** saat ikan di zona hijau dan
-  **`tense_reeling_sound.mp3`** saat di luar zona atau saat meronta, dengan crossfade tanpa restart
-  tiap frame. Keduanya dipreload/decode sekali per AudioContext. Tracking/tahanan
-  bantu dimiliki tiap hold; duel tapping memakai satu loop tegang dengan ekor
-  aksi singkat **450ms**, bukan restart rekaman setiap pencet. Persiapan duel sunyi.
-  Dilepas pada tracking / menu / blur / hasil / selesai / restart / travel langsung
-  menghentikannya dengan fade singkat; fetch/decode yang terlambat
-  tidak boleh membunyikan hold lama. Kegagalan audio tidak memengaruhi game/nilai.
-- Tidak ada timer membaca soal/petunjuk. Tantangan baru berjalan saat mulai menahan
-  tombol; tiap duel juga menunggu input baru. Biasanya sekitar **9–14 detik aksi
-  gabungan**, dengan batas **9 detik tracking** ditambah tiga duel maksimal
-  **2,4 detik/ronde** dan jeda hasil. Ada meter awal dan toleransi singkat;
-  sekali keluar zona atau satu duel kalah tidak langsung menggagalkan tangkapan.
-  Menu/Panduan/Simpan, blur dan tab latar menjeda tantangan serta melepas input.
-  **Esc** membuka menu; **Enter** pada tombol menjadi alternatif aktivasi aksesibel.
-  **Lepas ikan** selalu tersedia untuk lanjut tanpa gerbang keterampilan/refleks.
-- **Nilai akademik ≠ tangkapan.** Gagal reeling tidak mengubah jawaban benar, tidak
-  menambah jawaban salah/miss akademik, dan tidak mengulang soal. Hasil akhir dan
-  attempt menyimpan tangkapan/lepas terpisah dari skor. Contoh: benar 7/7 dan tangkap
-  4/7 tetap bernilai 100%; semua soal salah tetap menyelesaikan kuis dengan nilai 0%.
-  HUD kiri dan satu menu kanan tetap; tidak ada kartu Caught/Miss tambahan.
-- Checkpoint menyimpan ledger hasil tangkapan dan satu reeling yang belum selesai,
-  **bukan** posisi/timer/tween atau tenaga/ronde duel. Resume mengulang tantangan pending dari keadaan siap,
-  termasuk sesudah jawaban terakhir, tanpa menilai ulang atau menggandakan ikan.
-  Save lama tanpa ledger tetap mengikuti aturan lama (benar = sudah tertangkap).
-- Spawn rumah/dermaga, cast resolver, air/collision, sprite/animasi dunia, popup hijau
-  `+1`, sparkle dan fish-leap asli tetap. `+1` hanya muncul jika reeling berhasil.
-  Restart/travel membatalkan challenge, token penutup soal dan seluruh callback lama.
+- **Satu alur adu tenaga**, bukan kombinasi tracking dan duel. Pencet **F / Spasi**
+  atau tap tombol secara stabil untuk menggulung senar. Ikan melawan dengan waktu,
+  durasi dan kekuatan tarikan acak per challenge. Tidak ada target kiri–kanan,
+  perpindahan mode, ronde tetap, jeda hasil atau syarat menang dua dari tiga.
+  Meter **pemain vs ikan** selalu sama: penuh menangkap, kosong atau waktu habis lepas.
+- Tarikan dibangkitkan sekali dari seed ID, bukan RNG tiap frame. Ada ancang-ancang
+  dan pelepasan tenaga yang halus. Sentakan menarik ikan menjauh/lebih dalam sekaligus
+  menyeret dan memiringkan pelampung; tenaga pemain menggulungnya mendekat/naik.
+  Posisi, kedalaman, kemiringan dan kelengkungan senar merespons kedua tenaga,
+  bukan ikan membeku saat meter berubah. Satu pose diinterpolasi pada FPS layar,
+  dengan kedua ujung SVG senantiasa menempel pada ikan dan pelampung.
+- Box bawah air memakai frame pertama **Clownfish 16×16 asli**, pelampung crop **6×4**,
+  frame kayu **(1,9,30,19)** dari `Objects/Exterior/Notice Boards.png`, serta rumput
+  laut **(32,16,16,16)** dari `Objects/Exterior/Beach/sea coral.png` pada skala 1×/2×.
+  Tidak ada artwork generatif, gambar joran dalam bar, atau perubahan aset map.
+- Tampilan dipangkas menjadi judul + satu cue, air, satu meter dan kontrol.
+  Petunjuk rinci tetap di Panduan dan deskripsi pembaca layar ID/EN, bukan catatan
+  bertumpuk. Box **tetap bawah-tengah**, responsif hingga **680px** di desktop,
+  dengan safe area dan kepadatan khusus layar pendek. Semua kontrol **≥44px**.
+- Tuning terpusat di `REELING_RULES`: meter awal **42%**, toleransi awal **650ms**,
+  batas waktu aktif **14 detik**. Tenaga tap meluruh perlahan alih-alih men-teleport
+  meter/ikan. Input dibatasi sekali per **150ms waktu model**; menahan tombol atau
+  key auto-repeat tidak menyamar menjadi tap. Ritme stabil cukup, bukan spam ekstrem;
+  kesalahan singkat bisa dipulihkan, tetapi berhenti menarik sungguhan bisa kehilangan ikan.
+- Pilihan **Tahan** merupakan bantuan tahanan yang disengaja, bukan auto-play, dan
+  preferensinya tetap disimpan secara lokal. Enter mengaktifkan tombol / toggle
+  tahanan bantu. Mengganti bantuan melepas input lama tanpa memulai timer persiapan.
+- Tidak ada timer membaca soal atau persiapan. Hanya pencetan pertama / tahanan
+  bantu yang memulai aksi. Menu/Panduan/Simpan, blur dan tab latar menjeda model,
+  pose dan audio serta membersihkan input; resume tidak mengulang tahanan lama.
+  **Esc** membuka menu dan **Lepas ikan** selalu tersedia untuk lanjut tanpa gerbang refleks.
+- Karakter tetap memakai tag **`fishing_roll_*` / `fishing_hooked_*` asli**. Rekaman
+  **`smooth_reeling_sound.mp3`** dan **`tense_reeling_sound.mp3`** dicrossfade mengikuti
+  perlawanan ikan. Satu loop + ekor usaha **900ms** menghubungkan tap, tidak restart
+  tiap pencet. Pause/hasil/restart/travel menghentikannya; decode terlambat tidak
+  boleh membunyikan input lama. Reduced motion mematikan interpolasi/dekorasi ekstra,
+  tidak mengubah hasil game. Tidak ada kamera/box shake atau layar berkedip.
+- **Nilai akademik ≠ tangkapan.** Gagal reeling tidak mengubah jawaban benar,
+  menambah miss akademik, atau mengulang soal. Attempt menyimpan tangkapan/lepas
+  terpisah dari skor. Semua soal terjawab tetap menyelesaikan kuis, termasuk nilai 0%.
+  HUD kiri dan satu menu kanan tetap; tidak ada panel Caught/Miss tambahan.
+- Checkpoint menyimpan ledger tangkapan dan satu ikan pending, **bukan** posisi,
+  timer atau tenaga. Resume memulai ulang ikan pending dari siap tanpa menilai ulang
+  atau menggandakan hadiah. Save lama tetap kompatibel. Spawn rumah/dermaga,
+  kamera native, collision, cast resolver, fish-leap, sparkle dan popup hijau **`+1`
+  asli** tidak berubah. `+1` hanya setelah tangkapan berhasil. Restart/travel
+  membatalkan challenge, token penutup soal dan callback lama.
 
 ### Catching Bugs — farm
 

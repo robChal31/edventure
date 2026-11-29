@@ -853,7 +853,7 @@
   "GET READY": "BERSIAP",
   "HOLD POWER": "TAHAN TENAGA",
   "TAP!": "PENCET!",
-  "Hold instead of tapping": "Tahan sebagai pengganti spam",
+  "Hold instead of tapping": "Tahan, bukan pencet berulang",
   "Win {wins}/{total}": "Menang {wins}/{total}",
   "Win two of three power clashes. Each waits for your first tap or assisted hold. Tracking time pauses during clashes. Hold instead of tapping is optional.": "Menangkan dua dari tiga adu tenaga. Tiap duel menunggu pencetan atau tahanan pertamamu. Waktu mengikuti ikan dijeda selama duel. Tahan sebagai pengganti spam boleh dipilih.",
   "Cast, then answer. Hold/release to follow the fish, and tap during three power clashes. Win two clashes; catches never change your score.": "Lempar kail, lalu jawab. Tahan/lepas untuk mengikuti ikan, pencet berulang saat tiga adu tenaga. Menangkan dua duel; tangkapan tidak mengubah nilai.",
@@ -863,5 +863,17 @@
   "Win two of three power clashes and fill the catch meter to catch the fish. An empty catch meter, too few clash wins or expired tracking time lets it escape. Your answer stays correct.": "Menangkan dua dari tiga adu tenaga dan penuhi meter tangkapan agar ikan tertangkap. Meter kosong, kemenangan duel kurang, atau waktu mengikuti ikan habis membuat ikan lepas. Jawabanmu tetap benar.",
   "Tap F / Space": "Pencet F / Spasi",
   "Power clash: tap repeatedly; optional Hold instead of tapping uses a sustained hold.": "Adu tenaga: pencet berulang; pilihan Tahan sebagai pengganti spam membolehkan tombol cukup ditahan.",
-  "Hold/release to steer. During power clashes, tap repeatedly. Enter activates the same button; with hold assistance it toggles the hold. Escape opens the menu. Let fish go is always available.": "Tahan/lepas untuk bergerak kiri–kanan. Saat adu tenaga, pencet berulang. Enter mengaktifkan tombol yang sama; jika bantuan tahan aktif, Enter mengaktifkan atau melepas tahanan. Escape membuka menu. Lepas ikan selalu tersedia."
+  "Hold/release to steer. During power clashes, tap repeatedly. Enter activates the same button; with hold assistance it toggles the hold. Escape opens the menu. Let fish go is always available.": "Tahan/lepas untuk bergerak kiri–kanan. Saat adu tenaga, pencet berulang. Enter mengaktifkan tombol yang sama; jika bantuan tahan aktif, Enter mengaktifkan atau melepas tahanan. Escape membuka menu. Lepas ikan selalu tersedia.",
+  "Tap to start": "Pencet untuk mulai",
+  "Fish pulling!": "Ikan menarik!",
+  "HOLD": "TAHAN",
+  "Hold": "Tahan",
+  "Tap F / Space or the button to reel against random fish pulls. Fill the meter to catch it; an empty meter or expired time lets it escape. Hold instead of tapping is optional.": "Pencet F / Spasi atau tombol berulang untuk melawan tarikan acak ikan. Penuhi meter agar ikan tertangkap; meter kosong atau waktu habis membuat ikan lepas. Bantuan tahan tombol boleh dipilih.",
+  "Enter activates the button; with hold assistance it toggles the hold. Escape opens the menu. Let fish go is always available.": "Enter mengaktifkan tombol; jika bantuan tahan aktif, Enter mengaktifkan atau melepas tahanan. Escape membuka menu. Lepas ikan selalu tersedia.",
+  "Cast, then answer. Tap to reel against random fish pulls. Fill the meter to catch it; catches never change your score.": "Lempar kail, lalu jawab. Pencet berulang untuk melawan tarikan acak ikan. Penuhi meter untuk menangkapnya; tangkapan tidak mengubah nilai.",
+  "Reel against the fish's random pulls.": "Lawan tarikan acak ikan untuk menariknya masuk.",
+  "Tap F / Space or the button steadily to reel in. Fish pull at random; keep going to fill the meter.": "Pencet F / Spasi atau tombol berulang dengan stabil untuk menarik ikan. Ikan melawan secara acak; terus tarik agar meter penuh.",
+  "Enable Hold instead of tapping for a sustained-hold alternative. Enter toggles the hold when assistance is enabled.": "Aktifkan bantuan tahan bila ingin cukup menahan tombol. Saat bantuan aktif, Enter mengaktifkan atau melepas tahanan.",
+  "The challenge waits for your first tap or assisted hold. Menus and background tabs pause it; Let fish go skips the catch without changing your score.": "Tantangan menunggu pencetan pertama atau tahanan dengan bantuan. Menu dan tab latar menjedakannya; Lepas ikan melewati tangkapan tanpa mengubah nilai.",
+  "Reeling: tap steadily; enable Hold instead of tapping to use a sustained hold.": "Tarik ikan: pencet berulang dengan stabil; aktifkan bantuan tahan bila ingin cukup menahan tombol."
 }
