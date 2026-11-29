@@ -106,6 +106,23 @@ export class GameScene extends Phaser.Scene {
             },
             questionClosed: (id) => this.#activity?.questionClosed?.(id),
             fishingReelInput: (id, input) => this.#activity?.fishingReelInput?.(id, input),
+            getReelingView: () => {
+                if (!this.#isReady || !this.#player?.active) return null;
+                const camera = this.cameras.main, bounds = this.#player.getBounds();
+                // Phaser 4's combined matrix already includes scroll, zoom and the viewport.
+                const start = camera.matrixCombined.transformPoint(bounds.x, bounds.y);
+                const end = camera.matrixCombined.transformPoint(bounds.right, bounds.bottom);
+                // Also reserve the settled follow position, so an opening/resizing camera cannot
+                // drift the rod/character underneath a panel that has already been placed.
+                const ox = camera.width * camera.originX, oy = camera.height * camera.originY;
+                const sx = camera.clampX(this.#player.x - ox), sy = camera.clampY(this.#player.y - oy);
+                const targetX = camera.x + ox + (bounds.x - sx - ox) * camera.zoomX;
+                const targetY = camera.y + oy + (bounds.y - sy - oy) * camera.zoomY;
+                const x = Math.min(start.x, targetX), y = Math.min(start.y, targetY);
+                return { viewport: { width: this.scale.width, height: this.scale.height }, player: { x, y,
+                    width: Math.max(end.x, targetX + bounds.width * camera.zoomX) - x,
+                    height: Math.max(end.y, targetY + bounds.height * camera.zoomY) - y } };
+            },
             answer: (answer) => this.#activity?.answer(answer),
             restart: () => {
                 this.#controls?.reset();

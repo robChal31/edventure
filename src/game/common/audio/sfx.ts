@@ -1,11 +1,11 @@
 /**
- * A tiny WebAudio synthesizer for short gameplay sound effects.
+ * Optional WebAudio effects: short synthesized accents and the original reel recordings.
  * Falls back silently if the AudioContext is unavailable (e.g. before
  * the first user gesture or in a non-audio environment).
  */
 
 import { playSerenadeFinale } from "./serenade-music";
-import { playReelingLoop } from "./reeling-sound";
+import { playReelingLoop, preloadReelingSounds, type ReelingSound } from "./reeling-sound";
 
 let ctx: AudioContext | null = null;
 
@@ -99,8 +99,10 @@ export const sfx = {
             tone(1100, 800, 0.03, "square", 0.02, when)
         );
     },
-    /** Sustained, owned ratchet while the player holds the reel; caller must cancel on release/pause. */
-    reelingLoop(): () => void { return playReelingLoop(getCtx()); },
+    /** Fetch/decode the user's reel recordings early; warming never plays a sound. */
+    prepareReeling(): void { void preloadReelingSounds(getCtx()); },
+    /** Sustained, owned recordings while holding; caller stops them on release/pause. */
+    reelingLoop(tense = false): ReelingSound { return playReelingLoop(getCtx(), tense); },
     bite(): void {
         tone(700, 900, 0.08, "square", 0.05);
         tone(900, 1200, 0.08, "square", 0.05, 0.09);
