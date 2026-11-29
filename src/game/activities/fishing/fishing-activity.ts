@@ -58,6 +58,8 @@ export class FishingActivity implements Activity {
     #reel: ReelingChallenge | null = null;
     #reelPublishMs = 0;
     #reelPulling = false;
+    #reelSurging = false;
+    #reducedMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     #reelSound: ReelingSound | null = null;
     /** Bumped whenever a round is cancelled so stale callbacks do nothing. */
     #round = 0;
@@ -395,17 +397,25 @@ export class FishingActivity implements Activity {
         this.#publishReel();
     }
 
-    /** Presentation follows hold transitions, never frame count or academic correctness. */
+    /** Presentation follows hold/surge transitions, never frame count or academic correctness. */
     #syncReelingFeedback(): void {
         const state = this.#reel?.snapshot();
+        const surging = Boolean(state?.stage === "reeling" && state.fight === "surge");
+        if (surging && !this.#reelSurging && !state!.paused && this.#cast && !this.#reducedMotion) {
+            // One small water response per surge, not per frame/hold. No invented fish on resume.
+            this.#water.ripple(this.#cast.point.x, this.#cast.point.y, 10, 450);
+            this.#water.splash(this.#cast.point.x, this.#cast.point.y, 2, 6);
+        }
+        this.#reelSurging = surging;
         const pulling = Boolean(state?.stage === "reeling" && state.holding && !state.paused);
+        const tense = Boolean(state && (!state.tracking || surging));
         if (pulling === this.#reelPulling) {
-            if (pulling) this.#reelSound?.setTense(!state!.tracking);
+            if (pulling) this.#reelSound?.setTense(tense);
             return;
         }
         if (!pulling) { this.#stopReelingFeedback(); return; }
         this.#reelPulling = true;
-        this.#reelSound = sfx.reelingLoop(!state!.tracking);
+        this.#reelSound = sfx.reelingLoop(tense);
         this.player.playFishingReel();
     }
 
@@ -609,6 +619,7 @@ export class FishingActivity implements Activity {
     #clearRound(): void {
         this.#round += 1;
         this.#stopReelingFeedback(false);
+        this.#reelSurging = false;
         this.#closeGate.cancel();
         this.#reel = null;
         this.#publishReel();
