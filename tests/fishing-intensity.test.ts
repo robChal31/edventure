@@ -1,3 +1,4 @@
+import { hybridInput } from "./helpers/fishing-input";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
@@ -12,7 +13,9 @@ function play(id: string, fps = 60, sampleMs = 0, untilMs = Infinity) {
     reel.input({ type: "hold", held: true });
     let state = reel.snapshot(), nextInput = 0;
     for (let frame = 0; frame < 2000 && state.stage === "reeling" && state.elapsedMs < untilMs; frame++) {
-        if (state.elapsedMs >= nextInput) {
+        if (state.clash.phase !== "tracking") {
+            hybridInput(state, input => reel.input(input)); nextInput = 0;
+        } else if (state.elapsedMs >= nextInput) {
             reel.input({ type: "hold", held: state.fish >= state.zone });
             nextInput = state.elapsedMs + sampleMs;
         }
@@ -90,9 +93,9 @@ test("intense reeling: the final zone narrows smoothly once, and never expands/o
     }
     const { reel } = play("final-comeback", 60, 0, 2400);
     let state = reel.snapshot(); assert.equal(state.finishing, true);
-    for (let i = 0; i < 200 && state.progress >= 0.7; i++) {
+    for (let i = 0; i < 1000 && state.progress >= 0.7; i++) {
         const width = state.zoneWidth;
-        reel.input({ type: "hold", held: state.fish < state.zone }); state = reel.update(1000 / 60);
+        hybridInput(state, input => reel.input(input), { track: false, winClash: false }); state = reel.update(1000 / 60);
         assert.equal(state.finishing, true); assert.ok(state.zoneWidth <= width);
     }
     assert.ok(state.progress < REELING_RULES.finishingProgress);
@@ -100,7 +103,7 @@ test("intense reeling: the final zone narrows smoothly once, and never expands/o
 });
 
 test("intense reeling: a short slip gets recovery time, but staying out drains the meter", () => {
-    const { reel } = play("edge-recovery", 60, 0, 1000);
+    const { reel } = play("edge-recovery", 60, 0, 1400);
     let state = reel.snapshot();
     reel.input({ type: "hold", held: state.fish < state.zone });
     for (let i = 0; i < 100 && state.tracking; i++) state = reel.update(10);
@@ -118,7 +121,7 @@ test("intense reeling: warnings, surges and the narrowed final zone all freeze d
         const reel = new ReelingChallenge("pause-fight"); reel.input({ type: "hold", held: true });
         let state = reel.snapshot();
         for (let i = 0; i < 400 && !(phase === "finishing" ? state.finishing : state.fight === phase); i++) {
-            reel.input({ type: "hold", held: state.fish >= state.zone }); state = reel.update(1000 / 60);
+            hybridInput(state, input => reel.input(input)); state = reel.update(1000 / 60);
         }
         assert.ok(phase === "finishing" ? state.finishing : state.fight === phase);
         reel.input({ type: "pause", paused: true }); const paused = reel.snapshot();
@@ -133,7 +136,11 @@ test("intense reeling: ignoring the fight still genuinely loses every pattern wi
     for (const id of ids) for (const held of [false, true]) {
         const reel = new ReelingChallenge(id); reel.input({ type: "hold", held: true }); reel.input({ type: "hold", held });
         let state = reel.snapshot();
-        for (let i = 0; i < 1000 && state.stage === "reeling"; i++) state = reel.update(1000 / 60);
+        for (let i = 0; i < 1800 && state.stage === "reeling"; i++) {
+            if (state.clash.phase === "tracking") reel.input({ type: "hold", held });
+            else hybridInput(state, input => reel.input(input), { winClash: false });
+            state = reel.update(1000 / 60);
+        }
         assert.equal(state.stage, "escaped", `${id}: ${held}`);
         assert.equal(state.progress, 0); assert.ok(state.elapsedMs > 1000);
     }

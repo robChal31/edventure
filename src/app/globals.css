@@ -387,7 +387,7 @@ body {
     to { transform: translate(-50%, -50%) scale(1.45); opacity: 0; }
 }
 .fishing-reel-direction { position: absolute; z-index: 4; right: 6px; top: 1px; color: #234865; font-size: 16px; font-weight: bold; line-height: 1; }
-.fishing-reel-progress { height: 12px; margin-top: 5px; border: 2px solid #1e141c; border-radius: 2px; background: #55434a; overflow: hidden; }
+.fishing-reel-progress { height: 18px; margin-top: 5px; border: 2px solid #1e141c; border-radius: 2px; background: #55434a; overflow: hidden; }
 .fishing-reel-progress > div { position: relative; height: 100%; background: #fcd34d; box-shadow: inset 0 2px 0 #fef08a; }
 [data-active="true"][data-finishing="true"] .fishing-reel-progress > div { background: #5eead4; box-shadow: inset 0 2px 0 #a7f3d0; }
 [data-danger="true"] .fishing-reel-progress > div { background: #fb7185; box-shadow: inset 0 2px 0 #fecdd3; }
@@ -398,6 +398,35 @@ body {
 .fishing-reel-hold[aria-pressed="true"] { background: #8ee8c5; color: #153e38; }
 .fishing-reel-let-go { border-color: #9d7a6e; background: #392930; }
 .fishing-reel-panel button:focus-visible { outline: 3px solid #fcd34d; outline-offset: 3px; }
+/* Hybrid power clashes reuse this very window and action button, never a second overlay. */
+.fishing-reel-clash-rounds { position: absolute; z-index: 6; top: 5px; left: 6px; display: flex; gap: 4px; }
+.fishing-reel-clash-rounds > span { width: 8px; height: 8px; border: 1px solid #d8ebd9; background: #173b55; box-shadow: 1px 1px 0 #173b55; }
+.fishing-reel-clash-rounds [data-outcome="current"] { background: #fcd34d; }
+.fishing-reel-clash-rounds [data-outcome="won"] { background: #5eead4; }
+.fishing-reel-clash-rounds [data-outcome="lost"] { background: #fb7185; }
+.fishing-reel-clash-options { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin-top: 4px; }
+.fishing-reel-assist { display: flex; flex: 1; align-items: center; gap: 7px; min-width: 0; min-height: 44px; padding: 4px 0; color: #d5dad5; text-align: left; font-size: 11px; line-height: 1.2; cursor: pointer; touch-action: manipulation; }
+.fishing-reel-assist:hover { color: #fff2cf; }
+.fishing-reel-assist-check { flex: none; width: 15px; height: 15px; border: 2px solid #b69a82; background: #241c24; }
+.fishing-reel-assist[aria-pressed="true"] .fishing-reel-assist-check { background: #5eead4; box-shadow: inset 0 0 0 2px #153e38; }
+.fishing-reel-clash-goal { flex: none; color: #f9dfa0; font-size: 11px; white-space: nowrap; }
+.fishing-reel-hold[aria-disabled="true"] { opacity: 0.7; cursor: default; }
+.fishing-reel-progress.is-clash { position: relative; background: #9a3e4c; }
+[data-clash-phase] .fishing-reel-progress.is-clash > div { background: #5eead4; box-shadow: inset 0 2px 0 #b8fff0; }
+.fishing-reel-progress.is-clash::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed #fff8; }
+.fishing-reel-power-you, .fishing-reel-power-fish { position: absolute; z-index: 2; top: 0; font-family: var(--font-pixel), monospace; font-size: 7px; line-height: 14px; }
+.fishing-reel-power-you { left: 5px; color: #123d3f; }
+.fishing-reel-power-fish { right: 5px; color: #fff0d7; }
+.fishing-reel-power-meet { position: absolute; z-index: 3; top: 0; bottom: 0; width: 4px; transform: translateX(-50%); background: #fff2c5; box-shadow: -3px 0 0 #fff4, 3px 0 0 #fff4; }
+[data-clash-phase="ready"] .fishing-reel-zone, [data-clash-phase="active"] .fishing-reel-zone, [data-clash-phase="result"] .fishing-reel-zone { opacity: 0.25; }
+[data-clash-phase="ready"] .fishing-reel-cue { color: #fde68a; }
+[data-clash-phase="active"] .fishing-reel-cue { color: #99f6e4; }
+[data-clash-phase="active"] .fishing-reel-line { stroke: #ffe0a4; }
+[data-clash-phase="active"][data-active="true"] .fishing-reel-fish { animation-duration: 0.32s; }
+[data-clash-phase="active"] .fishing-reel-bobber { animation-duration: 0.6s; }
+[data-clash-phase="active"] .fishing-reel-wake { animation-duration: 0.55s; }
+[data-clash-result="won"][data-clash-phase="result"] .fishing-reel-cue { color: #99f6e4; }
+[data-clash-result="lost"][data-clash-phase="result"] .fishing-reel-cue { color: #fda4af; }
 @media (max-height: 480px) {
     .fishing-reel-panel { padding: 8px 12px; }
     .fishing-reel-water { height: 96px; margin-top: 8px; }
@@ -418,7 +447,7 @@ body {
     .fishing-reel-fish-art { background-size: 128px 32px; }
     .fishing-reel-bobber { width: 18px; height: 12px; background-size: 18px 12px; }
     .fishing-reel-status { margin-top: 4px; font-size: 11px; line-height: 14px; }
-    .fishing-reel-progress { height: 10px; margin-top: 4px; }
+    .fishing-reel-progress { height: 18px; margin-top: 4px; }
     .fishing-reel-actions { margin-top: 6px; gap: 8px; }
     .fishing-reel-actions button { min-height: 44px; padding: 6px 8px; }
     .fishing-reel-hold { min-width: 0; font-size: 8px; }
@@ -431,7 +460,7 @@ body {
     .fishing-reel-instructions { margin-top: 0; font-size: 10px; line-height: 12px; }
     .fishing-reel-water { height: 72px; margin-top: 4px; }
     .fishing-reel-status { margin-top: 2px; font-size: 10px; line-height: 12px; }
-    .fishing-reel-progress { height: 8px; margin-top: 2px; }
+    .fishing-reel-progress { height: 18px; margin-top: 2px; }
     .fishing-reel-actions { margin-top: 4px; gap: 6px; }
     .fishing-reel-actions button { padding: 4px 6px; }
 }
