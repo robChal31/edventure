@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { describeCorrectAnswer } from "@/quiz/grading";
 import type { AnswerValue } from "@/quiz/types";
 import { sfx } from "@/game/common/audio/sfx";
+import type { ReelingSound } from "@/game/common/audio/reeling-sound";
 import { DEBUG_CONFIG } from "@/game/config/debug-config";
 import type { FishingPhase, GameEvent } from "@/game/game-options";
 import type { Player } from "@/game/game-objects/player/player";
@@ -57,7 +58,7 @@ export class FishingActivity implements Activity {
     #reel: ReelingChallenge | null = null;
     #reelPublishMs = 0;
     #reelPulling = false;
-    #stopReelSound: (() => void) | null = null;
+    #reelSound: ReelingSound | null = null;
     /** Bumped whenever a round is cancelled so stale callbacks do nothing. */
     #round = 0;
 
@@ -90,6 +91,7 @@ export class FishingActivity implements Activity {
     // ─────────────────────────────────────────
 
     public create(): void {
+        sfx.prepareReeling();
         createFishingTextures(this.scene);
 
         if (DEBUG_CONFIG.water) {
@@ -397,18 +399,21 @@ export class FishingActivity implements Activity {
     #syncReelingFeedback(): void {
         const state = this.#reel?.snapshot();
         const pulling = Boolean(state?.stage === "reeling" && state.holding && !state.paused);
-        if (pulling === this.#reelPulling) return;
+        if (pulling === this.#reelPulling) {
+            if (pulling) this.#reelSound?.setTense(!state!.tracking);
+            return;
+        }
         if (!pulling) { this.#stopReelingFeedback(); return; }
         this.#reelPulling = true;
-        this.#stopReelSound = sfx.reelingLoop();
+        this.#reelSound = sfx.reelingLoop(!state!.tracking);
         this.player.playFishingReel();
     }
 
     #stopReelingFeedback(restorePlayer = true): void {
         const wasPulling = this.#reelPulling;
         this.#reelPulling = false;
-        this.#stopReelSound?.();
-        this.#stopReelSound = null;
+        this.#reelSound?.stop();
+        this.#reelSound = null;
         if (wasPulling && restorePlayer && this.player.active) this.player.playFishingBite();
     }
 

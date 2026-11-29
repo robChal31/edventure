@@ -8,6 +8,7 @@ import type {
 } from "@/quiz/types";
 import type { ActivityProgress } from "@/quiz/progress";
 import type { FishingReelInput, FishingReelState } from "./activities/fishing/reeling-challenge";
+import type { ReelingView } from "./activities/fishing/reeling-layout";
 import type { MapId } from "./world/maps/map-registry";
 
 import type { MusicState } from "./common/audio/map-music";
@@ -119,6 +120,8 @@ export type ActivityController = {
     questionClosed(requestId: number): void;
     /** Challenge-scoped input never reaches world movement or answers, including stale releases. */
     fishingReelInput(id: string, input: FishingReelInput): void;
+    /** Presentation-only camera projection; no position/timer is saved or changed. */
+    getReelingView?(): ReelingView | null;
     answer(answer: AnswerValue): void;
     /** Replay the current quiz from question 1 on the same map. */
     restart(): void;

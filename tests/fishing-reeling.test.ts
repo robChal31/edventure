@@ -304,8 +304,9 @@ function activityHarness(progress?: ActivityProgress) {
         if (path.endsWith("/grading")) return { describeCorrectAnswer: () => "12" };
         if (path.endsWith("/sfx")) return { sfx: new Proxy({}, { get: (_target, key: string) => {
             if (key !== "reelingLoop") return () => sounds.push(key);
-            return () => { sounds.push("reeling:start"); let stopped = false;
-                return () => { if (!stopped) sounds.push("reeling:stop"); stopped = true; }; };
+            return (tense: boolean) => { sounds.push("reeling:start", tense ? "reeling:tense" : "reeling:smooth"); let stopped = false, current = tense;
+                return { stop() { if (!stopped) sounds.push("reeling:stop"); stopped = true; },
+                    setTense(value: boolean) { if (!stopped && value !== current) sounds.push(value ? "reeling:tense" : "reeling:smooth"); current = value; } }; };
         } }) };
         if (path.endsWith("/debug-config")) return { DEBUG_CONFIG: {} };
         if (path.endsWith("/water-debug")) return {};
@@ -431,7 +432,7 @@ test("fishing activity: ready/paused reels do not publish continuous React updat
     assert.equal(h.latestReel()?.progress, REELING_RULES.initialProgress);
 });
 
-test("fishing feedback: only deliberate holds run one ratchet/roll loop; release, pause and let-go stop it immediately", () => {
+test("fishing feedback: only deliberate holds run one recorded reel/roll loop; release, pause and let-go stop it immediately", () => {
     const h = activityHarness(); h.castAndAnswer(correct);
     assert.equal(h.sounds.includes("reeling:start"), false, "no reel noise during answer feedback or DOM exit");
     h.closeQuestion(); const id = h.latestReel()!.id;
@@ -455,6 +456,20 @@ test("fishing feedback: only deliberate holds run one ratchet/roll loop; release
     h.advance(4000);
     const event = h.events.find(e => e.type === "complete"); assert.ok(event?.type === "complete");
     assert.equal(event.summary.correct, 1); assert.deepEqual(event.summary.fishing, { caught: 0, escaped: 1 });
+});
+
+test("fishing feedback: the held recording follows actual zone tracking without restarting the voice or native pose", () => {
+    const h = activityHarness(); h.castAndAnswer(correct); h.closeQuestion(); const id = h.latestReel()!.id;
+    assert.ok(h.sounds.includes("prepareReeling"));
+    h.activity.fishingReelInput(id, { type: "hold", held: true });
+    assert.equal(h.sounds.at(-1), "reeling:smooth");
+    for (let i = 0; i < 20; i++) h.activity.update(i * 100, 100);
+    assert.equal(h.latestReel()?.tracking, false); assert.equal(h.sounds.at(-1), "reeling:tense");
+    assert.equal(h.sounds.filter(sound => sound === "reeling:start").length, 1);
+    assert.equal(h.poses.filter(pose => pose === "roll").length, 1);
+    h.activity.fishingReelInput(id, { type: "pause", paused: true });
+    const stopped = h.sounds.length; h.activity.update(0, 1000);
+    assert.equal(h.sounds.length, stopped); assert.equal(h.sounds.at(-1), "reeling:stop");
 });
 
 test("fishing feedback: success and natural failure stop all reeling audio before outcome cues, with no overlapping holds", () => {

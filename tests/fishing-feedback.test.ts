@@ -6,9 +6,9 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { playReelingLoop, reelingSamples, REELING_SOUND } from "../src/game/common/audio/reeling-sound";
+import { playReelingLoop, preloadReelingSounds, REELING_SOUND } from "../src/game/common/audio/reeling-sound";
 import { ASSET_KEYS, PLAYER_ANIMATION_KEYS } from "../src/game/common/assets";
-import FishingReelPanel, { REEL_ROD_ICON } from "../src/components/student/fishing-reel-panel";
+import FishingReelPanel, { REEL_BOBBER_ICON } from "../src/components/student/fishing-reel-panel";
 import { ReelingChallenge } from "../src/game/activities/fishing/reeling-challenge";
 import { hasTranslation, translate } from "../src/i18n/translate";
 
@@ -37,80 +37,107 @@ class SourceStub extends AudioNodeStub {
 class AudioStub {
     state = "running";
     currentTime = 10;
-    sampleRate = 48000;
     destination = {};
-    buffers: Float32Array[] = [];
+    decoded: ArrayBuffer[] = [];
     sources: SourceStub[] = [];
     gains: (AudioNodeStub & { gain: AudioParamStub })[] = [];
-    createBuffer(_channels: number, frames: number) {
-        const samples = new Float32Array(frames); this.buffers.push(samples);
-        return { getChannelData: () => samples };
-    }
+    async decodeAudioData(data: ArrayBuffer) { this.decoded.push(data); return { marker: new Uint8Array(data)[0], duration: 2.08975 }; }
     createBufferSource() { const source = new SourceStub(); this.sources.push(source); return source; }
     createGain() { const gain = Object.assign(new AudioNodeStub(), { gain: new AudioParamStub() }); this.gains.push(gain); return gain; }
     get context() { return this as unknown as AudioContext; }
 }
+const settleAudio = () => new Promise<void>(resolve => setImmediate(resolve));
+const recording = (url: string) => new Response(Uint8Array.of(url.includes("smooth") ? 1 : 2));
 
-test("reeling sound: audible bounded deterministic clicks and a seamless whirr at common device sample rates", () => {
-    for (const rate of [8000, 22050, 44100, 48000, 96000]) {
-        const pcm = reelingSamples(rate);
-        assert.equal(pcm.length, Math.round(rate * REELING_SOUND.toothSeconds) * REELING_SOUND.teeth);
-        assert.deepEqual(pcm, reelingSamples(rate));
-        const peak = pcm.reduce((max, n) => Math.max(max, Math.abs(n)), 0);
-        const rms = Math.sqrt(pcm.reduce((sum, n) => sum + n * n, 0) / pcm.length);
-        assert.ok(peak > 0.35 && peak < 1, `bounded, non-silent ${rate} Hz: ${peak}`);
-        assert.ok(rms > 0.04 && rms < 0.3, `no clipped/constant square-wave buzz: ${rms}`);
-        assert.ok(Math.abs(pcm[0] - pcm[pcm.length - 1]) < 0.01, "no hard click at the buffer seam");
-    }
+test("reeling recordings: use both of the user's real MP3s, never a synthesized substitute", () => {
+    const files = Object.values(REELING_SOUND.urls).map(url => readFileSync(`public${url}`));
+    for (const file of files) { assert.equal(file.subarray(0, 3).toString(), "ID3"); assert.ok(file.length > 1000); }
+    assert.notDeepEqual(files[0], files[1]);
+    assert.ok(!readFileSync("src/game/common/audio/reeling-sound.ts", "utf8").includes("Math.sin"));
 });
 
-test("reeling sound: one source per hold, shared cached PCM, gentle gain envelope and bounded lifetime", () => {
+test("reeling recordings: preload/decode once without playing; one phase-aligned pair per hold, crossfade tension without restarts", async t => {
+    const fetched: string[] = [];
+    t.mock.method(globalThis, "fetch", async (url: string) => { fetched.push(url); return recording(url); });
     const audio = new AudioStub();
-    const cancel = playReelingLoop(audio.context);
-    assert.equal(audio.sources.length, 1); assert.equal(audio.buffers.length, 1);
-    const source = audio.sources[0], gain = audio.gains[0];
-    assert.equal(source.loop, true);
-    assert.deepEqual(source.starts, [10]); assert.deepEqual(source.stops, [10 + REELING_SOUND.maxSeconds]);
-    assert.equal(source.connections[0], gain); assert.equal(gain.connections[0], audio.destination);
-    assert.equal(gain.gain.changes[0].value, 0);
-    assert.ok(gain.gain.changes.some(c => c.kind === "ramp" && c.value === REELING_SOUND.gain));
-    audio.currentTime = 10.3; cancel();
-    assert.ok(source.stops.at(-1)! < 10.34);
-    assert.equal(gain.gain.changes.at(-1)?.value, 0);
-    assert.equal(gain.gain.changes.at(-1)?.at, 10.3 + REELING_SOUND.releaseSeconds);
-    const stopCount = source.stops.length; cancel(); cancel(); assert.equal(source.stops.length, stopCount);
-    const nextCancel = playReelingLoop(audio.context);
-    assert.equal(audio.sources.length, 2); assert.equal(audio.buffers.length, 1, "rapid release/hold does not rebuild PCM");
-    cancel(); assert.equal(audio.sources[1].stops.length, 1, "old cleanup cannot stop a new hold");
-    source.onended?.();
-    assert.equal(source.disconnects, 1); assert.equal(gain.disconnects, 1);
-    nextCancel(); audio.sources[1].onended?.();
-    assert.ok(audio.sources.every(s => s.disconnects === 1));
-    assert.ok(audio.gains.every(g => g.gain.changes.every(c => c.value >= 0 && c.value <= 0.07)));
-});
-
-test("reeling sound: automatic end cleans up; suspending/closing audio stops immediately with no delayed unlock tail", () => {
-    const audio = new AudioStub(), cancel = playReelingLoop(audio.context);
-    audio.sources[0].onended?.(); cancel();
-    assert.equal(audio.sources[0].disconnects, 1); assert.equal(audio.sources[0].stops.length, 1);
-    const stop = playReelingLoop(audio.context); audio.state = "suspended"; stop(); stop();
-    assert.equal(audio.sources[1].stops.at(-1), undefined);
-    assert.equal(audio.sources[1].disconnects, 1); assert.equal(audio.gains[1].disconnects, 1);
-    audio.state = "closed"; assert.doesNotThrow(() => playReelingLoop(audio.context)());
-    assert.equal(audio.sources.length, 2);
-});
-
-test("reeling sound: missing or broken WebAudio is always optional, including partial node creation and cancellation", () => {
-    assert.doesNotThrow(() => playReelingLoop(null)());
-    for (const method of ["createBuffer", "createBufferSource", "createGain"] as const) {
-        const audio = new AudioStub();
-        audio[method] = () => { throw new Error("Audio unavailable"); };
-        assert.doesNotThrow(() => { const cancel = playReelingLoop(audio.context); cancel(); cancel(); });
-        assert.ok(audio.sources.every(source => source.disconnects === 1));
+    await preloadReelingSounds(audio.context); await preloadReelingSounds(audio.context);
+    assert.equal(fetched.length, 2); assert.equal(audio.decoded.length, 2); assert.equal(audio.sources.length, 0);
+    const loop = playReelingLoop(audio.context); await settleAudio();
+    assert.equal(audio.sources.length, 2); assert.equal(fetched.length, 2);
+    assert.equal(audio.gains[0].gain.value, REELING_SOUND.gain); assert.equal(audio.gains[1].gain.value, 0);
+    for (let i = 0; i < 40; i++) loop.setTense(false);
+    const changes = audio.gains[0].gain.changes.length;
+    loop.setTense(true); loop.setTense(true);
+    assert.equal(audio.gains[0].gain.changes.length, changes + 3);
+    assert.equal(audio.gains[0].gain.value, 0); assert.equal(audio.gains[1].gain.value, REELING_SOUND.gain);
+    assert.equal(audio.gains[1].gain.changes.at(-1)?.at, 10 + REELING_SOUND.crossfadeSeconds);
+    loop.setTense(false); assert.equal(audio.sources.length, 2);
+    for (const source of audio.sources) {
+        assert.equal(source.loop, true); assert.deepEqual(source.starts, [10]); assert.deepEqual(source.stops, [10 + REELING_SOUND.maxSeconds]);
     }
-    const audio = new AudioStub(), cancel = playReelingLoop(audio.context);
-    audio.gains[0].gain.cancelScheduledValues = () => { throw new Error("Audio device lost"); };
-    assert.doesNotThrow(cancel); assert.equal(audio.sources[0].disconnects, 1);
+    loop.stop();
+});
+
+test("reeling recordings: release fades both sources, idempotent old cleanup never stops a newer hold", async t => {
+    t.mock.method(globalThis, "fetch", async (url: string) => recording(url));
+    const audio = new AudioStub(), loop = playReelingLoop(audio.context); await settleAudio();
+    audio.currentTime = 10.3; loop.stop();
+    for (const [i, source] of audio.sources.entries()) {
+        assert.ok(source.stops.at(-1)! < 10.34); assert.equal(audio.gains[i].gain.changes.at(-1)?.value, 0);
+    }
+    const counts = audio.sources.map(source => source.stops.length); loop.stop(); loop.setTense(true);
+    assert.deepEqual(audio.sources.map(source => source.stops.length), counts);
+    const next = playReelingLoop(audio.context, true); await settleAudio();
+    assert.equal(audio.sources.length, 4); assert.equal(audio.decoded.length, 2);
+    loop.stop(); assert.equal(audio.sources[2].stops.length, 1);
+    audio.sources[0].onended?.(); audio.sources[1].onended?.(); next.stop();
+    audio.sources[2].onended?.(); audio.sources[3].onended?.();
+    assert.ok(audio.sources.every(source => source.disconnects === 1));
+    assert.ok(audio.gains.every(gain => gain.disconnects === 1));
+    assert.ok(audio.gains.every(gain => gain.gain.changes.every(c => c.value >= 0 && c.value <= REELING_SOUND.gain)));
+});
+
+test("reeling recordings: releasing before a slow fetch/decode finishes cannot produce any delayed sound", async t => {
+    const finish: (() => void)[] = [];
+    t.mock.method(globalThis, "fetch", (url: string) => new Promise<Response>(resolve => finish.push(() => resolve(recording(url)))));
+    const audio = new AudioStub(), old = playReelingLoop(audio.context);
+    await settleAudio(); old.setTense(true); old.stop(); old.stop();
+    assert.equal(finish.length, 2); finish.forEach(resolve => resolve()); await settleAudio();
+    assert.equal(audio.sources.length, 0);
+    const fresh = playReelingLoop(audio.context); await settleAudio();
+    assert.equal(audio.sources.length, 2); old.stop(); assert.equal(audio.sources[0].stops.length, 1); fresh.stop();
+});
+
+test("reeling recordings: natural end and suspended/closed contexts clean up with no later unlock tail", async t => {
+    t.mock.method(globalThis, "fetch", async (url: string) => recording(url));
+    const audio = new AudioStub(), loop = playReelingLoop(audio.context); await settleAudio();
+    audio.sources.forEach(source => source.onended?.()); loop.stop();
+    assert.ok(audio.sources.every(source => source.disconnects === 1 && source.stops.length === 1));
+    const next = playReelingLoop(audio.context); await settleAudio(); audio.state = "suspended"; next.stop(); next.stop();
+    assert.ok(audio.sources.slice(2).every(source => source.stops.at(-1) === undefined && source.disconnects === 1));
+    audio.state = "closed"; playReelingLoop(audio.context).stop(); await settleAudio(); assert.equal(audio.sources.length, 4);
+    playReelingLoop(null).stop(); await preloadReelingSounds(null);
+});
+
+test("reeling recordings: failed requests retry, unavailable/partial nodes stay optional, one missing recording has a safe fallback", async t => {
+    let failed = true;
+    t.mock.method(globalThis, "fetch", async (url: string) => failed ? new Response(null, { status: 404 }) : recording(url));
+    const audio = new AudioStub(); await preloadReelingSounds(audio.context); assert.equal(audio.decoded.length, 0);
+    failed = false; await preloadReelingSounds(audio.context); assert.equal(audio.decoded.length, 2);
+    for (const method of ["createBufferSource", "createGain"] as const) {
+        const broken = new AudioStub(); broken[method] = () => { throw new Error("Audio device unavailable"); };
+        const loop = playReelingLoop(broken.context); await settleAudio(); assert.doesNotThrow(() => loop.stop());
+        assert.ok(broken.sources.every(source => source.disconnects === 1));
+    }
+    t.mock.method(globalThis, "fetch", async (url: string) => url.includes("tense") ? new Response(null, { status: 404 }) : recording(url));
+    const partial = new AudioStub(), loop = playReelingLoop(partial.context, true); await settleAudio();
+    assert.equal(partial.sources.length, 1); assert.equal(partial.gains[0].gain.value, REELING_SOUND.gain); loop.stop();
+    const damaged = playReelingLoop(audio.context); await settleAudio();
+    audio.gains[0].gain.cancelScheduledValues = () => { throw new Error("Device lost during release"); };
+    assert.doesNotThrow(() => damaged.stop()); assert.equal(audio.sources[0].disconnects, 1);
+    const undecodable = new AudioStub(); undecodable.decodeAudioData = async () => { throw new Error("Codec unavailable"); };
+    const failedDecode = playReelingLoop(undecodable.context); await settleAudio();
+    assert.equal(undecodable.sources.length, 0); assert.doesNotThrow(() => failedDecode.stop());
 });
 
 function nativePlayer() {
@@ -173,8 +200,8 @@ test("native reeling pose: missing animation never resolves the catch or strands
         [["fishing_roll_down", 4], ["fishing_roll_back", 4], ["fishing_roll_side", 4]]);
 });
 
-test("reeling presentation: larger original fish/rod, taut vs slack line, crank state, localized labels and honest pause", () => {
-    const icon = readFileSync(`public${REEL_ROD_ICON}`); assert.equal(icon.readUInt32BE(16), 32); assert.equal(icon.readUInt32BE(20), 16);
+test("reeling presentation: original bobber and fish (no rod), taut vs slack line, crank state, localized labels and honest pause", () => {
+    const icon = readFileSync(`public${REEL_BOBBER_ICON}`); assert.equal(icon.readUInt32BE(16), 6); assert.equal(icon.readUInt32BE(20), 4);
     const model = new ReelingChallenge("visible"); model.input({ type: "hold", held: true });
     const state = model.snapshot(), original = JSON.stringify(state);
     const render = (suspended = false, holding = state.holding) => renderToStaticMarkup(createElement(FishingReelPanel, {
@@ -182,13 +209,14 @@ test("reeling presentation: larger original fish/rod, taut vs slack line, crank 
     }));
     const held = render();
     assert.ok(held.includes('data-reeling="true"')); assert.ok(held.includes('data-active="true"'));
-    for (const part of ["fishing-reel-line", "fishing-reel-rod", "fishing-reel-wake", "fishing-reel-spool"]) assert.ok(held.includes(part));
-    assert.ok(held.includes('d="M 28 18 Q 139 14 250 58"'));
-    assert.ok(render(false, false).includes('d="M 28 18 Q 139 86 250 58"'));
+    for (const part of ["fishing-reel-line", "fishing-reel-bobber", "fishing-reel-wake", "fishing-reel-spool"]) assert.ok(held.includes(part));
+    assert.ok(held.includes('d="M 30 37 Q 140 36 250 58"'));
+    assert.ok(render(false, false).includes('d="M 30 37 Q 140 88 250 58"'));
     assert.ok(held.includes(translate("id", "Reeling"))); assert.ok(render(false, false).includes(translate("id", "Line released")));
     assert.ok(render(true).includes('data-reeling="false"')); assert.ok(render(true).includes('data-active="false"'));
     assert.equal(JSON.stringify(state), original, "all visual effects are cosmetic, never edits to the catch simulation");
-    for (const label of ["Reeling", "Line released"]) assert.ok(hasTranslation(label));
+    assert.ok(!held.includes("fishing-reel-rod"));
+    for (const label of ["Reeling", "Line released", "Fish in green. Hold → Release ←"]) assert.ok(hasTranslation(label));
     const css = readFileSync("src/app/globals.css", "utf8");
     assert.ok(css.includes("background-size: 192px 48px")); assert.ok(css.includes("background-size: 128px 32px"));
     assert.ok(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.fishing-reel-spool[\s\S]*?animation: none !important/.test(css));

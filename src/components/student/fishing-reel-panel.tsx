@@ -4,9 +4,10 @@ import { useId, useLayoutEffect, useRef } from "react";
 import { useI18n } from "@/i18n/provider";
 import type { ActivityController } from "@/game/game-options";
 import type { FishingReelState } from "@/game/activities/fishing/reeling-challenge";
-import { EQUIPMENT } from "@/game/equipment/equipment";
+import { useFishingReelPlacement } from "./use-fishing-reel-placement";
 
-export const REEL_ROD_ICON = EQUIPMENT.rod.icon!.url;
+// Exact 6×4 crop at (29,58) from the original idle-down fishing frame.
+export const REEL_BOBBER_ICON = "/assets/images/ui/fishing-bobber.png";
 export const REEL_FISH_ICON = "/assets/images/farm asset pack/Icons/Fish/Sea/Clownfish.png";
 
 type Props = {
@@ -18,9 +19,11 @@ type Props = {
 
 /** Only the post-answer fishing challenge is timed. Reading, menus and background tabs never are. */
 export default function FishingReelPanel({ state, controller, suspended, onPause }: Props) {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const headingId = useId(), instructionsId = useId();
+    const shell = useRef<HTMLElement>(null);
     const hold = useRef<HTMLButtonElement>(null);
+    useFishingReelPlacement(shell, controller, state.id, locale);
     const input = useRef<(source: string, pressed: boolean) => void>(() => {});
     const pauseAction = useRef(onPause);
     useLayoutEffect(() => { pauseAction.current = onPause; }, [onPause]);
@@ -87,8 +90,8 @@ export default function FishingReelPanel({ state, controller, suspended, onPause
     const pulling = active && state.holding;
     const fishX = Math.round(state.fish * 500);
     // Same horizontal coordinates as the actual catch game; the curve is cosmetic only.
-    const line = `M 28 18 Q ${Math.round((28 + fishX) / 2)} ${pulling ? 14 : 86} ${fishX} 58`;
-    return <section className="fishing-reel-shell" role="region" aria-labelledby={headingId} aria-describedby={instructionsId}
+    const line = `M 30 37 Q ${Math.round((30 + fishX) / 2)} ${pulling ? 36 : 88} ${fishX} 58`;
+    return <div className="fishing-reel-layer"><section ref={shell} className="fishing-reel-shell" role="region" aria-labelledby={headingId} aria-describedby={instructionsId}
         inert={suspended} aria-hidden={suspended || undefined} data-reel-id={state.id} data-stage={state.stage}
         data-fish={state.fish} data-zone={state.zone} data-progress={state.progress} data-paused={paused}
         data-active={active} data-reeling={pulling}>
@@ -104,14 +107,17 @@ export default function FishingReelPanel({ state, controller, suspended, onPause
                     <span className="sr-only" role="status">{t(paused ? "Paused" : ready ? "Ready when you are" : "Fish on!")}</span>
                 </span>
             </header>
-            <p id={instructionsId} className="fishing-reel-instructions mt-2 text-sm leading-snug text-slate-100">{t("Keep the fish in the green zone. Hold: right. Release: left.")}</p>
+            <p id={instructionsId} className="fishing-reel-instructions mt-2 text-sm leading-snug text-slate-100">
+                <span className="fishing-reel-instruction-full">{t("Keep the fish in the green zone. Hold: right. Release: left.")}</span>
+                <span className="fishing-reel-instruction-short">{t("Fish in green. Hold → Release ←")}</span>
+            </p>
             <div className={`fishing-reel-water ${state.tracking ? "is-tracking" : "is-slipping"}`} aria-hidden="true">
                 <span className="fishing-reel-zone" style={{ left: `${(state.zone - state.zoneWidth / 2) * 100}%`, width: `${state.zoneWidth * 100}%` }} />
                 <svg className="fishing-reel-line-art" viewBox="0 0 500 100" preserveAspectRatio="none">
                     <path className="fishing-reel-line-shadow" d={line} vectorEffect="non-scaling-stroke" />
                     <path className="fishing-reel-line" d={line} vectorEffect="non-scaling-stroke" />
                 </svg>
-                <span className="fishing-reel-rod" style={{ backgroundImage: `url("${REEL_ROD_ICON}")` }} />
+                <span className="fishing-reel-bobber" style={{ backgroundImage: `url("${REEL_BOBBER_ICON}")` }} />
                 <span className="fishing-reel-wake" style={{ left: `${state.fish * 100}%` }} />
                 <span className="fishing-reel-fish" style={{ left: `${state.fish * 100}%`, backgroundImage: `url("${REEL_FISH_ICON}")` }} />
                 <span className="fishing-reel-direction">{state.holding ? "→" : "←"}</span>
@@ -143,5 +149,5 @@ export default function FishingReelPanel({ state, controller, suspended, onPause
             <p className="fishing-reel-note mt-2 text-xs leading-snug text-slate-300">{t("Your answer stays correct, even if the fish escapes.")}</p>
             <p className="sr-only">{t("Hold F or Space, or hold the button. Enter toggles the button. Escape opens the menu. You can let the fish go without changing your answer.")}</p>
         </div>
-    </section>;
+    </section></div>;
 }

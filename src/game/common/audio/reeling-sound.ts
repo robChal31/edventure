@@ -1,82 +1,124 @@
-/** A soft mechanical ratchet, eight teeth per crank turn. No timer or external audio asset. */
+/** The user's original reel recordings, shared by every hold (no synthesized replacement). */
 export const REELING_SOUND = {
-    toothSeconds: 0.07,
-    teeth: 8,
-    gain: 0.07,
+    urls: {
+        smooth: "/assets/audio/sfx/action/smooth_reeling_sound.mp3",
+        tense: "/assets/audio/sfx/action/tense_reeling_sound.mp3",
+    },
+    gain: 0.28,
     attackSeconds: 0.015,
+    crossfadeSeconds: 0.07,
     releaseSeconds: 0.025,
     maxSeconds: 15,
 } as const;
 
-/** Deterministic PCM: rounded clicks over a quiet, seamlessly looping spool whirr. */
-export function reelingSamples(sampleRate: number): Float32Array {
-    const toothFrames = Math.max(1, Math.round(sampleRate * REELING_SOUND.toothSeconds));
-    const samples = new Float32Array(toothFrames * REELING_SOUND.teeth);
-    let random = 0x618eed;
-    for (let i = 0; i < samples.length; i += 1) {
-        const tooth = (i % toothFrames) / sampleRate;
-        random = (Math.imul(random, 1664525) + 1013904223) >>> 0;
-        const noise = random / 0x80000000 - 1;
-        const envelope = (1 - Math.exp(-tooth * 2200)) * Math.exp(-tooth * 230);
-        const click = (Math.sin(2 * Math.PI * 950 * tooth) * 0.65 + noise * 0.35) * envelope;
-        const turn = i / samples.length;
-        const whirr = Math.sin(2 * Math.PI * 70 * turn) * 0.035 + Math.sin(2 * Math.PI * 140 * turn) * 0.012;
-        samples[i] = click * 0.85 + whirr;
-    }
-    return samples;
+type ReelTone = keyof typeof REELING_SOUND.urls;
+export type ReelingSound = { stop(): void; setTense(tense: boolean): void };
+const silent = (): ReelingSound => ({ stop() {}, setTense() {} });
+const cache = new WeakMap<AudioContext, Map<ReelTone, Promise<AudioBuffer | null>>>();
+
+function sample(audio: AudioContext, tone: ReelTone): Promise<AudioBuffer | null> {
+    const samples = cache.get(audio) ?? new Map<ReelTone, Promise<AudioBuffer | null>>();
+    cache.set(audio, samples);
+    const existing = samples.get(tone);
+    if (existing) return existing;
+    const pending = Promise.resolve().then(async () => {
+        try {
+            const response = await fetch(REELING_SOUND.urls[tone]);
+            if (!response.ok) throw new Error("Reeling sound unavailable");
+            return await audio.decodeAudioData(await response.arrayBuffer());
+        } catch {
+            // A later deliberate hold may retry a temporary loading/device failure.
+            if (samples.get(tone) === pending) samples.delete(tone);
+            return null;
+        }
+    });
+    samples.set(tone, pending);
+    return pending;
 }
 
-const buffers = new WeakMap<AudioContext, AudioBuffer>();
+/** Warm both tiny recordings before the question/reel, without starting a voice. */
+export async function preloadReelingSounds(audio: AudioContext | null): Promise<void> {
+    if (!audio || audio.state === "closed") return;
+    await Promise.all([sample(audio, "smooth"), sample(audio, "tense")]);
+}
 
-/** Each hold owns one source. Release fades it out; stale/idempotent cleanup cannot stop a newer hold. */
-export function playReelingLoop(audio: AudioContext | null): () => void {
-    if (!audio || audio.state === "closed") return () => {};
-    let source: AudioBufferSourceNode | undefined, gain: GainNode | undefined;
-    let stopped = false, disconnected = false;
-    const disconnect = () => {
-        if (disconnected) return;
-        disconnected = true;
-        if (source) {
-            source.onended = null;
-            try { source.disconnect(); } catch { /* Audio is optional. */ }
-        }
-        try { gain?.disconnect(); } catch { /* Audio is optional. */ }
+/** One hold owns both phase-aligned loops. Tension changes gains, never restarts a recording. */
+export function playReelingLoop(audio: AudioContext | null, tense = false): ReelingSound {
+    if (!audio || audio.state === "closed") return silent();
+    type Voice = { source: AudioBufferSourceNode; gain: GainNode; tone: ReelTone };
+    const voices = new Set<Voice>();
+    let stopped = false, isTense = tense;
+    const disconnect = (voice: Voice) => {
+        if (!voices.delete(voice)) return;
+        voice.source.onended = null;
+        try { voice.source.disconnect(); } catch { /* Audio is optional. */ }
+        try { voice.gain.disconnect(); } catch { /* Audio is optional. */ }
     };
-    const kill = () => {
-        try { source?.stop(); } catch { /* Already ended or never started. */ }
-        disconnect();
+    const kill = (voice: Voice) => {
+        try { voice.source.stop(); } catch { /* Ended, closed or not started yet. */ }
+        disconnect(voice);
     };
-    try {
-        let buffer = buffers.get(audio);
-        if (!buffer) {
-            const samples = reelingSamples(audio.sampleRate);
-            buffer = audio.createBuffer(1, samples.length, audio.sampleRate);
-            buffer.getChannelData(0).set(samples);
-            buffers.set(audio, buffer);
+    const ramp = (voice: Voice, value: number, seconds: number) => {
+        const parameter = voice.gain.gain, at = audio.currentTime;
+        // Preserve an in-flight crossfade when rapidly crossing the zone edge.
+        const current = Math.min(REELING_SOUND.gain, Math.max(0, parameter.value));
+        parameter.cancelScheduledValues(at);
+        parameter.setValueAtTime(current, at);
+        parameter.linearRampToValueAtTime(value, at + seconds);
+    };
+    const mix = (seconds: number) => {
+        const both = voices.size === 2;
+        for (const voice of voices) {
+            const audible = !both || voice.tone === (isTense ? "tense" : "smooth");
+            try { ramp(voice, audible ? REELING_SOUND.gain : 0, seconds); }
+            catch { kill(voice); }
         }
-        source = audio.createBufferSource(); gain = audio.createGain();
-        source.buffer = buffer; source.loop = true;
+    };
+    void Promise.all([sample(audio, "smooth"), sample(audio, "tense")]).then(buffers => {
+        // Loading never owns the game clock. A released/old hold must not make a late sound.
+        if (stopped || audio.state === "closed") return;
         const at = audio.currentTime;
-        gain.gain.setValueAtTime(0, at);
-        gain.gain.linearRampToValueAtTime(REELING_SOUND.gain, at + REELING_SOUND.attackSeconds);
-        source.connect(gain).connect(audio.destination);
-        source.onended = disconnect;
-        source.start(at);
-        // Belt-and-braces ceiling if the game/browser is interrupted without a teardown.
-        source.stop(at + REELING_SOUND.maxSeconds);
-    } catch { kill(); return () => {}; }
+        for (const [index, tone] of (["smooth", "tense"] as const).entries()) {
+            if (!buffers[index]) continue;
+            let source: AudioBufferSourceNode | undefined, gain: GainNode | undefined, voice: Voice | undefined;
+            try {
+                source = audio.createBufferSource(); gain = audio.createGain();
+                voice = { source, gain, tone }; voices.add(voice);
+                source.buffer = buffers[index]; source.loop = true;
+                gain.gain.setValueAtTime(0, at);
+                source.connect(gain).connect(audio.destination);
+                const owned = voice;
+                source.onended = () => disconnect(owned);
+                source.start(at); source.stop(at + REELING_SOUND.maxSeconds);
+            } catch {
+                // Handle even a partially created node/device failure without blocking the catch.
+                if (voice) kill(voice);
+                else {
+                    try { source?.stop(); } catch { /* Not started. */ }
+                    try { source?.disconnect(); } catch { /* Optional. */ }
+                    try { gain?.disconnect(); } catch { /* Optional. */ }
+                }
+            }
+        }
+        mix(REELING_SOUND.attackSeconds);
+    }).catch(() => { for (const voice of voices) kill(voice); });
 
-    return () => {
-        if (stopped || disconnected) return;
-        stopped = true;
-        // A suspended context must not play a delayed tail when it is later unlocked.
-        if (audio.state !== "running") { kill(); return; }
-        try {
-            const at = audio.currentTime;
-            gain!.gain.cancelScheduledValues(at);
-            gain!.gain.setValueAtTime(Math.min(REELING_SOUND.gain, Math.max(0, gain!.gain.value)), at);
-            gain!.gain.linearRampToValueAtTime(0, at + REELING_SOUND.releaseSeconds);
-            source!.stop(at + REELING_SOUND.releaseSeconds + 0.005);
-        } catch { kill(); }
+    return {
+        setTense(value) {
+            if (stopped || value === isTense) return;
+            isTense = value; mix(REELING_SOUND.crossfadeSeconds);
+        },
+        stop() {
+            if (stopped) return;
+            stopped = true;
+            for (const voice of voices) {
+                // A suspended context must not play a delayed tail after its next unlock.
+                if (audio.state !== "running") { kill(voice); continue; }
+                try {
+                    ramp(voice, 0, REELING_SOUND.releaseSeconds);
+                    voice.source.stop(audio.currentTime + REELING_SOUND.releaseSeconds + 0.005);
+                } catch { kill(voice); }
+            }
+        },
     };
 }
