@@ -4,7 +4,7 @@ import { useId, useLayoutEffect, useRef } from "react";
 import { useI18n } from "@/i18n/provider";
 import type { ActivityController } from "@/game/game-options";
 import type { FishingReelState } from "@/game/activities/fishing/reeling-challenge";
-import { useFishingReelPlacement } from "./use-fishing-reel-placement";
+import { useReelingCameraFrame } from "./use-reeling-camera-frame";
 
 // Exact 6×4 crop at (29,58) from the original idle-down fishing frame.
 export const REEL_BOBBER_ICON = "/assets/images/ui/fishing-bobber.png";
@@ -19,11 +19,11 @@ type Props = {
 
 /** Only the post-answer fishing challenge is timed. Reading, menus and background tabs never are. */
 export default function FishingReelPanel({ state, controller, suspended, onPause }: Props) {
-    const { t, locale } = useI18n();
+    const { t } = useI18n();
     const headingId = useId(), instructionsId = useId();
     const shell = useRef<HTMLElement>(null);
     const hold = useRef<HTMLButtonElement>(null);
-    useFishingReelPlacement(shell, controller, state.id, locale);
+    useReelingCameraFrame(shell, controller);
     const input = useRef<(source: string, pressed: boolean) => void>(() => {});
     const pauseAction = useRef(onPause);
     useLayoutEffect(() => { pauseAction.current = onPause; }, [onPause]);
@@ -91,7 +91,7 @@ export default function FishingReelPanel({ state, controller, suspended, onPause
     const fishX = Math.round(state.fish * 500);
     // Same horizontal coordinates as the actual catch game; the curve is cosmetic only.
     const line = `M 30 37 Q ${Math.round((30 + fishX) / 2)} ${pulling ? 36 : 88} ${fishX} 58`;
-    return <div className="fishing-reel-layer"><section ref={shell} className="fishing-reel-shell" role="region" aria-labelledby={headingId} aria-describedby={instructionsId}
+    return <section ref={shell} className="fishing-reel-shell" role="region" aria-labelledby={headingId} aria-describedby={instructionsId}
         inert={suspended} aria-hidden={suspended || undefined} data-reel-id={state.id} data-stage={state.stage}
         data-fish={state.fish} data-zone={state.zone} data-progress={state.progress} data-paused={paused}
         data-active={active} data-reeling={pulling}>
@@ -149,5 +149,5 @@ export default function FishingReelPanel({ state, controller, suspended, onPause
             <p className="fishing-reel-note mt-2 text-xs leading-snug text-slate-300">{t("Your answer stays correct, even if the fish escapes.")}</p>
             <p className="sr-only">{t("Hold F or Space, or hold the button. Enter toggles the button. Escape opens the menu. You can let the fish go without changing your answer.")}</p>
         </div>
-    </section></div>;
+    </section>;
 }

@@ -31,6 +31,7 @@ import { MapMusic } from "../common/audio/map-music";
 import { INVENTORY_PICKUP, addItem, type InventoryItems, type PickupRequest } from "../inventory/inventory";
 import { collectItem, inventoryStore } from "@/lms/repositories/inventory-repository";
 import { sfx } from "../common/audio/sfx";
+import { PlayerCamera } from "../camera/player-camera";
 
 /** Data passed to `scene.restart()` when travelling between maps. */
 type GameSceneData = {
@@ -76,6 +77,7 @@ export class GameScene extends Phaser.Scene {
         window.removeEventListener("keydown", this.#unlockAudio, true);
     };
     #music?: MapMusic;
+    #playerCamera?: PlayerCamera;
 
     // Per-run state (reset in init/create on every map load).
     #mapId: MapId = HUB_MAP_ID;
@@ -106,23 +108,7 @@ export class GameScene extends Phaser.Scene {
             },
             questionClosed: (id) => this.#activity?.questionClosed?.(id),
             fishingReelInput: (id, input) => this.#activity?.fishingReelInput?.(id, input),
-            getReelingView: () => {
-                if (!this.#isReady || !this.#player?.active) return null;
-                const camera = this.cameras.main, bounds = this.#player.getBounds();
-                // Phaser 4's combined matrix already includes scroll, zoom and the viewport.
-                const start = camera.matrixCombined.transformPoint(bounds.x, bounds.y);
-                const end = camera.matrixCombined.transformPoint(bounds.right, bounds.bottom);
-                // Also reserve the settled follow position, so an opening/resizing camera cannot
-                // drift the rod/character underneath a panel that has already been placed.
-                const ox = camera.width * camera.originX, oy = camera.height * camera.originY;
-                const sx = camera.clampX(this.#player.x - ox), sy = camera.clampY(this.#player.y - oy);
-                const targetX = camera.x + ox + (bounds.x - sx - ox) * camera.zoomX;
-                const targetY = camera.y + oy + (bounds.y - sy - oy) * camera.zoomY;
-                const x = Math.min(start.x, targetX), y = Math.min(start.y, targetY);
-                return { viewport: { width: this.scale.width, height: this.scale.height }, player: { x, y,
-                    width: Math.max(end.x, targetX + bounds.width * camera.zoomX) - x,
-                    height: Math.max(end.y, targetY + bounds.height * camera.zoomY) - y } };
-            },
+            setReelingPanelHeight: (height) => this.#playerCamera?.setBottomInset(this.#phase === "reel-challenge" ? height : 0),
             answer: (answer) => this.#activity?.answer(answer),
             restart: () => {
                 this.#controls?.reset();
@@ -169,6 +155,7 @@ export class GameScene extends Phaser.Scene {
         this.#lastEquipmentState = "";
         this.#marker = undefined;
         this.#nameTag = undefined;
+        this.#playerCamera = undefined;
         this.#isReady = false;
         this.#isTravelling = false;
     }
@@ -188,8 +175,8 @@ export class GameScene extends Phaser.Scene {
         this.#initWorld();
         this.#initMapAnimations();
         this.#initObjects();
-        this.#initCamera();
         this.#initPlayer();
+        this.#initCamera();
         this.#initSystems();
         this.#marker = new TargetMarker(this);
         this.#collisionSystem.setup();
@@ -244,6 +231,7 @@ export class GameScene extends Phaser.Scene {
         window.removeEventListener("pointerdown", this.#unlockAudio, true);
         window.removeEventListener("keydown", this.#unlockAudio, true);
         this.#music?.destroy();
+        this.#playerCamera?.destroy();
     }
 
     // ─────────────────────────────────────────
@@ -324,27 +312,7 @@ export class GameScene extends Phaser.Scene {
     // ─────────────────────────────────────────
 
     #initCamera(): void {
-        const worldWidth = this.#worldMap.widthInPixels;
-        const worldHeight = this.#worldMap.heightInPixels;
-
-        this.cameras.main.resetFX();
-        this.cameras.main.setBounds(0, 0, worldWidth, worldHeight);
-
-        const applyZoom = () => {
-            const zoomX = this.scale.width / worldWidth;
-            const zoomY = this.scale.height / worldHeight;
-
-            // COVER — pakai max, TANPA floor
-            const zoom = Math.max(zoomX, zoomY);
-
-            this.cameras.main.setZoom(zoom);
-        };
-
-        applyZoom();
-        this.scale.on("resize", applyZoom);
-        this.events.once("shutdown", () => {
-            this.scale.off("resize", applyZoom);
-        });
+        this.#playerCamera = new PlayerCamera(this, this.#player);
     }
 
     // ─────────────────────────────────────────
@@ -382,12 +350,6 @@ export class GameScene extends Phaser.Scene {
 
         this.#nameConnector = this.add.graphics().setName("player-name-connector").setDepth(DEPTH_CONFIG.WORLD_UI - 1).setVisible(false);
 
-        this.cameras.main.startFollow(
-            this.#player,
-            true,
-            0.08,
-            0.08
-        );
     }
 
     #equipmentState(): EquipmentState {
@@ -458,6 +420,7 @@ export class GameScene extends Phaser.Scene {
         if (event.type === "phase") {
             this.#phase = event.phase;
             this.#controls.reset();
+            if (event.phase !== "reel-challenge") this.#playerCamera?.setBottomInset(0);
         }
         this.#options?.onEvent(event);
         this.#syncEquipment();

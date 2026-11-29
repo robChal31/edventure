@@ -96,12 +96,16 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   **`fishing_roll_*` asli** selama menahan tombol, kembali ke `fishing_hooked_*`
   saat melepas—bukan mengambil ikan sebelum challenge selesai. Resume di rumah
   tidak mengarang cast/ikan di darat.
-- Box memilih area kosong berseberangan dari karakter menggunakan proyeksi kamera
-  dan ukuran panel/HUD yang sebenarnya; tidak lagi terkunci di bawah-tengah.
-  Posisi **tetap sepanjang satu tantangan**, dihitung ulang hanya saat viewport,
-  bahasa atau ukuran HUD berubah. Layar kecil memakai bar ringkas/rail samping;
-  karakter beserta jorannya, progres kiri, menu kanan dan kedua tombol **≥44px**
-  tetap terlihat, termasuk portrait pendek dan landscape.
+- Box reeling kembali **selalu di bawah-tengah**, di posisi semula: tidak memilih
+  sudut, berganti sisi, atau berpindah mengikuti karakter. Hanya kepadatan isi yang
+  menyesuaikan viewport; kedua tombol tetap **≥44px**. Tinggi footer dilaporkan ke
+  kamera agar player berada di tengah area map yang tersisa di atas box.
+- Kamera semua map berpusat pada player tanpa lerp tertinggal/dead zone, bukan lagi
+  zoom `cover` seluruh map. Zoom integer menjaga pixel art tetap terbaca dan sama
+  lintas map. Bahkan di tepi map/dermaga player tetap di tengah; area di luar map
+  memakai backdrop gelap, bukan tile baru. Batas fisik dunia, collision UNION,
+  geometri map dan spawn tidak berubah. Resize/orientasi menghitung ulang framing;
+  selesai/restart/travel menghapus inset reeling dan mengembalikan pusat layar.
 - Memakai rekaman **`smooth_reeling_sound.mp3`** saat ikan di zona hijau dan
   **`tense_reeling_sound.mp3`** saat di luar zona, dengan crossfade tanpa restart
   tiap frame. Keduanya dipreload/decode sekali per AudioContext, hanya terdengar

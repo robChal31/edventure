@@ -320,13 +320,12 @@ body {
 
 /* Post-answer fishing: original icon art, a visible line and an input-driven crank.
    Clownfish frame 0 is 16x16, shown at 3x (2x on short landscape screens). */
-.fishing-reel-layer {
-    position: absolute; z-index: 20; pointer-events: none;
-    inset: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
-}
+/* One familiar footer position on every cast. Only the camera frames around it. */
 .fishing-reel-shell {
-    position: absolute; left: 0; top: 100px; width: min(500px, 100%); max-height: 100%;
-    pointer-events: auto; overflow-y: auto; overscroll-behavior: contain; border-radius: 12px;
+    position: absolute; z-index: 20; left: 50%; bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%); width: min(540px, calc(100% - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    max-height: calc(100% - 80px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto; overscroll-behavior: contain; border-radius: 12px;
 }
 .fishing-reel-panel { padding: 14px; border-radius: 12px; }
 .fishing-reel-panel header { min-height: 34px; }
@@ -385,37 +384,36 @@ body {
     .fishing-reel-actions button { min-height: 44px; }
     .fishing-reel-note { font-size: 11px; }
 }
-/* If a full panel would cover the world character, keep the same game/44px controls
-   in a compact bar, then a narrow side rail for short landscape screens. */
-.fishing-reel-shell:is([data-layout="compact"], [data-layout="rail"], [data-layout="minimal"]) .fishing-reel-panel { padding: 6px 10px; }
-.fishing-reel-shell:is([data-layout="compact"], [data-layout="rail"], [data-layout="minimal"]) header { min-height: 18px; }
-.fishing-reel-shell:is([data-layout="compact"], [data-layout="rail"], [data-layout="minimal"]) h2 { font-size: 9px; }
-.fishing-reel-shell:is([data-layout="compact"], [data-layout="rail"], [data-layout="minimal"]) .fishing-reel-action-status > span[aria-hidden="true"] { display: none; }
-.fishing-reel-shell:is([data-layout="compact"], [data-layout="rail"], [data-layout="minimal"]) .fishing-reel-instructions { margin-top: 4px; font-size: 11px; line-height: 1.25; }
-.fishing-reel-shell:is([data-layout="compact"], [data-layout="rail"], [data-layout="minimal"]) .fishing-reel-instruction-full { display: none; }
-.fishing-reel-shell:is([data-layout="compact"], [data-layout="rail"], [data-layout="minimal"]) .fishing-reel-instruction-short { display: inline; }
-.fishing-reel-shell:is([data-layout="compact"], [data-layout="rail"], [data-layout="minimal"]) .fishing-reel-water { height: 40px; margin-top: 6px; }
-.fishing-reel-shell:is([data-layout="compact"], [data-layout="rail"], [data-layout="minimal"]) .fishing-reel-fish { width: 32px; height: 32px; background-size: 128px 32px; }
-.fishing-reel-shell:is([data-layout="compact"], [data-layout="rail"], [data-layout="minimal"]) .fishing-reel-status { margin-top: 4px; font-size: 11px; line-height: 14px; }
-.fishing-reel-shell:is([data-layout="compact"], [data-layout="rail"], [data-layout="minimal"]) .fishing-reel-progress { height: 10px; margin-top: 4px; }
-.fishing-reel-shell:is([data-layout="compact"], [data-layout="rail"], [data-layout="minimal"]) .fishing-reel-actions { margin-top: 6px; gap: 8px; }
-.fishing-reel-shell:is([data-layout="compact"], [data-layout="rail"], [data-layout="minimal"]) .fishing-reel-actions button { min-height: 44px; padding: 6px 8px; }
-.fishing-reel-shell:is([data-layout="compact"], [data-layout="rail"], [data-layout="minimal"]) .fishing-reel-hold { min-width: 0; font-size: 8px; }
-.fishing-reel-shell:is([data-layout="compact"], [data-layout="rail"], [data-layout="minimal"]) .fishing-reel-note { display: none; }
-.fishing-reel-shell[data-layout="rail"] .fishing-reel-actions { flex-direction: column; align-items: stretch; }
-.fishing-reel-shell[data-layout="rail"] .fishing-reel-actions button { width: 100%; flex: none; }
-.fishing-reel-shell[data-layout="rail"] .fishing-reel-hold kbd { display: none; }
-.fishing-reel-shell[data-layout="rail"] h2 { font-size: 8px; }
-/* The shortest narrow portrait screens still retain both 44px actions and the full
-   catch/remaining-time display; only the decorative heading is visually hidden. */
-.fishing-reel-shell[data-layout="minimal"] .fishing-reel-panel { padding: 4px 8px; }
-.fishing-reel-shell[data-layout="minimal"] header { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.fishing-reel-shell[data-layout="minimal"] .fishing-reel-instructions { margin-top: 0; font-size: 10px; line-height: 12px; }
-.fishing-reel-shell[data-layout="minimal"] .fishing-reel-water { height: 28px; margin-top: 4px; }
-.fishing-reel-shell[data-layout="minimal"] .fishing-reel-status { margin-top: 2px; font-size: 10px; line-height: 12px; }
-.fishing-reel-shell[data-layout="minimal"] .fishing-reel-progress { height: 8px; margin-top: 2px; }
-.fishing-reel-shell[data-layout="minimal"] .fishing-reel-actions { margin-top: 4px; gap: 6px; }
-.fishing-reel-shell[data-layout="minimal"] .fishing-reel-actions button { padding: 4px 6px; }
+/* Viewport-only density changes; never switch sides or follow the actor. */
+@media (max-height: 600px), (max-width: 600px) {
+    .fishing-reel-panel { padding: 6px 10px; }
+    .fishing-reel-panel header { min-height: 18px; }
+    .fishing-reel-panel h2 { font-size: 9px; }
+    .fishing-reel-action-status > span[aria-hidden="true"] { display: none; }
+    .fishing-reel-instructions { margin-top: 4px; font-size: 11px; line-height: 1.25; }
+    .fishing-reel-instruction-full { display: none; }
+    .fishing-reel-instruction-short { display: inline; }
+    .fishing-reel-water { height: 40px; margin-top: 6px; }
+    .fishing-reel-fish { width: 32px; height: 32px; background-size: 128px 32px; }
+    .fishing-reel-status { margin-top: 4px; font-size: 11px; line-height: 14px; }
+    .fishing-reel-progress { height: 10px; margin-top: 4px; }
+    .fishing-reel-actions { margin-top: 6px; gap: 8px; }
+    .fishing-reel-actions button { min-height: 44px; padding: 6px 8px; }
+    .fishing-reel-hold { min-width: 0; font-size: 8px; }
+    .fishing-reel-note { display: none; }
+}
+/* Short landscape/portrait: retain both actions, fish, meter and countdown at the
+   same bottom-centre anchor. The heading stays accessible but is visually hidden. */
+@media (max-height: 420px) {
+    .fishing-reel-panel { padding: 4px 8px; }
+    .fishing-reel-panel header { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .fishing-reel-instructions { margin-top: 0; font-size: 10px; line-height: 12px; }
+    .fishing-reel-water { height: 28px; margin-top: 4px; }
+    .fishing-reel-status { margin-top: 2px; font-size: 10px; line-height: 12px; }
+    .fishing-reel-progress { height: 8px; margin-top: 2px; }
+    .fishing-reel-actions { margin-top: 4px; gap: 6px; }
+    .fishing-reel-actions button { padding: 4px 6px; }
+}
 @media (prefers-reduced-motion: reduce) {
     .fishing-reel-spool, .fishing-reel-line, .fishing-reel-fish,
     .fishing-reel-wake, .fishing-reel-progress > div::after { animation: none !important; }
