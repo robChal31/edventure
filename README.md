@@ -101,7 +101,7 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   zoom COVER, setidaknya satu sumbu menampilkan seluruh map sehingga gerak kamera
   pada sumbu itu memang dibatasi.
 
-### Fishing — hold/release surge fights
+### Fishing — hybrid tracking + power clashes
 
 - Lempar kail, tunggu gigitan, dan jawab seperti sebelumnya. **Salah → ikan lepas**.
   **Benar → feedback 2,2 detik → kartu soal benar-benar ditutup → tantangan reeling**.
@@ -124,6 +124,26 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   naik **0,18/detik**, turun **0,20/detik**, dengan toleransi awal **800ms** dan
   toleransi keluar zona singkat **180ms**. Kesalahan bisa dikoreksi, tetapi terus
   salah arah tetap kehilangan ikan. Tuning terpusat di `REELING_RULES`.
+- **Hybrid, bukan pengganti tracking:** sesudah **1,2 / 2,5 / 3,8 detik waktu
+  tracking**, ikan mengajak **3 adu tenaga**. Menangkan **2 dari 3** dan penuhi
+  meter tangkapan untuk menangkapnya. Satu duel kalah masih bisa dibalas; dua
+  kekalahan membuat ikan lepas setelah rangkaian selesai. Meter tangkapan ditahan
+  maksimal **95%** sampai seluruh duel dijalani, jadi tidak bisa melewati sequence.
+- Saat duel, kemudi serta jam tracking berhenti. Meter berubah menjadi **tenaga
+  pemain vs ikan**, dengan titik tengah dan tiga penanda hasil ronde. **Pencet
+  F / Spasi atau tap tombol berulang** untuk mendorong tenaga melewati tengah.
+  Ronde selesai lebih cepat jika tenaga penuh (minimal **900ms**), atau setelah
+  **2,4 detik**: tenaga **≥50%** menang. Menang menambah meter tangkapan **6%**,
+  kalah menguranginya **16%**. Ada jeda hasil **550ms**, lalu kembali tracking
+  dengan toleransi orientasi **450ms**; tidak ada perpindahan ikan/zona mendadak.
+- Setiap duel **menunggu pencetan pertama tanpa countdown**, termasuk untuk
+  membaca aksi baru atau memilih bantuan. Tapping cukup stabil, bukan harus
+  secepat mungkin: kenaikan **18% per pencet**, lawan **18%/detik**, input dibatasi
+  sekali per **150ms** waktu model; key auto-repeat dan click sintetis pointer
+  tidak dihitung ganda. Input tracking/ronde sebelumnya tidak boleh terbawa.
+  Pilihan **Tahan sebagai pengganti spam** memakai tahanan sengaja, bukan auto-win,
+  serta diingat sebagai preferensi lokal. Enter tetap bisa mengaktifkan tombol
+  yang sama / toggle tahanan bantu. Semua tuning duel di `CLASH_RULES`.
 - Status arah, kilau permukaan dan riak menandai sentakan; meter waktu aktif menipis
   dan peringatan muncul saat hampir lepas. Efek tambahan hanya di ikan/tali/air,
   **tanpa menggoyang kamera/box atau kedipan layar**. Petunjuk rinci opsional dan
@@ -138,18 +158,22 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   tidak mengarang cast/ikan di darat.
 - Box reeling **selalu di bawah-tengah**, di posisi semula: tidak memilih sudut,
   berganti sisi, atau berpindah mengikuti karakter. Kepadatan isi responsif dan
-  kedua tombol **≥44px** tetap seperti sebelumnya; kamera tidak mengubah CSS panel.
+  tombol aksi, lepas ikan, dan pilihan bantuan **≥44px**; kamera tidak mengubah CSS panel.
 - Memakai rekaman **`smooth_reeling_sound.mp3`** saat ikan di zona hijau dan
   **`tense_reeling_sound.mp3`** saat di luar zona atau saat meronta, dengan crossfade tanpa restart
-  tiap frame. Keduanya dipreload/decode sekali per AudioContext, hanya terdengar
-  selama tombol ditahan, dan dimiliki tiap hold. Dilepas/menu/blur/selesai/restart/
-  travel langsung menghentikannya dengan fade singkat; fetch/decode yang terlambat
+  tiap frame. Keduanya dipreload/decode sekali per AudioContext. Tracking/tahanan
+  bantu dimiliki tiap hold; duel tapping memakai satu loop tegang dengan ekor
+  aksi singkat **450ms**, bukan restart rekaman setiap pencet. Persiapan duel sunyi.
+  Dilepas pada tracking / menu / blur / hasil / selesai / restart / travel langsung
+  menghentikannya dengan fade singkat; fetch/decode yang terlambat
   tidak boleh membunyikan hold lama. Kegagalan audio tidak memengaruhi game/nilai.
 - Tidak ada timer membaca soal/petunjuk. Tantangan baru berjalan saat mulai menahan
-  tombol, biasanya selesai sekitar 4–6 detik, dengan batas **9 detik waktu aktif**.
-  Ada meter awal dan toleransi singkat; sekali keluar zona tidak langsung kalah.
+  tombol; tiap duel juga menunggu input baru. Biasanya sekitar **9–14 detik aksi
+  gabungan**, dengan batas **9 detik tracking** ditambah tiga duel maksimal
+  **2,4 detik/ronde** dan jeda hasil. Ada meter awal dan toleransi singkat;
+  sekali keluar zona atau satu duel kalah tidak langsung menggagalkan tangkapan.
   Menu/Panduan/Simpan, blur dan tab latar menjeda tantangan serta melepas input.
-  **Esc** membuka menu; **Enter** pada tombol menjadi alternatif toggle aksesibel.
+  **Esc** membuka menu; **Enter** pada tombol menjadi alternatif aktivasi aksesibel.
   **Lepas ikan** selalu tersedia untuk lanjut tanpa gerbang keterampilan/refleks.
 - **Nilai akademik ≠ tangkapan.** Gagal reeling tidak mengubah jawaban benar, tidak
   menambah jawaban salah/miss akademik, dan tidak mengulang soal. Hasil akhir dan
@@ -157,7 +181,7 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   4/7 tetap bernilai 100%; semua soal salah tetap menyelesaikan kuis dengan nilai 0%.
   HUD kiri dan satu menu kanan tetap; tidak ada kartu Caught/Miss tambahan.
 - Checkpoint menyimpan ledger hasil tangkapan dan satu reeling yang belum selesai,
-  **bukan** posisi/timer/tween. Resume mengulang tantangan pending dari keadaan siap,
+  **bukan** posisi/timer/tween atau tenaga/ronde duel. Resume mengulang tantangan pending dari keadaan siap,
   termasuk sesudah jawaban terakhir, tanpa menilai ulang atau menggandakan ikan.
   Save lama tanpa ledger tetap mengikuti aturan lama (benar = sudah tertangkap).
 - Spawn rumah/dermaga, cast resolver, air/collision, sprite/animasi dunia, popup hijau

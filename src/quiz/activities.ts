@@ -56,11 +56,11 @@ export type ActivityDefinition = {
 export const ACTIVITIES: ActivityDefinition[] = [
     {
         id: "fishing",
-        quickInstruction: "Cast with the rod, then answer. Correct answers start a hold-and-release reeling challenge. Catching or losing the fish never changes your score.",
+        quickInstruction: "Cast, then answer. Hold/release to follow the fish, and tap during three power clashes. Win two clashes; catches never change your score.",
         label: "Fishing",
         icon: "🎣",
         location: "Beach",
-        tagline: "Answer, then hold and release to reel in your catch.",
+        tagline: "Follow the fish, then tap to win power clashes.",
         available: true,
         copy: {
             startLabel: "Play",
@@ -88,13 +88,16 @@ export const ACTIVITIES: ActivityDefinition[] = [
                 "Correct → reeling challenge. Wrong → the fish escapes and the right answer is shown.",
                 "Hold F / Space or the button to move the float right; release to drift left. Keep the fish in the glow beneath it to fill the catch meter.",
                 "An arrow warns before each surge. The zone narrows near the catch.",
-                "Full meter = fish caught. Empty meter or time runs out = fish escapes. Your answer stays correct; continue to the next question.",
+                "Three power clashes interrupt tracking. Tap F / Space or the button repeatedly to keep your power past halfway. Win two of three; a lost clash is recoverable.",
+                "Each power clash waits for your first tap. Steering and the tracking clock pause during clashes. Enable Hold instead of tapping for a sustained-hold alternative.",
+                "Win two of three power clashes and fill the catch meter to catch the fish. An empty catch meter, too few clash wins or expired tracking time lets it escape. Your answer stays correct.",
                 "The challenge waits for your first hold. Menus and background tabs pause it; Let fish go skips the catch without changing your score.",
             ],
             controls: [
                 ["Arrow keys", "Walk"],
                 ["F or Space", "Use equipped tool (rod: cast / reel in)"],
                 ["Hold F / Space", "Reeling: hold right, release left; align the float above the fish"],
+                ["Tap F / Space", "Power clash: tap repeatedly; optional Hold instead of tapping uses a sustained hold."],
                 ["Equipment slot", "Choose a tool or empty hands"],
                 ["1–4 or A–D", "Choose an answer"],
                 ["T / F", "True or false"],

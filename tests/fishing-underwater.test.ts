@@ -1,3 +1,4 @@
+import { hybridInput } from "./helpers/fishing-input";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -59,7 +60,7 @@ test("underwater reel: native fish art faces the swim direction, independently o
         const reel = new ReelingChallenge(`fishing-reel-${index}`); reel.input({ type: "hold", held: true });
         let previous = reel.snapshot();
         for (let frame = 0; frame < 600 && previous.stage === "reeling"; frame++) {
-            reel.input({ type: "hold", held: previous.fish >= previous.zone });
+            hybridInput(previous, input => reel.input(input));
             const state = reel.update(1000 / 60), movement = state.fish - previous.fish;
             directions.add(state.fishDirection);
             // A frame straddling a reversal can include movement from both legs.
@@ -107,7 +108,9 @@ test("underwater reel: forgiving tuning retains genuine stakes, six surge patter
         const reel = new ReelingChallenge(`fishing-reel-${index}`); reel.input({ type: "hold", held: true });
         let state = reel.snapshot(), nextInput = 0;
         while (state.stage === "reeling") {
-            if (state.elapsedMs >= nextInput) {
+            if (state.clash.phase !== "tracking") {
+                hybridInput(state, input => reel.input(input)); nextInput = 0;
+            } else if (state.elapsedMs >= nextInput) {
                 reel.input({ type: "hold", held: state.fish >= state.zone }); nextInput = state.elapsedMs + 350;
             }
             state = reel.update(1000 / 60);

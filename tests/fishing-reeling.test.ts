@@ -1,3 +1,4 @@
+import { hybridInput } from "./helpers/fishing-input";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -36,7 +37,7 @@ function follow(reel: ReelingChallenge, step = 1000 / 60) {
     let state = reel.snapshot();
     if (state.stage === "ready") { reel.input({ type: "hold", held: true }); state = reel.snapshot(); }
     for (let frame = 0; frame < 2000 && state.stage === "reeling"; frame += 1) {
-        reel.input({ type: "hold", held: state.fish >= state.zone });
+        hybridInput(state, input => reel.input(input));
         state = reel.update(step);
     }
     return state;
@@ -88,7 +89,11 @@ test("reeling: blindly holding or releasing can genuinely lose the fish, but not
         reel.input({ type: "hold", held: true }); reel.input({ type: "hold", held });
         assert.notEqual(reel.update(100).stage, "escaped");
         let state = reel.snapshot();
-        for (let i = 0; i < 1200 && state.stage === "reeling"; i++) state = reel.update(1000 / 60);
+        for (let i = 0; i < 1600 && state.stage === "reeling"; i++) {
+            if (state.clash.phase === "tracking") reel.input({ type: "hold", held });
+            else hybridInput(state, input => reel.input(input), { winClash: false });
+            state = reel.update(1000 / 60);
+        }
         assert.equal(state.stage, "escaped"); assert.equal(state.progress, 0);
         assert.ok(state.elapsedMs > REELING_RULES.graceMs);
     }
@@ -100,7 +105,7 @@ test("reeling: active-time limit also ends a stalemate; it never runs during rea
     let state = reel.snapshot();
     for (let i = 0; i < 2000 && state.stage === "reeling"; i++) {
         const track = state.progress < 0.56;
-        reel.input({ type: "hold", held: track ? state.fish >= state.zone : state.fish < state.zone });
+        hybridInput(state, input => reel.input(input), { track });
         state = reel.update(1000 / 60);
     }
     assert.equal(state.stage, "escaped");
@@ -351,7 +356,8 @@ function activityHarness(progress?: ActivityProgress, reducedMotion = false) {
         let state = latestReel(); assert.ok(state);
         activity.fishingReelInput(state.id, { type: "hold", held: true });
         for (let i = 0; i < 1000 && (state = latestReel()); i++) {
-            activity.fishingReelInput(state.id, { type: "hold", held: state.fish >= state.zone });
+            const current = state;
+            hybridInput(current, input => activity.fishingReelInput(current.id, input));
             activity.update(now, 1000 / 60); advance(1000 / 60);
         }
     };
@@ -484,7 +490,11 @@ test("fishing feedback: success and natural failure stop all reeling audio befor
         if (win) h.win();
         else {
             h.activity.fishingReelInput(h.latestReel()!.id, { type: "hold", held: true });
-            for (let i = 0; i < 150; i += 1) h.activity.update(i * 100, 100);
+            for (let i = 0; i < 250 && h.latestReel(); i += 1) {
+                const state = h.latestReel()!;
+                hybridInput(state, input => h.activity.fishingReelInput(state.id, input), { track: false, winClash: false });
+                h.activity.update(i * 100, 100);
+            }
         }
         h.advance(4000);
         let active = 0;
@@ -566,4 +576,69 @@ test("fishing intensity feedback: reduced motion suppresses extra surge splashes
     h.win(); h.advance(4000);
     const event = h.events.find(e => e.type === "complete"); assert.ok(event?.type === "complete");
     assert.equal(event.summary.correct, 1); assert.equal(event.summary.fishing?.caught, 1);
+});
+
+
+test("hybrid activity: clash preparation is untimed and silent; repeated taps own one original tense reel/pose", () => {
+    const h = activityHarness(); h.castAndAnswer(correct); h.closeQuestion();
+    for (let i = 0; i < 300 && h.latestReel()?.clash.phase !== "ready"; i++) {
+        const state = h.latestReel()!;
+        hybridInput(state, input => h.activity.fishingReelInput(state.id, input)); h.activity.update(i * 16, 1000 / 60);
+    }
+    const ready = h.latestReel()!; assert.equal(ready.clash.phase, "ready");
+    assert.equal(h.sounds.filter(s => s === "reeling:start").length, h.sounds.filter(s => s === "reeling:stop").length);
+    const published = h.events.length;
+    for (let i = 0; i < 600; i++) h.activity.update(i * 100, 100);
+    assert.equal(h.events.length, published, "don't publish 30 times/second while reading the new action");
+    assert.deepEqual(h.latestReel(), ready);
+    const starts = h.sounds.filter(s => s === "reeling:start").length, rolls = h.poses.filter(s => s === "roll").length;
+    const ripples = () => h.water.filter(e => e.kind === "ripple" && e.args[2] === 10).length;
+    const beforeWater = ripples();
+    h.activity.fishingReelInput(ready.id, { type: "tap" });
+    assert.equal(h.latestReel()?.clash.phase, "active"); assert.equal(h.sounds.at(-1), "reeling:tense");
+    for (let i = 0; i < 30 && h.latestReel()?.clash.phase === "active"; i++) {
+        h.activity.update(i * 100, 100);
+        if (i % 3 === 2) h.activity.fishingReelInput(ready.id, { type: "tap" });
+    }
+    assert.equal(h.sounds.filter(s => s === "reeling:start").length, starts + 1);
+    assert.equal(h.poses.filter(s => s === "roll").length, rolls + 1);
+    assert.equal(ripples(), beforeWater + 1, "one water response per clash, never per mash");
+    assert.equal(h.latestReel()?.clash.result, "won"); assert.equal(h.sounds.at(-1), "reeling:stop");
+    assert.equal(h.activity.snapshot().quiz.answers.length, 1); assert.equal(h.activity.snapshot().fishing?.pendingQuestionIndex, 0);
+});
+
+test("hybrid activity: losing duels resolves one fish, not three academic misses or repeated questions", () => {
+    const h = activityHarness(); h.castAndAnswer(correct); h.closeQuestion();
+    for (let i = 0; i < 2000 && h.latestReel(); i++) {
+        const state = h.latestReel()!;
+        hybridInput(state, input => h.activity.fishingReelInput(state.id, input), { winClash: false });
+        h.activity.update(i * 16, 1000 / 60); h.advance(1000 / 60);
+    }
+    h.advance(4000);
+    const complete = h.events.find(e => e.type === "complete"); assert.ok(complete?.type === "complete");
+    assert.equal(complete.summary.correct, 1); assert.equal(complete.summary.incorrect, 0);
+    assert.deepEqual(complete.summary.fishing, { caught: 0, escaped: 1 });
+    assert.equal(complete.summary.records.length, 1); assert.equal(h.effects.includes("+1"), false);
+    assert.equal(h.events.filter(e => e.type === "question").length, 1);
+    assert.equal(h.activity.snapshot().fishing?.outcomes.length, 1);
+});
+
+test("hybrid activity: saved pending clashes resume fresh without regrading or persisting transient power/time", () => {
+    const h = activityHarness(); h.castAndAnswer(correct); h.closeQuestion();
+    for (let i = 0; i < 300 && h.latestReel()?.clash.phase !== "ready"; i++) {
+        const state = h.latestReel()!; hybridInput(state, input => h.activity.fishingReelInput(state.id, input)); h.activity.update(i * 16, 1000 / 60);
+    }
+    const old = h.latestReel()!.id; h.activity.fishingReelInput(old, { type: "tap" }); h.activity.update(0, 100);
+    const saved = h.activity.snapshot(); assert.ok(!JSON.stringify(saved).includes("clash"));
+    h.activity.destroy(); const soundCount = h.sounds.length;
+    h.activity.fishingReelInput(old, { type: "tap" }); h.activity.fishingReelInput(old, { type: "clash-assist", enabled: true });
+    h.activity.update(0, 60000); h.advance(10000); assert.equal(h.sounds.length, soundCount);
+    const resumed = activityHarness(saved); resumed.activity.create();
+    assert.equal(resumed.latestReel()?.stage, "ready"); assert.equal(resumed.latestReel()?.clash.round, 0);
+    assert.equal(resumed.latestReel()?.clash.outcomes.length, 0); assert.equal(resumed.activity.snapshot().quiz.answers.length, 1);
+    assert.equal(resumed.events.some(e => e.type === "question"), false);
+    resumed.win(); resumed.advance(4000);
+    const complete = resumed.events.find(e => e.type === "complete"); assert.ok(complete?.type === "complete");
+    assert.equal(complete.summary.correct, 1); assert.deepEqual(complete.summary.fishing, { caught: 1, escaped: 0 });
+    assert.equal(resumed.effects.filter(e => e === "+1").length, 1);
 });
