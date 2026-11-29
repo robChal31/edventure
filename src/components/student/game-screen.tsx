@@ -22,6 +22,8 @@ import TouchControls from "./touch-controls";
 import EquipmentPicker from "./equipment-picker";
 import GameHelp from "./game-help";
 import GameMenu from "./game-menu";
+import FishingReelPanel from "./fishing-reel-panel";
+import type { FishingReelState } from "@/game/activities/fishing/reeling-challenge";
 import InventoryPanel from "./inventory-panel";
 import type { InventoryItems } from "@/game/inventory/inventory";
 import { EQUIPMENT, defaultEquipment, type EquipmentState } from "@/game/equipment/equipment";
@@ -67,6 +69,7 @@ export default function GameScreen({ initialQuiz, playerName, renderHub, badge, 
     const [hud, setHud] = useState<ProgressHud>({ answered: 0, total: 0, questionNumber: 1 });
     const [current, setCurrent] = useState<CurrentQuestion | null>(null);
     const [reveal, setReveal] = useState<AnswerReveal | null>(null);
+    const [reel, setReel] = useState<FishingReelState | null>(null);
     const [prompt, setPrompt] = useState<string | null>(null);
     const [summary, setSummary] = useState<QuizSummary | null>(null);
     const [activeQuiz, setActiveQuiz] = useState<PlayableQuiz | null>(initialQuiz ?? null);
@@ -135,7 +138,7 @@ export default function GameScreen({ initialQuiz, playerName, renderHub, badge, 
     const resetActivityUi = useCallback(() => {
         if (promptTimer.current) clearTimeout(promptTimer.current);
         setInventoryOpen(false); setMenuOpen(false); setPhase("idle"); setCurrent(null); setReveal(null); setSummary(null); setPrompt(null);
-        setCloseRequest(null); setClosedReceipt(null); setCompletionSaveFailed(false);
+        setCloseRequest(null); setClosedReceipt(null); setCompletionSaveFailed(false); setReel(null);
     }, []);
 
     const handleEvent = useCallback((event: GameEvent) => {
@@ -149,6 +152,7 @@ export default function GameScreen({ initialQuiz, playerName, renderHub, badge, 
                 break;
             case "equipment": setEquipment({ equipped: event.equipped, locked: event.locked, actionEnabled: event.actionEnabled }); break;
             case "question:close": setCloseRequest(event.requestId); break;
+            case "fishing:reel": setReel(event.state); break;
             case "game:ready": setReady(true); break;
             case "map:loaded": {
                 resetActivityUi(); setMapId(event.mapId); setActivityId(event.activityId); setTravelling(false); setLeaveAction(null);
@@ -227,7 +231,7 @@ export default function GameScreen({ initialQuiz, playerName, renderHub, badge, 
         ? savedRuns.filter((saved) => saved.studentId === progress.studentId && progress.canResumeQuiz(saved.quiz.id))
             .sort((a, b) => b.savedAt.localeCompare(a.savedAt))[0] ?? null : null;
     const resumeCandidate = selectedSave ?? automaticSave;
-    const overlayOpen = Boolean(current) || Boolean(summary) || hubOverlayOpen || Boolean(leaveAction) || guideOpen || helpOpen || inventoryOpen || menuOpen || Boolean(resumeCandidate);
+    const overlayOpen = Boolean(current) || Boolean(reel) || Boolean(summary) || hubOverlayOpen || Boolean(leaveAction) || guideOpen || helpOpen || inventoryOpen || menuOpen || Boolean(resumeCandidate);
     useLayoutEffect(() => { controller?.setKeyboardEnabled(!overlayOpen); }, [controller, overlayOpen, mapId]);
 
     const gameOptions = useMemo<GameOptions>(() => ({ initialQuiz, playerName, inventoryOwner: progress?.studentId, onEvent: handleEvent }),
@@ -304,6 +308,9 @@ export default function GameScreen({ initialQuiz, playerName, renderHub, badge, 
         {activityId && current && !summary && <QuestionCard key={`${current.questionNumber}-${current.question.id}`} cue={activity.copy.questionCue} shortAnswerHint={activity.copy.shortAnswerHint} feedbackCopy={activity.copy.answerFeedback}
             question={current.question} questionNumber={current.questionNumber} total={current.total} reveal={reveal} closing={closeRequest !== null}
             onExited={finishQuestionExit} celebrate={activityId === "fishing"} suspended={Boolean(leaveAction) || helpOpen || guideOpen || menuOpen} onAnswer={handleAnswer} />}
+        {reel && activityId === "fishing" && !summary && !travelling && <FishingReelPanel key={reel.id} state={reel} controller={controller}
+            suspended={Boolean(current) || Boolean(leaveAction) || guideOpen || helpOpen || menuOpen || inventoryOpen}
+            onPause={() => setMenuOpen(true)} />}
         <TouchControls controller={controller} hidden={!mapId || overlayOpen || travelling} action={{ label: t(equipment.equipped === "rod" && phase === "waiting" ? activity.copy.waitingActionLabel : EQUIPMENT[equipment.equipped].actionLabel),
             enabled: equipment.actionEnabled, onPress: () => controller?.primaryAction() }} />
         {mapId && !overlayOpen && !travelling && <>

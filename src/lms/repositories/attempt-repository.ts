@@ -1,5 +1,6 @@
 import { ACTIVITIES } from "@/quiz/activities";
 import { sanitizeQuestion } from "@/quiz/question-types";
+import { sanitizeFishingCatchSummary } from "@/quiz/fishing-progress";
 import type { ActivityId, AnswerRecord, AnswerValue, QuizSummary } from "@/quiz/types";
 import { createId, nowIso } from "../ids";
 import { createLocalCollection } from "../storage/local-collection";
@@ -54,6 +55,7 @@ function sanitizeAttempt(raw: unknown): QuizAttempt | null {
         .filter((record): record is AnswerRecord => record !== null);
     const correct = records.filter((record) => record.correct).length;
     const total = typeof value.total === "number" ? value.total : records.length;
+    const fishing = value.activityId === "fishing" ? sanitizeFishingCatchSummary(value.fishing, total, correct) : null;
 
     return {
         id: value.id,
@@ -67,6 +69,7 @@ function sanitizeAttempt(raw: unknown): QuizAttempt | null {
         ...(value.mode === "practice" || value.mode === "assessment" ? { mode: value.mode } : {}),
         ...(typeof value.misses === "number" && Number.isSafeInteger(value.misses) && value.misses >= 0
             ? { misses: value.misses } : {}),
+        ...(fishing ? { fishing } : {}),
         startedAt: typeof value.startedAt === "string" ? value.startedAt : nowIso(),
         completedAt: typeof value.completedAt === "string" ? value.completedAt : nowIso(),
         total,
@@ -106,6 +109,7 @@ export function recordAttempt(input: {
         activityId: summary.activityId,
         ...(summary.mode ? { mode: summary.mode } : {}),
         ...(summary.misses !== undefined ? { misses: summary.misses } : {}),
+        ...(summary.activityId === "fishing" && summary.fishing ? { fishing: { ...summary.fishing } } : {}),
         startedAt: input.startedAt,
         completedAt: input.completedAt ?? nowIso(),
         total,
