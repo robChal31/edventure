@@ -95,12 +95,14 @@ export default function FishingReelPanel({ state, controller, suspended, onPause
     // Announce meaningful phase changes, not every tracking-edge crossing or timer tick.
     const announcement = paused ? "Paused" : ready ? "Ready when you are"
         : state.fight !== "steady" || danger ? cue : state.finishing ? "Last push!" : "Fish on!";
-    const fishX = Math.round(state.fish * 500);
-    // Same horizontal coordinates as the actual catch game; the curve is cosmetic only.
-    const line = `M 30 37 Q ${Math.round((30 + fishX) / 2)} ${pulling ? 36 : 88} ${fishX} 58`;
+    const floatX = Math.round(state.zone * 500), fishX = Math.round(state.fish * 500);
+    const middleX = Math.round((floatX + fishX) / 2);
+    // The float and catch band share the live control position. Both endpoints use
+    // the same 500×100 coordinate space as the surface (18%) and fish depth (66%).
+    const line = `M ${floatX} 18 Q ${pulling ? middleX : Math.min(500, middleX + 28)} ${pulling ? 42 : 84} ${fishX} 66`;
     return <section className="fishing-reel-shell" role="region" aria-labelledby={headingId} aria-describedby={instructionsId}
         inert={suspended} aria-hidden={suspended || undefined} data-reel-id={state.id} data-stage={state.stage}
-        data-fish={state.fish} data-zone={state.zone} data-zone-width={state.zoneWidth} data-progress={state.progress} data-paused={paused}
+        data-fish={state.fish} data-fish-direction={state.fishDirection} data-zone={state.zone} data-zone-width={state.zoneWidth} data-progress={state.progress} data-paused={paused}
         data-active={active} data-reeling={pulling} data-fight={state.fight} data-fight-direction={state.fightDirection}
         data-finishing={state.finishing} data-danger={danger}>
         <div className="fishing-reel-panel pixel-panel world-hud-panel">
@@ -116,19 +118,30 @@ export default function FishingReelPanel({ state, controller, suspended, onPause
                 </span>
             </header>
             <p id={instructionsId} className="fishing-reel-instructions mt-2 text-sm leading-snug text-slate-100">
-                <span className="fishing-reel-instruction-full">{t("Keep the fish in the green zone. Hold: right. Release: left.")}</span>
-                <span className="fishing-reel-instruction-short">{t("Fish in green. Hold → Release ←")}</span>
+                <span className="fishing-reel-instruction-full">{t("Keep the fish in the glow below the float. Hold: right. Release: left.")}</span>
+                <span className="fishing-reel-instruction-short">{t("Float over fish. Hold → Release ←")}</span>
                 <span className="sr-only"> {t("An arrow warns before each surge. The zone narrows near the catch.")}</span>
             </p>
             <div className={`fishing-reel-water ${state.tracking ? "is-tracking" : "is-slipping"}`} aria-hidden="true">
+                <svg className="fishing-reel-surface" viewBox="0 0 500 100" preserveAspectRatio="none">
+                    <path d="M 0 0 H 500 V 18 Q 450 14 400 18 T 300 18 T 200 18 T 100 18 T 0 18 Z" />
+                    <path className="fishing-reel-surface-edge" d="M 0 18 Q 50 14 100 18 T 200 18 T 300 18 T 400 18 T 500 18" vectorEffect="non-scaling-stroke" />
+                </svg>
+                <span className="fishing-reel-seabed" />
+                <span className="fishing-reel-seaweed" style={{ left: "5%" }} />
+                <span className="fishing-reel-seaweed is-small" style={{ left: "28%" }} />
+                <span className="fishing-reel-seaweed" style={{ left: "78%" }} />
+                <span className="fishing-reel-seaweed is-small" style={{ left: "94%" }} />
                 <span className="fishing-reel-zone" style={{ left: `${(state.zone - state.zoneWidth / 2) * 100}%`, width: `${state.zoneWidth * 100}%` }} />
                 <svg className="fishing-reel-line-art" viewBox="0 0 500 100" preserveAspectRatio="none">
                     <path className="fishing-reel-line-shadow" d={line} vectorEffect="non-scaling-stroke" />
                     <path className="fishing-reel-line" d={line} vectorEffect="non-scaling-stroke" />
                 </svg>
-                <span className="fishing-reel-bobber" style={{ backgroundImage: `url("${REEL_BOBBER_ICON}")` }} />
-                <span className="fishing-reel-wake" style={{ left: `${state.fish * 100}%` }} />
-                <span className="fishing-reel-fish" style={{ left: `${state.fish * 100}%`, backgroundImage: `url("${REEL_FISH_ICON}")` }} />
+                <span className="fishing-reel-wake" style={{ left: `${state.zone * 100}%` }} />
+                <span className="fishing-reel-bobber" style={{ left: `${state.zone * 100}%`, backgroundImage: `url("${REEL_BOBBER_ICON}")` }} />
+                <span className="fishing-reel-fish" style={{ left: `${state.fish * 100}%` }}>
+                    <span className="fishing-reel-fish-art" style={{ backgroundImage: `url("${REEL_FISH_ICON}")` }} />
+                </span>
                 {active && state.fight !== "steady" && <span className="fishing-reel-surge-arrow" style={{ left: `${state.fish * 100}%` }}>{state.fightDirection > 0 ? "»" : "«"}</span>}
                 <span className="fishing-reel-direction">{state.holding ? "→" : "←"}</span>
                 <span className="fishing-reel-clock" style={{ width: `${remainingMs / state.limitMs * 100}%` }} />

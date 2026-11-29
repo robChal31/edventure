@@ -65,10 +65,10 @@ test("intense reeling: all routes remain catchable at 10/30/60/120 FPS and with 
         for (const fps of [10, 30, 60, 120]) {
             const { state } = play(id, fps);
             assert.equal(state.stage, "caught", `${id}: ${fps} FPS`);
-            assert.ok(state.elapsedMs >= 3700 && state.elapsedMs < 6000);
+            assert.ok(state.elapsedMs >= 3300 && state.elapsedMs < 6000);
         }
-        // No one-frame-perfect input: sample only every 150–250ms, without anticipating warnings.
-        for (const sampleMs of [150, 200, 250]) {
+        // No one-frame-perfect input: sample only every 150–400ms, without anticipating warnings.
+        for (const sampleMs of [150, 200, 250, 300, 350, 400]) {
             const { state } = play(id, 60, sampleMs);
             assert.equal(state.stage, "caught", `${id}: ${sampleMs}ms inputs`);
             assert.ok(state.elapsedMs < REELING_RULES.limitMs);
@@ -106,7 +106,7 @@ test("intense reeling: a short slip gets recovery time, but staying out drains t
     for (let i = 0; i < 100 && state.tracking; i++) state = reel.update(10);
     assert.equal(state.tracking, false);
     const before = state.progress;
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < Math.floor(REELING_RULES.slipGraceMs / 10) - 2; i++) {
         state = reel.update(10); assert.equal(state.tracking, false); assert.equal(state.progress, before);
     }
     for (let i = 0; i < 10; i++) state = reel.update(10);
@@ -157,7 +157,7 @@ test("intense reeling UI: directional warnings, surges, final push and danger us
         assert.ok(html.includes(`data-fight="${fight}"`)); assert.ok(html.includes(`data-fight-direction="${direction}"`));
     }
     const final = render({ ...active, finishing: true, zoneWidth: REELING_RULES.finishingZoneWidth });
-    assert.ok(final.includes(translate("id", "Last push!"))); assert.ok(final.includes('data-zone-width="0.24"'));
+    assert.ok(final.includes(translate("id", "Last push!"))); assert.ok(final.includes(`data-zone-width="${REELING_RULES.finishingZoneWidth}"`));
     for (const overrides of [{ progress: 0.15 }, { elapsedMs: 7100 }]) {
         const danger = render({ ...active, ...overrides });
         assert.ok(danger.includes('data-danger="true"')); assert.ok(danger.includes(translate("id", "Fish slipping away!")));

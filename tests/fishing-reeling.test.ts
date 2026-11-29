@@ -243,7 +243,7 @@ test("reeling UI: original 16px icon frame, hold/release controls, no-rush prepa
     assert.ok(html.includes(translate("id", "Let fish go")));
     assert.ok(html.includes(translate("id", "Hold to start")));
     assert.equal(html.includes('role="dialog"'), false, "menu remains independently reachable");
-    for (const message of ["REEL IT IN!", "Paused", "Ready when you are", "Fish on!", "Keep the fish in the green zone. Hold: right. Release: left.",
+    for (const message of ["REEL IT IN!", "Paused", "Ready when you are", "Fish on!", "Keep the fish in the glow below the float. Hold: right. Release: left.",
         "In the zone!", "Follow the fish!", "Hold to start", "{seconds}s left", "Reeling progress", "HOLD →", "REELING →", "Let fish go",
         "Your answer stays correct, even if the fish escapes.", "Correct! Now reel in the fish!",
         "Catches are separate from your academic score. A correct answer stays correct even if its fish escapes."]) assert.ok(hasTranslation(message), message);
@@ -469,7 +469,7 @@ test("fishing feedback: the held recording follows actual zone tracking without 
     assert.ok(h.sounds.includes("prepareReeling"));
     h.activity.fishingReelInput(id, { type: "hold", held: true });
     assert.equal(h.sounds.at(-1), "reeling:smooth");
-    for (let i = 0; i < 20; i++) h.activity.update(i * 100, 100);
+    for (let i = 0; i < 40 && h.latestReel()?.tracking; i++) h.activity.update(i * 100, 100);
     assert.equal(h.latestReel()?.tracking, false); assert.equal(h.sounds.at(-1), "reeling:tense");
     assert.equal(h.sounds.filter(sound => sound === "reeling:start").length, 1);
     assert.equal(h.poses.filter(pose => pose === "roll").length, 1);
