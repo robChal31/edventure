@@ -351,10 +351,14 @@ body {
    pose around its leading lip (12,4), NOT its centre; the SVG ends at that same origin. */
 .fishing-reel-fish { position: absolute; z-index: 3; left: var(--fish-x); top: var(--fish-y); width: 48px; height: 48px; transform-origin: 0 0; transform: rotate(var(--fish-angle)) scaleX(var(--fish-flip)); filter: drop-shadow(2px 2px 0 #163e5b); }
 .fishing-reel-fish-art { position: absolute; left: -75%; top: -25%; width: 100%; height: 100%; }
-.fishing-reel-fish-body, .fishing-reel-fish-tail { position: absolute; inset: 0; background-image: var(--reel-fish-art); background-repeat: no-repeat; background-position: 0 0; background-size: 192px 48px; image-rendering: pixelated; }
-/* Overlapping native pixels at the tail joint prevent a seam. Only frame 0 is used. */
-.fishing-reel-fish-body { clip-path: polygon(0 0, 100% 0, 100% 100%, 81.25% 100%, 37.5% 56.25%, 0 56.25%); }
-.fishing-reel-fish-tail { clip-path: polygon(0 56.25%, 43.75% 56.25%, 87.5% 100%, 0 100%); transform-origin: 40.625% 59.375%; transform: rotate(var(--fish-tail-angle)); }
+.fishing-reel-fish-head, .fishing-reel-fish-body, .fishing-reel-fish-tail { position: absolute; inset: 0; background-image: var(--reel-fish-art); background-repeat: no-repeat; background-position: 0 0; background-size: 192px 48px; image-rendering: pixelated; }
+/* One native pixel overlaps each joint. The stable head covers the bending rear;
+   its tail inherits that bend before its own delayed stroke. Fan ACROSS the icon's
+   diagonal swimming axis, never scale the head/body. Still only frame 0. */
+.fishing-reel-fish-head { clip-path: polygon(0 0, 100% 0, 100% 100%, 93.75% 100%, 0 6.25%); }
+.fishing-reel-fish-rear { position: absolute; inset: 0; transform-origin: 50% 50%; transform: rotate(var(--fish-body-bend)); }
+.fishing-reel-fish-body { clip-path: polygon(0 0, 6.25% 0, 100% 93.75%, 100% 100%, 81.25% 100%, 37.5% 56.25%, 0 56.25%); }
+.fishing-reel-fish-tail { clip-path: polygon(0 56.25%, 43.75% 56.25%, 87.5% 100%, 0 100%); transform-origin: 40.625% 59.375%; transform: rotate(var(--fish-tail-angle)) rotate(-45deg) scaleY(var(--fish-tail-fan)) rotate(45deg); }
 .fishing-reel-wake { position: absolute; z-index: 3; left: var(--float-x); top: var(--float-y); width: 38px; height: 8px; border: 1px solid #d5f4ff; border-radius: 50%; transform: translate(-50%, -50%); opacity: 0; animation: reel-fish-wake 1s ease-out infinite paused; }
 .fishing-reel-spool { flex: none; animation: reel-crank 0.56s linear infinite paused; }
 [data-reeling="true"] .fishing-reel-spool { animation-play-state: running; color: #8ee8c5; }
@@ -400,7 +404,7 @@ body {
     .fishing-reel-cue { font-size: 11px; gap: 4px; }
     .fishing-reel-water { height: 120px; margin-top: 6px; }
     .fishing-reel-fish { width: 32px; height: 32px; }
-    .fishing-reel-fish-body, .fishing-reel-fish-tail { background-size: 128px 32px; }
+    .fishing-reel-fish-head, .fishing-reel-fish-body, .fishing-reel-fish-tail { background-size: 128px 32px; }
     .fishing-reel-bobber { width: 18px; height: 12px; background-size: 18px 12px; }
     .fishing-reel-actions { margin-top: 8px; gap: 6px; }
     .fishing-reel-actions button { min-height: 44px; padding: 5px 8px; }
@@ -421,6 +425,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
     .fishing-reel-spool, .fishing-reel-wake { animation: none !important; }
     .fishing-reel-wake { display: none; }
+    .fishing-reel-fish-rear { transform: none; }
     .fishing-reel-fish-tail { transform: none; }
     .fishing-reel-progress > div, .fishing-reel-power-meet,
     .fishing-reel-line, .fishing-reel-surface-edge { transition: none; }
