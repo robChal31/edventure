@@ -37,7 +37,11 @@ export type FishingReelState = {
     /** The fish braces away from the float, even while being reeled backwards. */
     fishDirection: -1 | 1;
     fishAngle: number;
+    /** Rear-body and tail-joint angles in degrees; these never move the mouth. */
+    bodyBend: number;
     tailAngle: number;
+    /** Caudal-fin width (0.8–1), not whole-fish squash/stretch. */
+    tailFan: number;
     pull: number;
     float: number;
     floatDepth: number;
@@ -92,7 +96,8 @@ export class ReelingChallenge {
         }
         this.#state = { id, stage: "ready", progress: REELING_RULES.initialProgress, elapsedMs: 0, limitMs: REELING_RULES.limitMs,
             holding: false, paused: false, assist: false, effort: false, taps: 0,
-            fish: this.#anchor + this.#side * 0.27, fishDepth: 0.66, fishDirection: this.#side, fishAngle: this.#side * 45, tailAngle: 0, pull: 0,
+            fish: this.#anchor + this.#side * 0.27, fishDepth: 0.66, fishDirection: this.#side, fishAngle: this.#side * 45,
+            bodyBend: 0, tailAngle: 0, tailFan: 1, pull: 0,
             float: this.#anchor + this.#side * 0.07, floatDepth: 0.18, floatAngle: 0,
             tension: 0.4, fishForce: 0.34, playerForce: 0, fight: "steady" };
     }
@@ -143,10 +148,10 @@ export class ReelingChallenge {
             const phase = (age - pull.warning) / cycleMs * Math.PI * 2;
             const kick = ((1 + Math.cos(phase)) / 2) ** 3;
             return { force: clamp(base + (pull.strength - base) * envelope + (kick - 0.3125) * 0.09 * envelope),
-                load: envelope, kick, beat: Math.sin(phase), sway: pull.sway * envelope,
+                load: envelope, kick, swimPhase: phase, beat: Math.sin(phase), sway: pull.sway * envelope,
                 fight: age < pull.warning ? "warning" as const : age < pull.warning + pull.duration ? "surge" as const : "steady" as const };
         }
-        return { force: base, load: 0, kick: 0, beat: Math.sin(time / 180), sway: 0, fight: "steady" as const };
+        return { force: base, load: 0, kick: 0, swimPhase: time / 180, beat: Math.sin(time / 180), sway: 0, fight: "steady" as const };
     }
 
     /** Sub-stepped, damped motion: the fish lunges first; the float follows under load.
@@ -182,16 +187,22 @@ export class ReelingChallenge {
             s.tension = approach(s.tension, clamp(0.15 + s.fishForce * 0.55 + s.playerForce * 0.4 + stroke * 0.04), seconds, 7);
             const sway = Math.sin(s.elapsedMs / 550 + this.#swayPhase) * 0.012 + pull.sway;
             const stretch = Math.max(0, s.fishForce - s.playerForce * 0.55);
-            // Fish coordinates are now the mouth/hook point. The fish braces AWAY
-            // from the float even when reeled backwards, rather than flipping on each tap.
+            // A longer, damped run pays line out under the SAME resistance: this is
+            // visible travel, not an elastic SVG stretch or an extra gameplay penalty.
+            // The mouth stays attached and the fish keeps bracing away from the float.
             this.#follow("fish", clamp(this.#anchor + this.#side *
-                (0.13 + 0.23 * (1 - s.progress) + stretch * 0.115 + s.pull * 0.008 + stroke * 0.035) + sway, 0.12, 0.88), seconds, 18, 0.82, 0.12, 0.88);
+                (0.13 + 0.23 * (1 - s.progress) + stretch * 0.115 + s.pull * 0.07 + stroke * 0.07) + sway, 0.12, 0.88), seconds, 14, 0.9, 0.12, 0.88);
             this.#follow("fishDepth", clamp(0.44 + 0.3 * (1 - s.progress) + 0.065 * s.fishForce - 0.07 * s.playerForce + stroke * 0.025, 0.38, 0.68), seconds, 16, 0.85, 0.38, 0.68);
-            this.#follow("float", this.#anchor + this.#side * (0.045 + 0.085 * s.fishForce - 0.05 * s.playerForce + stroke * 0.01) + sway * 0.2, seconds, 11, 0.9);
+            this.#follow("float", this.#anchor + this.#side * (0.045 + 0.085 * s.fishForce - 0.05 * s.playerForce + stroke * 0.016) + sway * 0.2, seconds, 11, 0.9);
             this.#follow("floatDepth", 0.18 + s.fishForce * 0.025 - s.playerForce * 0.012 + stroke * 0.024, seconds, 12, 0.85, 0.15, 0.24);
             s.floatAngle = approach(s.floatAngle, this.#side * ((s.fishForce - s.playerForce) * 18 + stroke * 9), seconds, 7);
-            s.fishAngle = approach(s.fishAngle, this.#side * (45 + s.pull * 14 - s.playerForce * 5 + pull.beat * s.pull * 4), seconds, 12);
-            s.tailAngle = approach(s.tailAngle, pull.beat * (2 + s.pull * 12), seconds, 24);
+            s.fishAngle = approach(s.fishAngle, this.#side * (45 + s.pull * 14 - s.playerForce * 5 + pull.beat * s.pull * 2), seconds, 12);
+            // A travelling bend reaches the rear body before the tail. Fanning the
+            // native tail around that joint reads as swimming, not a rigid icon wobble.
+            const tailPhase = pull.swimPhase - 0.85;
+            s.bodyBend = approach(s.bodyBend, pull.beat * (1.25 + s.pull * 4.5), seconds, 18);
+            s.tailAngle = approach(s.tailAngle, Math.sin(tailPhase) * (3 + s.pull * 12), seconds, 24);
+            s.tailFan = approach(s.tailFan, 0.9 + Math.cos(tailPhase) * 0.1, seconds, 18);
             if (s.progress >= 1) s.stage = "caught";
             else if (s.progress <= 0 || s.elapsedMs >= s.limitMs) { s.stage = "escaped"; s.progress = 0; }
         }
