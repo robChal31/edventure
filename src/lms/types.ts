@@ -1,4 +1,4 @@
-import type { ActivityId, AnswerRecord, Classification, FishingCatchSummary, QuizMode } from "@/quiz/types";
+import type { ActivityId, AnswerRecord, Classification, FishingCatchSummary, CricketCatchSummary, QuizMode } from "@/quiz/types";
 
 /**
  * Teacher-side (LMS) entities. Questions live in `src/quiz/types.ts`
@@ -129,4 +129,5 @@ export type QuizAttempt = {
     misses?: number;
     /** Game-only outcomes; score and reports' accuracy always come from the answer records. */
     fishing?: FishingCatchSummary;
+    bugs?: CricketCatchSummary;
 };

@@ -4,8 +4,9 @@
  * the first user gesture or in a non-audio environment).
  */
 
-import { playSerenadeFinale } from "./serenade-music";
+import { playSerenadeFinale, playSerenadeTone, type SerenadeToneKind } from "./serenade-music";
 import { playReelingLoop, preloadReelingSounds, type ReelingSound } from "./reeling-sound";
+import { playFootstep } from "./footstep-sound";
 
 let ctx: AudioContext | null = null;
 
@@ -34,9 +35,9 @@ function tone(
     type: OscillatorType,
     gain = 0.06,
     when = 0
-): void {
+): () => void {
     const audio = getCtx();
-    if (!audio) return;
+    if (!audio) return () => {};
     try {
         const t0 = audio.currentTime + when;
         const osc = audio.createOscillator();
@@ -47,16 +48,21 @@ function tone(
         g.gain.setValueAtTime(gain, t0);
         g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
         osc.connect(g).connect(audio.destination);
-        osc.start(t0);
-        osc.stop(t0 + duration + 0.02);
-    } catch {
-        // ignore audio failures
-    }
+        let cancelled = false;
+        const disconnect = () => { osc.disconnect(); g.disconnect(); };
+        osc.onended = disconnect;
+        osc.start(t0); osc.stop(t0 + duration + 0.02);
+        return () => {
+            if (cancelled) return; cancelled = true; osc.onended = null;
+            try { osc.stop(); } catch { /* Already ended. */ }
+            disconnect();
+        };
+    } catch { return () => {}; }
 }
 
-function noise(duration: number, gain = 0.05, when = 0): void {
+function noise(duration: number, gain = 0.05, when = 0): () => void {
     const audio = getCtx();
-    if (!audio) return;
+    if (!audio) return () => {};
     try {
         const t0 = audio.currentTime + when;
         const frames = Math.floor(audio.sampleRate * duration);
@@ -71,15 +77,24 @@ function noise(duration: number, gain = 0.05, when = 0): void {
         g.gain.setValueAtTime(gain, t0);
         g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
         src.connect(g).connect(audio.destination);
-        src.start(t0);
-    } catch {
-        // ignore
-    }
+        let cancelled = false;
+        const disconnect = () => { src.disconnect(); g.disconnect(); };
+        src.onended = disconnect; src.start(t0);
+        return () => {
+            if (cancelled) return; cancelled = true; src.onended = null;
+            try { src.stop(); } catch { /* Already ended. */ }
+            disconnect();
+        };
+    } catch { return () => {}; }
 }
+
+function stopTogether(stops: (() => void)[]): () => void { return () => stops.forEach(stop => stop()); }
 
 export const sfx = {
     /** Prime audio during a real pointer/key gesture before delayed quiz feedback (mobile autoplay). */
     unlock(): void { void getCtx(); },
+    /** Quiet, non-looping and owned by the moving player. Suspended audio drops it. */
+    footstep(foot = 0): () => void { return playFootstep(getCtx(), foot); },
     cast(): void {
         tone(500, 180, 0.18, "sine", 0.05);
         noise(0.12, 0.03, 0.05);
@@ -113,12 +128,15 @@ export const sfx = {
         tone(784, 784, 0.16, "triangle", 0.07, 0.2);
     },
     /** A light net whoosh and bright capture chirps, separate from the generic answer chord. */
-    capture(): void {
-        noise(0.12, 0.025);
-        tone(340, 1100, 0.14, "sine", 0.045);
-        tone(1318, 1568, 0.11, "triangle", 0.045, 0.12);
-        tone(1568, 2093, 0.18, "triangle", 0.035, 0.24);
+    capture(): () => void {
+        return stopTogether([noise(0.12, 0.025), tone(340, 1100, 0.14, "sine", 0.045),
+            tone(1318, 1568, 0.11, "triangle", 0.045, 0.12), tone(1568, 2093, 0.18, "triangle", 0.035, 0.24)]);
     },
+    /** Owned, quiet cricket cues. Visual telegraphs remain sufficient with sound disabled. */
+    cricketHop(last = false): () => void {
+        return stopTogether([tone(1400, 1900, 0.065, "sine", 0.018), tone(last ? 2200 : 1700, 2400, 0.07, "sine", 0.014, 0.08)]);
+    },
+    netSweep(): () => void { return noise(0.13, 0.025); },
     /** Wet pop + upward glissando follows the fish's original leap animation. */
     fishLeap(): void {
         noise(0.2, 0.045);
@@ -129,9 +147,8 @@ export const sfx = {
         tone(220, 160, 0.16, "sawtooth", 0.05);
         tone(160, 110, 0.22, "sawtooth", 0.05, 0.14);
     },
-    escape(): void {
-        noise(0.2, 0.05);
-        tone(400, 120, 0.25, "sine", 0.04, 0.05);
+    escape(): () => void {
+        return stopTogether([noise(0.2, 0.05), tone(400, 120, 0.25, "sine", 0.04, 0.05)]);
     },
     /** Breath-like sine notes: a short consonant phrase, not an external/unlicensed track. */
     flute(success: boolean): void {
@@ -142,7 +159,8 @@ export const sfx = {
         });
     },
     /** Forest-only closing music; other activities retain their existing completion chime. */
-    serenadeFinale(): () => void { return playSerenadeFinale(getCtx()); },
+    serenadeFinale(offsetMs = 0): () => void { return playSerenadeFinale(getCtx(), offsetMs); },
+    serenadeTone(tone: number, kind: SerenadeToneKind, ensemble = 0): () => void { return playSerenadeTone(getCtx(), tone, kind, ensemble); },
     pickup(): void { tone(659, 1046, 0.12, "triangle", 0.04); },
     complete(): void {
         const notes = [523, 659, 784, 1046];

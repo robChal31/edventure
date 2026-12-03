@@ -8,6 +8,8 @@ import type {
 } from "@/quiz/types";
 import type { ActivityProgress } from "@/quiz/progress";
 import type { FishingReelInput, FishingReelState } from "./activities/fishing/reeling-challenge";
+import type { SerenadeRhythmInput, SerenadeRhythmState } from "./activities/forest-serenade/serenade-rhythm";
+import type { CricketChaseInput, CricketChaseState } from "./activities/catching-bugs/cricket-chase";
 import type { MapId } from "./world/maps/map-registry";
 
 import type { MusicState } from "./common/audio/map-music";
@@ -36,6 +38,7 @@ export type FishingPhase =
 
 export type CatchingBugsPhase =
     | "idle"
+    | "chasing"
     | "netting"
     | "closing-question"
     | "answering"
@@ -44,7 +47,7 @@ export type CatchingBugsPhase =
     | "round-transition"
     | "complete";
 
-export type SerenadePhase = "idle" | "tuning" | "answering" | "closing-question" | "serenading" | "finale" | "complete";
+export type SerenadePhase = "idle" | "tuning" | "answering" | "closing-question" | "resonating" | "serenading" | "finale" | "complete";
 
 export type ActivityPhase = FishingPhase | CatchingBugsPhase | SerenadePhase;
 
@@ -64,10 +67,13 @@ export type GameEvent =
     | { type: "game:loading"; progress: number }
     | { type: "progress"; progress: ActivityProgress }
     | ({ type: "music" } & MusicState)
+    | { type: "footsteps"; enabled: boolean }
     | ({ type: "equipment" } & EquipmentState)
     | { type: "inventory"; items: InventoryItems }
     | { type: "question:close"; requestId: number }
     | { type: "fishing:reel"; state: FishingReelState | null }
+    | { type: "serenade:rhythm"; state: SerenadeRhythmState | null }
+    | { type: "cricket:chase"; state: CricketChaseState | null }
     /** A map finished loading (first boot or after travelling). */
     | {
           type: "map:loaded";
@@ -110,6 +116,8 @@ export type ActivityController = {
     startQuiz(quiz: PlayableQuiz, progress?: ActivityProgress): void;
     getProgress(): ActivityProgress | null;
     setMusicEnabled(enabled: boolean): void;
+    /** Quiet movement cues only; does not mute action feedback or map music. */
+    setFootstepsEnabled(enabled: boolean): void;
     /** Travel back to the village hub. */
     returnToHub(): void;
     /** One action for keyboard, touch and the current equipment. */
@@ -119,6 +127,10 @@ export type ActivityController = {
     questionClosed(requestId: number): void;
     /** Challenge-scoped input never reaches world movement or answers, including stale releases. */
     fishingReelInput(id: string, input: FishingReelInput): void;
+    serenadeRhythmInput(id: string, input: SerenadeRhythmInput): void;
+    cricketChaseInput(id: string, input: CricketChaseInput): void;
+    /** Pause opt-in activity effects, independently of world keyboard blocking for question input. */
+    setActivitySuspended(paused: boolean): void;
     answer(answer: AnswerValue): void;
     /** Replay the current quiz from question 1 on the same map. */
     restart(): void;

@@ -136,6 +136,8 @@ export type AnswerRecord = {
 
 /** Physical fishing results; these never participate in grading or completion percentages. */
 export type FishingCatchSummary = { caught: number; escaped: number };
+/** Optional reflex-game outcomes, never an academic grade or practice miss. */
+export type CricketCatchSummary = { caught: number; escaped: number };
 
 export type QuizSummary = {
     quizId: string;
@@ -151,4 +153,6 @@ export type QuizSummary = {
     misses?: number;
     /** Omitted by old fishing results, when each correct answer automatically caught a fish. */
     fishing?: FishingCatchSummary;
+    /** Omitted by legacy cricket results that automatically caught every correct answer. */
+    bugs?: CricketCatchSummary;
 };

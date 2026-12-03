@@ -92,7 +92,7 @@ test("system/content boundary: question prose, choices and explanation keep thei
 
 test("system UI: every activity/mechanic/tool message is a canonical key with a localized pair", () => {
     for (const activity of ACTIVITIES) {
-        const messages = [activity.label, activity.location, activity.quickInstruction, activity.tagline, activity.guide.goal,
+        const messages = [activity.label, activity.location, activity.introStory, activity.quickInstruction, activity.tagline, activity.guide.goal,
             ...activity.guide.steps, ...activity.guide.controls.flat(),
             ...Object.values(activity.copy).flatMap(value => typeof value === "object" ? Object.values(value) : [value])];
         for (const copy of messages) if (/[A-Za-z]{2}/.test(copy)) {
@@ -120,6 +120,7 @@ const menuProps = {
     open: false, onOpenChange: () => {}, help: { label: "Guide" as const, onClick: () => {} },
     leave: { label: "Save / exit", onClick: () => {} },
     music: { available: true, enabled: true, playing: false }, onMusicChange: () => {},
+    footstepsEnabled: true, onFootstepsChange: () => {},
 };
 
 test("game menu: closed by default with exactly one corner button; all utility actions live inside its hidden panel", () => {
@@ -131,7 +132,7 @@ test("game menu: closed by default with exactly one corner button; all utility a
     assert.ok(chrome.includes('aria-expanded="false"'));
     assert.ok(chrome.includes('game-menu-icon'));
     assert.equal(/<dialog[^>]*\sopen(?:[= >])/.test(html), false, "native dialog stays hidden until showModal after a click");
-    for (const copy of ["Guide", "Language", "Save / exit", "Music on"]) {
+    for (const copy of ["Guide", "Language", "Save / exit", "Music on", "Footsteps on"]) {
         assert.equal(chrome.includes(`>${id(copy)}<`), false);
         assert.ok(panel.includes(id(copy)), copy);
     }
@@ -143,7 +144,7 @@ test("game menu: expanded panel combines Guide, flag/code-only language, optiona
     const html = renderToStaticMarkup(createElement(GameMenu, { ...menuProps, open: true }));
     assert.ok(html.includes('aria-expanded="true"'));
     assert.ok(html.includes('aria-modal="true"'));
-    for (const copy of ["Game menu", "Close menu", "Settings", "Language", "Guide", "Save / exit", "Continue", "Music on", "Music off"]) {
+    for (const copy of ["Game menu", "Close menu", "Settings", "Language", "Guide", "Save / exit", "Continue", "Music on", "Music off", "Footsteps on", "Footsteps off"]) {
         assert.ok(hasTranslation(copy), copy);
         assert.equal(en(copy), copy);
     }
@@ -159,6 +160,10 @@ test("game menu: expanded panel combines Guide, flag/code-only language, optiona
     const unavailable = renderToStaticMarkup(createElement(GameMenu, { ...menuProps, leave: undefined,
         help: { label: "Help", onClick: () => {} }, music: { ...menuProps.music, available: false } }));
     assert.equal(unavailable.includes(id("Music on")), false);
+    assert.ok(unavailable.includes(id("Footsteps on")), "movement setting stays independent of an optional map track");
+    const quiet = renderToStaticMarkup(createElement(GameMenu, { ...menuProps, footstepsEnabled: false }));
+    assert.ok(quiet.includes('aria-pressed="false" class="game-menu-footsteps'));
+    assert.ok(quiet.includes(id("Footsteps off"))); assert.ok(quiet.includes(id("Music on")));
     assert.equal(unavailable.includes("game-menu-leave"), false);
     assert.ok(unavailable.includes(id("Help")));
 });
@@ -300,7 +305,9 @@ test("reward rollback: activity placement/timing are restored without reverting 
     assert.ok(fishing.includes("sfx.fishLeap()"));
     assert.ok(serenade.includes("this.#popups.show(frog.sprite.x, frog.sprite.y - 15)"));
     assert.equal(serenade.includes("this.#popups.show(this.ctx.player"), false, "+1 returns to the frog landing, not the player");
-    assert.ok(serenade.includes("Math.max(1350, travel + 650)"));
+    // Forest Resonance now follows the actual route to its landing, not a fixed
+    // travel timeout. Keep the original 650ms puff visible before continuing.
+    assert.ok(serenade.includes("if (!this.#rhythm) this.#later(650, () => this.#continueQuiz())"));
     for (const activity of [bugs, fishing, serenade]) assert.equal(activity.includes("WORLD_REWARD_MS"), false);
     assert.ok(bugs.includes("CORRECT_REVEAL_MS")); assert.ok(serenade.includes("CORRECT_REVEAL_MS"));
 });

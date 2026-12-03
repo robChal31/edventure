@@ -32,7 +32,7 @@ test("resume: out-of-order final answers retain their identity, order and score"
 test("resume: practice misses persist without resolving or replacing the retry question", () => {
     const practice = { ...quiz, mode: "practice" as const };
     const first = new CatchingBugsSession(practice);
-    first.answer(3, answer(3, false)); first.answer(0, answer(0));
+    first.answer(3, answer(3, false)); first.answer(0, answer(0)); first.resolveCatch(true);
     const resumed = new CatchingBugsSession(practice, 5, first.snapshot());
     assert.equal(resumed.misses, 1); assert.equal(resumed.quiz.answeredCount, 1);
     assert.deepEqual(resumed.questionIndices, [1, 2, 3, 4]);
@@ -42,7 +42,7 @@ test("resume: practice misses persist without resolving or replacing the retry q
 
 test("resume: the next round is derived from academic state, even during a saved transition", () => {
     const first = new CatchingBugsSession(quiz);
-    [4, 2, 0, 3, 1].forEach((index) => first.answer(index, answer(index)));
+    [4, 2, 0, 3, 1].forEach((index) => { first.answer(index, answer(index)); first.resolveCatch(index % 2 === 0); });
     const resumed = new CatchingBugsSession(quiz, 5, first.snapshot());
     assert.equal(resumed.roundNumber, 2); assert.deepEqual(resumed.questionIndices, [5, 6]);
     assert.equal(resumed.answer(0, answer(0)), null);

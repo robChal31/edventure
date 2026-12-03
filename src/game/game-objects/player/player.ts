@@ -4,6 +4,8 @@ import { Facing, PlayerDirection, Position } from "@/game/common/types";
 import { KeyboardComponent } from "@/game/components/input/keyboard-component";
 import Phaser from "phaser";
 import { FLUTE_ANIMATION } from "@/game/activities/forest-serenade/serenade-assets";
+import { Footsteps } from "@/game/common/audio/footsteps";
+import { sfx } from "@/game/common/audio/sfx";
 import {
     FISHING_SHEET,
     fishingAnimationKey,
@@ -31,6 +33,7 @@ export type PlayerConfig = {
     controls: KeyboardComponent
     /** Initial facing (defaults to down). */
     facing?: Facing
+    footstepsEnabled?: boolean
     /** The equipment router, not the player/input, chooses an action. */
     onPrimaryAction?: () => void;
 }
@@ -53,7 +56,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     #inputLocked = false;
     #onPrimaryAction?: () => void;
     #controlsPaused = false;
+    #performancePaused = false;
     #cancelAxeAnimation?: () => void;
+    #footsteps = new Footsteps(foot => sfx.footstep(foot));
+    #footstepsFocused = true;
 
     constructor(config: PlayerConfig) {
         const { scene, position, assetKey, frame } = config;
@@ -73,12 +79,38 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.#face(config.facing ?? "down");
         this.#playIdle();
 
+        this.#footsteps.setEnabled(config.footstepsEnabled ?? true);
+        const stopSteps = () => this.#footsteps.reset();
+        const blur = () => { this.#footstepsFocused = false; stopSteps(); };
+        const focus = () => { this.#footstepsFocused = typeof document === "undefined" || !document.hidden; stopSteps(); };
+        const visibility = () => {
+            if (document.hidden || !document.hasFocus()) blur(); else focus();
+        };
+        if (typeof document !== "undefined") {
+            visibility(); document.addEventListener("visibilitychange", visibility);
+        }
+        if (typeof window !== "undefined") {
+            window.addEventListener("blur", blur); window.addEventListener("focus", focus);
+        }
         config.scene.events.on(Phaser.Scenes.Events.UPDATE, this.update, this);
-        config.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        config.scene.events.on(Phaser.Scenes.Events.PAUSE, stopSteps);
+        config.scene.events.on(Phaser.Scenes.Events.SLEEP, stopSteps);
+        const cleanup = () => {
             config.scene.events.off(Phaser.Scenes.Events.UPDATE, this.update, this);
+            config.scene.events.off(Phaser.Scenes.Events.PAUSE, stopSteps);
+            config.scene.events.off(Phaser.Scenes.Events.SLEEP, stopSteps);
+            config.scene.events.off(Phaser.Scenes.Events.SHUTDOWN, cleanup);
+            this.off(Phaser.GameObjects.Events.DESTROY, cleanup);
+            if (typeof window !== "undefined") {
+                window.removeEventListener("blur", blur); window.removeEventListener("focus", focus);
+            }
+            if (typeof document !== "undefined") document.removeEventListener("visibilitychange", visibility);
+            this.#footsteps.destroy();
             this.#cancelFishingAnimation?.();
             this.#cancelAxeAnimation?.();
-        })
+        };
+        config.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup);
+        this.once(Phaser.GameObjects.Events.DESTROY, cleanup);
     }
 
     protected preUpdate(time: number, delta: number): void {
@@ -86,19 +118,26 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.#syncBodyToFrame();
     }
 
-    update(): void {
+    update(_time?: number, delta = 0): void {
         // Consume even blocked presses so answers/overlays never queue a later tool use.
         const pressed = this.#controls.isPrimaryActionJustDown;
+        // A paused world-space performance must not restart an idle/walk animation
+        // each frame underneath its menu. Still consume any queued action.
+        if (this.#performancePaused) { this.#footsteps.reset(); (this.body as Phaser.Physics.Arcade.Body).setVelocity(0); return; }
         if (pressed && !this.#isAxeActionPlaying && !this.#inputLocked && !this.#controlsPaused) {
             this.#onPrimaryAction?.();
         }
         if (this.#controlsPaused) (this.body as Phaser.Physics.Arcade.Body).setVelocity(0);
 
         if (this.#isAxeActionPlaying || this.#isFishing || this.#isPlayingFlute) {
+            this.#footsteps.reset();
             return;
         }
 
         this.#updateMovement();
+        const moving = this.#controls.isUpDown || this.#controls.isDownDown || this.#controls.isLeftDown || this.#controls.isRightDown;
+        this.#footsteps.update(delta, { x: this.x, y: this.y }, Boolean(moving) && this.active && this.visible &&
+            this.#footstepsFocused && !this.#inputLocked && !this.#controlsPaused);
 
         if (this.#inputLocked || this.#controlsPaused) {
             this.#playIdle();
@@ -201,6 +240,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         if (this.isActionBusy || this.#inputLocked || this.#controlsPaused) return;
 
         this.#isAxeActionPlaying = true;
+        this.#footsteps.reset();
         (this.body as Phaser.Physics.Arcade.Body).setVelocity(0);
 
         let animationKey: string;
@@ -239,6 +279,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     /** The supplied flute export has one front-facing tag, not invented directional tags. */
     public playFlute(): void {
         this.#isPlayingFlute = true;
+        this.#footsteps.reset();
         (this.body as Phaser.Physics.Arcade.Body).setVelocity(0);
         this.#face("down");
         this.play({ key: FLUTE_ANIMATION, repeat: -1 });
@@ -250,10 +291,19 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
     public get isInputLocked(): boolean { return this.#inputLocked; }
 
+    public setPerformancePaused(paused: boolean): void {
+        this.#performancePaused = paused;
+        if (paused) { this.#footsteps.reset(); (this.body as Phaser.Physics.Arcade.Body).setVelocity(0); this.anims.pause(); }
+        else this.anims.resume();
+    }
+
     public setControlsPaused(paused: boolean): void {
         this.#controlsPaused = paused;
-        if (paused) (this.body as Phaser.Physics.Arcade.Body).setVelocity(0);
+        if (paused) { this.#footsteps.reset(); (this.body as Phaser.Physics.Arcade.Body).setVelocity(0); }
     }
+
+    /** Independent of map music and the more important activity feedback. */
+    public setFootstepsEnabled(enabled: boolean): void { this.#footsteps.setEnabled(enabled); }
 
     public wearAxe(wearing: boolean): void {
         this.#isWearingAxe = wearing;
@@ -266,6 +316,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     public setInputLocked(locked: boolean): void {
         this.#inputLocked = locked;
         if (locked) {
+            this.#footsteps.reset();
             const body = this.body as Phaser.Physics.Arcade.Body;
             body.setVelocity(0);
         }
@@ -311,6 +362,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
         this.#isFishing = true;
         this.#fishingFacing = facing;
+        this.#footsteps.reset();
         (this.body as Phaser.Physics.Arcade.Body).setVelocity(0);
 
         let landed = false;

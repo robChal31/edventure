@@ -31,6 +31,7 @@ import { MapMusic } from "../common/audio/map-music";
 import { INVENTORY_PICKUP, addItem, type InventoryItems, type PickupRequest } from "../inventory/inventory";
 import { collectItem, inventoryStore } from "@/lms/repositories/inventory-repository";
 import { sfx } from "../common/audio/sfx";
+import { preferredFootsteps, rememberFootsteps } from "../common/audio/footsteps";
 
 /** Data passed to `scene.restart()` when travelling between maps. */
 type GameSceneData = {
@@ -76,6 +77,7 @@ export class GameScene extends Phaser.Scene {
         window.removeEventListener("keydown", this.#unlockAudio, true);
     };
     #music?: MapMusic;
+    #footstepsEnabled = preferredFootsteps();
 
     // Per-run state (reset in init/create on every map load).
     #mapId: MapId = HUB_MAP_ID;
@@ -96,6 +98,11 @@ export class GameScene extends Phaser.Scene {
                 this.#travelTo(ACTIVITY_REGISTRY[quiz.activityId].mapId, quiz, progress),
             getProgress: () => this.#activity?.snapshot() ?? null,
             setMusicEnabled: (enabled) => this.#music?.setEnabled(enabled),
+            setFootstepsEnabled: (enabled) => {
+                this.#footstepsEnabled = enabled; rememberFootsteps(enabled);
+                this.#player?.setFootstepsEnabled(enabled);
+                this.#options?.onEvent({ type: "footsteps", enabled });
+            },
             returnToHub: () => this.#travelTo(HUB_MAP_ID, null),
             primaryAction: () => this.#controls?.pressPrimaryAction(),
             equip: (equipment) => this.#equip(equipment),
@@ -106,6 +113,13 @@ export class GameScene extends Phaser.Scene {
             },
             questionClosed: (id) => this.#activity?.questionClosed?.(id),
             fishingReelInput: (id, input) => this.#activity?.fishingReelInput?.(id, input),
+            serenadeRhythmInput: (id, input) => this.#activity?.serenadeRhythmInput?.(id, input),
+            cricketChaseInput: (id, input) => this.#activity?.cricketChaseInput?.(id, input),
+            setActivitySuspended: (paused) => {
+                // No held direction/action may survive a menu, blur or resumed challenge.
+                this.#controls?.reset(); this.input?.keyboard?.resetKeys();
+                this.#activity?.setSuspended?.(paused);
+            },
             answer: (answer) => this.#activity?.answer(answer),
             restart: () => {
                 this.#controls?.reset();
@@ -208,6 +222,7 @@ export class GameScene extends Phaser.Scene {
         this.#options?.onEvent({ type: "inventory", items: { ...this.#inventory } });
         this.#initActivity();
         this.#music = new MapMusic(this, this.mapDefinition.soundtrack, (state) => this.#options?.onEvent({ type: "music", ...state }));
+        this.#options?.onEvent({ type: "footsteps", enabled: this.#footstepsEnabled });
         this.#syncEquipment();
         this.cameras.main.fadeIn(TRAVEL_FADE_MS, 0, 0, 0);
     }
@@ -355,6 +370,7 @@ export class GameScene extends Phaser.Scene {
             frame: 0,
             controls: this.#controls,
             facing: spawn?.facing,
+            footstepsEnabled: this.#footstepsEnabled,
 
             onPrimaryAction: () => this.#useEquipment(),
         });
@@ -412,7 +428,9 @@ export class GameScene extends Phaser.Scene {
         const prepared = this.#prepareEquipment();
         this.#marker?.show(prepared.target);
         this.#marker?.pulse();
-        this.#controls.reset();
+        // A chase sweep plants the feet briefly, then continues the still-held
+        // direction (especially a mobile D-pad). Other tools retain their reset.
+        if (this.#phase !== "chasing") this.#controls.reset();
         prepared.execute();
         this.#syncEquipment();
     }
