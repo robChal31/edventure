@@ -42,7 +42,9 @@ export type ActivityDefinition = {
     available: boolean;
     copy: ActivityCopy;
     guide: ActivityGuide;
-    /** One short, replayable in-game introduction; detailed reference remains optional. */
+    /** One short NPC story gives the activity a purpose before any controls/rules. */
+    introStory: string;
+    /** Brief how-to, kept in the optional reference rather than mixed into the story. */
     quickInstruction: string;
 };
 
@@ -56,6 +58,7 @@ export type ActivityDefinition = {
 export const ACTIVITIES: ActivityDefinition[] = [
     {
         id: "fishing",
+        introStory: "The village is sharing supper tonight, but our fish baskets are empty. Help me bring home a fresh catch!",
         quickInstruction: "Cast, then answer. Tap to reel against random fish pulls. Fill the meter to catch it; catches never change your score.",
         label: "Fishing",
         icon: "🎣",
@@ -105,11 +108,12 @@ export const ACTIVITIES: ActivityDefinition[] = [
     },
     {
         id: "catching_bugs",
-        quickInstruction: "Choose the net and approach a cricket. Press F / Space or CATCH, then answer. Practice allows retries.",
+        introStory: "Crickets are nibbling the farmer's young crops! Help me gather them gently with a net so the plants can grow.",
+        quickInstruction: "Approach a cricket with the net and answer. Correct? Start a seven-second chase: move, wait for a landing, then sweep with F / Space or CATCH.",
         label: "Catching Bugs",
         icon: "🦗",
         location: "Farm",
-        tagline: "Approach a cricket in the field, swing the net, then answer to catch it.",
+        tagline: "Answer, chase, and time your net sweep in the field.",
         available: true,
         copy: {
             startLabel: "Play",
@@ -120,9 +124,10 @@ export const ACTIVITIES: ActivityDefinition[] = [
             playAgainLabel: "CATCH AGAIN",
             scoreIcon: "🦗",
             scoreLabel: "caught",
-            answerFeedback: { correct: "✔ CRICKET CAUGHT!", incorrect: "✘ THE CRICKET GOT AWAY…", retry: "Practice: cricket escaped, miss +1. Approach and catch it again to retry the same question." },
+            answerFeedback: { correct: "✔ CORRECT! READY TO CHASE?", incorrect: "✘ THE CRICKET GOT AWAY…", retry: "Practice: cricket escaped, miss +1. Approach and catch it again to retry the same question." },
             status: {
                 netting: "Swinging the net…",
+                chasing: "Follow the cricket and time your sweep!",
                 catching: "Cricket caught!",
                 escaped: "Cricket escaped…",
                 "round-transition": "Getting ready for the next round…",
@@ -131,17 +136,20 @@ export const ACTIVITIES: ActivityDefinition[] = [
         guide: {
             goal: "One cricket = one question, from any subject. Complete every question in the field, without barn lives.",
             steps: [
-                "Enter the fenced field. Crickets are randomly scattered, animate in place and are marked ? — not question numbers.",
+                "Enter the fenced field. Crickets wait at scattered safe spots marked ?. Each keeps its own question.",
                 "Choose the net from the equipment slot. Approach a cricket: white corners = candidate, yellow = in reach. Press F / Space or CATCH.",
-                "That cricket's question appears. Read the feedback first; capture or escape plays only after the question card closes.",
+                "Read and answer without a timer. The feedback must close before any chase or escape begins.",
+                "Correct: choose START CHASE when ready. You have seven seconds, including a short lead-in, to follow that same cricket through three short jumps.",
+                "Watch it crouch and the grass rustle at its landing spot. Move with the arrows or D-pad. When it lands and its ring turns gold, press F / Space or CATCH to sweep. A missed sweep has a short recovery; keep chasing!",
+                "Easy catch gives a wider net and shorter jumps. Skip chase lets it go. Catches are separate from your score: no reflex mistake changes your answer or adds a practice miss.",
                 "Practice: wrong = miss +1. The cricket moves briefly then stops, without disappearing. Catch it again to retry the same question; only the final answer is scored.",
                 "Assessment: one attempt per question. A wrong answer makes the cricket move and fade away; miss +1 and that question is completed.",
                 "Cricket count follows the quiz, with up to 5 active each round. The last round uses the remaining questions; the farm size does not change.",
-                "No barn HP, time penalties or automatic escapes. Switch tools while free, not during actions or open panels.",
+                "Only the optional chase is timed. Menus and background tabs pause it. Finish every question to complete the quiz, even if every cricket gets away. Switch tools only while free.",
             ],
             controls: [
                 ["Arrow keys / D-pad", "Walk towards a cricket"],
-                ["F / Space / action button", "Use equipped tool (net: nearest cricket)"],
+                ["F / Space / action button", "Net: open a nearby question; during a chase, sweep the marked cricket"],
                 ["Equipment slot", "Choose a tool or empty hands"],
                 ["1–6 or A–F", "Choose an answer"],
                 ["T / F", "True / false"],
@@ -151,15 +159,16 @@ export const ACTIVITIES: ActivityDefinition[] = [
         },
     },
     {
-        quickInstruction: "Stand on F by the altar with the flute. Press F / Space or PLAY, then answer to invite a frog.",
+        introStory: "The forest has fallen quiet, and the frogs have lost their song. Help me bring their voices back with a little flute music.",
+        quickInstruction: "Play the flute on F by the altar and answer. Correct? Follow falling notes with D F J K or four touch pads for seven seconds. Your frog always joins.",
         id: "forest_serenade", label: "Forest Serenade", icon: "🪈", location: "Deep Forest",
-        tagline: "One frog per question waits near the altar hill. Play your flute to gather them around it.", available: true,
+        tagline: "Answer, then follow the falling notes. Each frog adds its voice to the forest.", available: true,
         copy: {
             startLabel: "Play", actionLabel: "PLAY", waitingActionLabel: "PLAY",
             questionCue: "A MELODY FOR THE FOREST", playAgainLabel: "PLAY ANOTHER MELODY",
             scoreIcon: "", scoreLabel: "frogs befriended",
             answerFeedback: { correct: "✔ LOVELY MELODY!", incorrect: "✘ THAT NOTE WAS OFF…", retry: "Practice: miss +1. Play again to retry this question with the same frog." },
-            status: { tuning: "Preparing your melody…", serenading: "Playing the flute…", finale: "A short song for the forest…" },
+            status: { tuning: "Preparing your melody…", resonating: "Follow the falling notes", serenading: "Playing the flute…", finale: "A short song for the forest…" },
         },
         guide: {
             goal: "Finish every question to complete the serenade. Correct answers bring their frogs around the altar hill; the closing song plays at any score.",
@@ -167,15 +176,20 @@ export const ACTIVITIES: ActivityDefinition[] = [
                 "Frogs wait nearby, scattered and numbered in question order, one for every question.",
                 "Choose the flute. Walk up the small stairs and stand in the marked clearing in front of the altar.",
                 "Press F / Space or PLAY. Your character keeps playing the flute while you read and answer, with little musical notes.",
-                "Read and answer at your own pace. The feedback closes before your frog starts moving.",
-                "Correct: your question's frog joins the circle around the altar hill and puffs with musical notes. Wrong: a sour melody; that frog stays put.",
+                "Read and answer at your own pace. The feedback closes before any rhythm begins.",
+                "Correct: start Forest Resonance when ready. Notes fall down four lanes. Press D F J K on desktop, or tap the matching pad on mobile, when a note reaches the bright line. Seven seconds: one to prepare, six to play.",
+                "Ten single notes, no holds or chords. Perfect and Good hits build your combo, bring your frog closer and light the altar; friends in the circle join the chorus. The tempo never speeds up.",
+                "Missed beats never change your answer or take away your frog. Gentle timing widens the window; Skip rhythm invites it straight to the circle. Sound is optional.",
+                "Menus and background tabs pause the performance. Wrong answers skip the rhythm: a sour melody plays and that frog stays put.",
                 "Practice lets you retry the same question. Assessment records each answer once, including wrong answers.",
                 "Finish all questions, then enjoy a short closing song before your results. Frog count never blocks completion or changes your academic score.",
             ],
             controls: [
                 ["Arrow keys", "Walk"], ["F or Space", "Play the equipped flute in the clearing"],
+                ["D F J K / four touch pads", "Hit the matching lane when its note reaches the line"],
+                ["Escape", "Pause the performance / open menu"],
                 ["Equipment slot", "Choose a tool or empty hands"], ["1–6 or A–F", "Choose an answer"],
-                ["T / F", "True or false"], ["Enter", "Submit a short answer"],
+                ["T / F", "True or false"], ["Enter / Space", "Activate the focused rhythm control"], ["Enter", "Submit a short answer"],
             ],
         },
     },

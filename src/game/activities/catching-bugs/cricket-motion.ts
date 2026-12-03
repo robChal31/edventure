@@ -18,6 +18,12 @@ export const CRICKET_RADIUS = 8;
 export const CRICKET_SPEED = 24;
 export const CATCH_RANGE = 28;
 
+/** The original four-frame sheet faces LEFT. Turn before moving; keep that facing
+ * for vertical travel / floating-point noise instead of twitching or moonwalking. */
+export function cricketFlipX(horizontal: number, previous = false): boolean {
+    return Number.isFinite(horizontal) && Math.abs(horizontal) > 0.001 ? horizontal > 0 : previous;
+}
+
 /** An explicit Tiled rectangle, not the entire map or a destination at the barn. */
 export function readCricketField(objects: readonly FieldObject[], scale = 1): CricketField {
     const area = objects.find((object) => object.name === "cricket_field");
@@ -49,7 +55,8 @@ export const RELEASE_SECONDS = 1;
 export function spawnCrickets(
     field: CricketField,
     count: number,
-    random: () => number = Math.random
+    random: () => number = Math.random,
+    safe: (point: Point) => boolean = () => true
 ): CricketMotion[] {
     if (!Number.isSafeInteger(count) || count < 0) throw new RangeError("Cricket count must be a non-negative integer.");
     const result: CricketMotion[] = [];
@@ -57,7 +64,7 @@ export function spawnCrickets(
     const top = field.y + CRICKET_RADIUS;
     const width = field.width - CRICKET_RADIUS * 2;
     const height = field.height - CRICKET_RADIUS * 2;
-    const free = (point: Point) => result.every((other) => Math.hypot(point.x - other.x, point.y - other.y) >= CRICKET_SPACING);
+    const free = (point: Point) => safe(point) && result.every((other) => Math.hypot(point.x - other.x, point.y - other.y) >= CRICKET_SPACING);
     for (let index = 0; index < count; index += 1) {
         let point: Point | undefined;
         for (let attempt = 0; attempt < 100; attempt += 1) {

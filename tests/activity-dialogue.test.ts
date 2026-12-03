@@ -10,29 +10,34 @@ import GameHelp from "../src/components/student/game-help";
 import { hasTranslation, translate } from "../src/i18n/translate";
 
 for (const activity of ACTIVITIES) {
-    test(`activity dialogue: ${activity.id} opens one brief message and preserves every detailed rule on demand`, () => {
+    test(`activity dialogue: ${activity.id} opens one short story, with instructions and every detailed rule on demand`, () => {
         const before = JSON.stringify(activity);
-        const quick = activityDialoguePages(activity);
-        assert.deepEqual(quick, [{ id: "quick", kind: "quick", text: activity.quickInstruction }]);
+        const intro = activityDialoguePages(activity);
+        assert.deepEqual(intro, [{ id: "story", kind: "story", text: activity.introStory }]);
+        assert.notEqual(activity.introStory, activity.quickInstruction);
         for (const locale of ["en", "id"] as const) {
-            const text = translate(locale, activity.quickInstruction);
+            const text = translate(locale, activity.introStory);
             assert.ok(text.split(/\s+/).length <= 30, `${locale}: ${text}`);
-            assert.ok(hasTranslation(activity.quickInstruction));
+            assert.ok(text.split(/\s+/).length >= 12, "a tiny premise and a reason to help, not only an action label");
+            assert.doesNotMatch(text, /F \/|Space|Spasi|D-pad|D F J K|seven.second|tujuh detik/i, "mechanics stay in the reference");
+            assert.ok(hasTranslation(activity.introStory));
+            assert.equal(translate("en", translate(locale, activity.introStory)), activity.introStory);
         }
         const pages = activityReferencePages(activity);
-        assert.deepEqual(pages[0], { id: "goal", kind: "goal", text: activity.guide.goal });
+        assert.deepEqual(pages[0], { id: "quick", kind: "quick", text: activity.quickInstruction });
+        assert.deepEqual(pages[1], { id: "goal", kind: "goal", text: activity.guide.goal });
         assert.deepEqual(pages.filter(page => page.kind === "step").map(page => [page.step, page.text]), activity.guide.steps.map((text, index) => [index + 1, text]));
         const controls = pages.filter(page => page.kind === "controls");
         assert.deepEqual(controls.flatMap(page => page.controls), activity.guide.controls);
         assert.ok(controls.every(page => page.controls.length > 0 && page.controls.length <= 3));
-        assert.equal(pages.length, 1 + activity.guide.steps.length + Math.ceil(activity.guide.controls.length / 3));
+        assert.equal(pages.length, 2 + activity.guide.steps.length + Math.ceil(activity.guide.controls.length / 3));
         assert.equal(new Set(pages.map(page => page.id)).size, pages.length);
         assert.equal(pages.some(page => page.kind === "tip"), false);
         assert.equal(JSON.stringify(activity), before);
     });
 }
 
-test("activity dialogue: optional Help details retain both world tips without lengthening the quick replay", () => {
+test("activity dialogue: optional Help details retain both world tips without lengthening the story replay", () => {
     for (const activity of ACTIVITIES) {
         const start = activityReferencePages(activity);
         const help = activityReferencePages(activity, true);
@@ -47,7 +52,7 @@ test("activity dialogue: variable guide lengths do not drop controls or produce 
     for (const count of [0, 1, 2, 3, 4, 7, 19]) {
         const controls: Array<[string, string]> = Array.from({ length: count }, (_, index) => [`Key ${index}`, `Action ${index}`]);
         const pages = activityReferencePages({ ...getActivity("fishing"), guide: { goal: "Goal", steps: [], controls } });
-        assert.equal(pages.length, 1 + Math.ceil(count / 3));
+        assert.equal(pages.length, 2 + Math.ceil(count / 3));
         assert.deepEqual(pages.flatMap(page => page.kind === "controls" ? page.controls : []), controls);
     }
 });
@@ -95,6 +100,10 @@ test("activity dialogue: all three entry guides render one native dialogue and a
         assert.ok(html.includes('role="status" aria-live="polite" aria-atomic="true"'));
         assert.ok(html.includes('class="activity-dialogue-portrait-art"'));
         assert.ok(html.includes(DIALOGUE_SPEAKERS[activity.id].name));
+        const introText = translate("id", activity.introStory).replace(/'/g, "&#x27;");
+        assert.ok(html.includes(introText));
+        assert.ok(html.includes(translate("id", "Your quest")));
+        assert.equal(html.includes(translate("id", activity.quickInstruction).replace(/'/g, "&#x27;")), false, "opening is the story, not another instruction page");
         assert.ok(html.includes(translate("id", "Skip guide")));
         assert.ok(html.includes(translate("id", "Details")));
         assert.ok(html.includes(translate("id", "Guide available any time.")));
