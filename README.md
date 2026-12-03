@@ -119,9 +119,13 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   Posisi, kedalaman, kemiringan dan kelengkungan senar merespons kedua tenaga.
   Satu pose diinterpolasi pada FPS layar; ujung SVG menempel pada **mulut ikan**
   dan pelampung, termasuk saat badan/ekor bergerak dan senar menegang/mengendur.
-- Box bawah air memakai frame pertama **Clownfish 16×16 asli**. Badan dan ekornya
-  diartikulasikan dari piksel frame yang sama; tiga frame lain adalah varian
-  highlight/mask UI, **bukan** frame berenang. Pelampung tetap crop **6×4**,
+- Box bawah air memakai frame pertama **Clownfish 16×16 asli**. Kepala tetap
+  tertambat di mulut; tekukan badan menyusul ke ekor dengan jeda fase dan sirip ekor
+  menguncup/mengembang kecil. Sambungan saling menutup satu piksel, bukan tiga ikon
+  yang bergeser sendiri. Tiga frame lain adalah varian highlight/mask UI, **bukan**
+  frame berenang. Saat melawan, ikan bergerak lebih jauh dari pelampung sehingga senar
+  terulur, lalu ditarik kembali dengan pegas teredam—tambahan jarak visual **tanpa**
+  menaikkan tenaga, kesulitan, atau mengubah skor. Pelampung tetap crop **6×4**,
   frame kayu **(1,9,30,19)** dari `Objects/Exterior/Notice Boards.png`, serta rumput
   laut **(32,16,16,16)** dari `Objects/Exterior/Beach/sea coral.png` pada skala 1×/2×.
   Tidak ada artwork generatif, gambar joran dalam bar, atau perubahan aset map.
@@ -145,8 +149,9 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   **`smooth_reeling_sound.mp3`** dan **`tense_reeling_sound.mp3`** dicrossfade mengikuti
   perlawanan ikan. Satu loop + ekor usaha **900ms** menghubungkan tap, tidak restart
   tiap pencet. Pause/hasil/restart/travel menghentikannya; decode terlambat tidak
-  boleh membunyikan input lama. Reduced motion mematikan interpolasi, ayunan ekor dan
-  dekorasi ekstra, tidak mengubah hasil game. Tidak ada kamera/box shake atau layar berkedip.
+  boleh membunyikan input lama. Reduced motion mematikan interpolasi, tekukan badan,
+  ayunan sirip/ekor dan dekorasi ekstra, tidak mengubah hasil game. Tidak ada kamera/box
+  shake atau layar berkedip.
 - **Nilai akademik ≠ tangkapan.** Gagal reeling tidak mengubah jawaban benar,
   menambah miss akademik, atau mengulang soal. Attempt menyimpan tangkapan/lepas
   terpisah dari skor. Semua soal terjawab tetap menyelesaikan kuis, termasuk nilai 0%.

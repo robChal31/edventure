@@ -64,11 +64,11 @@ test("underwater reel: display-FPS smoothing keeps ONE connected mouth/body/tail
     const base = reelPose(new ReelingChallenge("interpolation").snapshot());
     for (const offset of [-0.06, 0.06]) {
         const target = { ...base, float: 0.25, floatDepth: 0.2, floatAngle: -10, fish: base.fish + offset,
-            fishDepth: 0.7, fishAngle: base.fishAngle + 9, tailAngle: 12, tension: 0.9 };
+            fishDepth: 0.7, fishAngle: base.fishAngle + 9, bodyBend: 4, tailAngle: 12, tailFan: 0.82, tension: 0.9 };
         let previous = base;
         for (let frame = 0; frame < 120; frame++) {
             const next = easeReelPose(previous, target, 1000 / 120);
-            for (const key of ["float", "floatDepth", "floatAngle", "fish", "fishDepth", "fishAngle", "tailAngle", "tension"] as const) {
+            for (const key of ["float", "floatDepth", "floatAngle", "fish", "fishDepth", "fishAngle", "bodyBend", "tailAngle", "tailFan", "tension"] as const) {
                 assert.ok(next[key] >= Math.min(previous[key], target[key]) && next[key] <= Math.max(previous[key], target[key]), "no interpolation overshoot");
             }
             assert.ok(Math.abs(next.fish - previous.fish) < 0.02);
@@ -110,18 +110,21 @@ test("underwater reel: native fish braces away from the float while its counter-
     assert.match(css, /\.fishing-reel-fish\s*\{[^}]*left: var\(--fish-x\); top: var\(--fish-y\)/);
 });
 
-test("underwater reel: original frame-0 body/tail articulate around the mouth, never cycling UI highlight or silhouette frames", () => {
+test("underwater reel: original frame-0 head, body and tail articulate around the mouth, never cycling UI highlight or silhouette frames", () => {
     const icon = readFileSync("public/assets/images/farm asset pack/Icons/Fish/Sea/Clownfish.png");
     assert.equal(icon.readUInt32BE(16), 64); assert.equal(icon.readUInt32BE(20), 16);
-    const html = render({ fishAngle: -58, tailAngle: 12, fishDirection: -1 });
-    for (const part of ["fishing-reel-fish-body", "fishing-reel-fish-tail"]) assert.ok(html.includes(`class="${part}"`));
+    const html = render({ fishAngle: -58, bodyBend: 4, tailAngle: 12, tailFan: 0.85, fishDirection: -1 });
+    for (const part of ["head", "rear", "body", "tail"]) assert.ok(html.includes(`class="fishing-reel-fish-${part}"`));
+    assert.match(html, /class="fishing-reel-fish-rear"><span class="fishing-reel-fish-tail"><\/span><span class="fishing-reel-fish-body"><\/span><\/span><span class="fishing-reel-fish-head"/);
     const style = waterStyle(html);
     assert.equal(style["--fish-tail-angle"], "12deg"); assert.equal(style["--fish-angle"], "-58deg");
+    assert.equal(style["--fish-body-bend"], "4deg"); assert.equal(style["--fish-tail-fan"], "0.85");
     const css = readFileSync("src/app/globals.css", "utf8");
     assert.match(css, /\.fishing-reel-fish-art\s*\{[^}]*left: -75%; top: -25%/);
-    assert.match(css, /\.fishing-reel-fish-body, \.fishing-reel-fish-tail\s*\{[^}]*background-position: 0 0; background-size: 192px 48px/);
+    assert.match(css, /\.fishing-reel-fish-head, \.fishing-reel-fish-body, \.fishing-reel-fish-tail\s*\{[^}]*background-position: 0 0; background-size: 192px 48px/);
     assert.ok(css.includes("background-size: 128px 32px"), "the same first frame at native 2× on small screens");
-    assert.match(css, /\.fishing-reel-fish-tail\s*\{[^}]*transform-origin: 40\.625% 59\.375%; transform: rotate\(var\(--fish-tail-angle\)\)/);
+    assert.match(css, /\.fishing-reel-fish-tail\s*\{[^}]*transform-origin: 40\.625% 59\.375%; transform: rotate\(var\(--fish-tail-angle\)\) rotate\(-45deg\) scaleY\(var\(--fish-tail-fan\)\) rotate\(45deg\)/);
+    assert.match(css, /\.fishing-reel-fish-rear\s*\{[^}]*transform-origin: 50% 50%; transform: rotate\(var\(--fish-body-bend\)\)/);
     // At either responsive scale the native leading lip (12,4) is the local origin.
     // Mirroring/body rotation cannot move it; tail rotation is on a separate child.
     for (const size of [32, 48]) {
@@ -147,6 +150,7 @@ test("underwater reel: original wood/seaweed art, same bottom anchor and reduced
     }
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.fishing-reel-spool, \.fishing-reel-wake \{ animation: none !important/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.fishing-reel-fish-tail \{ transform: none; \}/);
+    assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.fishing-reel-fish-rear \{ transform: none; \}/);
     const component = readFileSync("src/components/student/fishing-reel-panel.tsx", "utf8");
     assert.ok(component.includes('window.matchMedia("(prefers-reduced-motion: reduce)")'));
     assert.ok(component.includes("cancelAnimationFrame(frame)"), "unmount/pause cleans the display loop");

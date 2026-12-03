@@ -44,6 +44,9 @@ test("random resistance: wind-up and recovery blend force smoothly, including ev
                 assert.ok(Math.abs(s[key] - previous[key]) < 0.02, `${id}: continuous ${key}`);
             }
             assert.ok(Math.abs(s.fishAngle - previous.fishAngle) < 1.2);
+            assert.ok(Math.abs(s.bodyBend - previous.bodyBend) < 1.3, "the rear joint eases through phase edges");
+            assert.ok(Math.abs(s.tailAngle - previous.tailAngle) < 3.8, "tail strokes never snap to a new phase");
+            assert.ok(Math.abs(s.tailFan - previous.tailFan) < 0.06, "the caudal fin opens/closes continuously");
             assert.ok(Math.abs(s.floatAngle - previous.floatAngle) < 1.2); previous = s;
         }
         assert.ok(surges >= 2, `${id}: actual random resistance is encountered`);
@@ -99,7 +102,7 @@ test("random resistance: continuous effort reels the fish closer and shallower t
         let a = active.snapshot(), b = idle.snapshot();
         for (let frame = 0; frame < 150; frame++) {
             drive(a, input => active.input(input)); a = active.update(1000 / 60); b = idle.update(1000 / 60);
-            for (const key of ["fishForce", "pull", "tailAngle"] as const) {
+            for (const key of ["fishForce", "pull", "bodyBend", "tailAngle", "tailFan"] as const) {
                 assert.ok(Math.abs(a[key] - b[key]) < 1e-10, `inputs don't reroll the fish's seeded ${key}`);
             }
         }
@@ -127,7 +130,7 @@ test("random resistance: the same fish advances comparably at 10/30/60/120 FPS, 
             for (let frame = 0; frame < fps * 2; frame++) reel.update(1000 / fps);
             return reel.snapshot();
         });
-        for (const s of states) for (const key of ["progress", "fish", "float", "fishDepth", "floatDepth", "fishAngle", "floatAngle", "tailAngle", "pull", "tension", "fishForce", "playerForce"] as const) {
+        for (const s of states) for (const key of ["progress", "fish", "float", "fishDepth", "floatDepth", "fishAngle", "floatAngle", "bodyBend", "tailAngle", "tailFan", "pull", "tension", "fishForce", "playerForce"] as const) {
             assert.ok(Math.abs(s[key] - states[0][key]) < 0.002, `${id}: FPS-stable ${key}`);
         }
     }
