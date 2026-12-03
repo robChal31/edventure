@@ -50,7 +50,8 @@ export function equipmentState(equipped: EquipmentId, context: EquipmentContext)
         equipped,
         locked: blocked || context.playerBusy || context.phase !== "idle",
         actionEnabled: equipped !== "none" && !blocked && !context.pickerOpen && EQUIPMENT[equipped].available && (
-            (!context.playerBusy && context.phase === "idle") || (equipped === "rod" && context.phase === "waiting")
+            (!context.playerBusy && context.phase === "idle") || (equipped === "rod" && context.phase === "waiting") ||
+            (equipped === "net" && context.phase === "chasing" && !context.playerBusy)
         ),
     };
 }

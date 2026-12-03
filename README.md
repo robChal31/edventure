@@ -56,11 +56,15 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   menampilkan nomor soal, mode/ronde, dan progres penyelesaian—bukan skor benar/salah.
   Penilaian, hitungan miss, dan laporan hasil tetap utuh. Panel menahan input dunia/soal,
   menjaga draft, dan mendukung Esc, backdrop, Tab/fokus, serta pilihan simpan saat F5/Ctrl+R.
-- Awal misi menampilkan **satu pesan singkat** lewat percakapan RPG **bawah layar**:
-  frame `ui/dialog_ui.png` asli + portrait NPC Jack, Gaston atau Elyria. Pilihan
-  **Panduan / Guide di menu** membuka ulang pesan singkat; **Detail / Details** secara
-  opsional membuka seluruh langkah/kontrol dan tips dunia. Referensi lengkap
-  di quest board/editor tetap tersedia. Tidak ada countdown/penalti membaca.
+- Awal tiap aktivitas menampilkan **satu cerita NPC singkat, dua kalimat / maksimal
+  30 kata** (ID/EN), bukan daftar instruksi: Jack butuh ikan untuk makan malam desa;
+  Gaston mengajak membantu Pak Tani mengumpulkan jangkrik agar tanaman muda aman;
+  Elyria ingin mengembalikan nyanyian katak ke hutan yang sunyi. Tetap memakai
+  percakapan RPG **bawah layar**, frame `ui/dialog_ui.png` dan portrait asli.
+  **Panduan / Guide di menu** bisa mengulang ceritanya; **Detail / Details** membuka
+  petunjuk singkat, lalu aturan/kontrol dan tips dunia. Tombol **Cerita / Story**
+  kembali ke pembuka. Referensi quest board/editor tetap lengkap. Tidak ada halaman
+  wajib tambahan, countdown, perubahan soal guru, atau penalti membaca.
 - **Enter / Spasi** menampilkan teks langsung saat sedang diketik, lalu lanjut/main;
   **Esc / Lewati panduan** langsung menutup. Reduced motion menampilkan teks lengkap.
   Dialog menahan fokus/input dunia, mempertahankan isian soal, dan mengalah sementara
@@ -173,18 +177,42 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   sudut target berubah kuning, lalu tekan **F / Spasi** atau **TANGKAP**.
   Animasi net dimainkan sebelum panel soal terbuka. Menekan aksi dari jauh tidak
   menghabiskan soal atau menambah miss.
-- Benar → tertangkap. Salah → lepas dan **miss +1**. Di latihan, cricket yang
-  sama bergerak sebentar, lalu berhenti tanpa menghilang dan bisa ditangkap lagi;
-  pertanyaan tetap sama;
-  skor dan satu record final per soal memakai hasil akhirnya. Di asesmen,
-  cricket bergerak lalu memudar halus dan jawaban salah menjadi hasil final. Miss latihan adalah
-  jumlah percobaan salah, sehingga bisa melebihi jumlah soal.
-- **Tidak ada nyawa barn, tujuan ke barn, batas waktu, atau penalti otomatis.**
-  Spawn acak dengan jarak minimal 36 px, kemudian diam sambil memainkan animasi
-  cricket asli. Hanya jawaban salah memicu gerak pendek di dalam pagar.
+- Jawaban benar membuka **Cricket Chase / Kejar Jangkrik** setelah kartu soal
+  benar-benar ditutup. Tekan **MULAI KEJAR** saat siap; tidak ada timer saat baca
+  soal atau saat menunggu mulai. Mini-game berlangsung **maksimal 7 detik**,
+  termasuk persiapan 800 ms, dan berhenti lebih cepat jika berhasil ditangkap.
+- Cricket yang sama melakukan **3 lompatan pendek** (800 / 3.000 / 5.100 ms).
+  Cricket merunduk dan rumput di lokasi mendarat bergerak sebelum lompatan.
+  Tujuan yang sudah diumumkan tidak berubah mengejar pemain. Jalur pendek
+  diperiksa terhadap pagar/air, footprint objek, dan cricket lain. Map/ladang
+  serta sprite asli tetap, bukan arena atau gambar baru.
+- **Tombol arah / D-pad** untuk mengejar, **F / Spasi / TANGKAP** untuk menyapu
+  dengan jaring saat cricket sudah mendarat dan ring menjadi kuning. Jangkauan
+  28 world px; meleset punya recovery 580 ms dan animasi net singkat, bukan spam.
+  Cricket bergerak, pemain tetap memakai collision dan kamera asli. Menahan
+  arah/D-pad dilanjutkan setelah sapuan, tanpa wajib mengangkat jari.
+- **Tangkap mudah** (preferensi lokal opsional) memperlebar jangkauan menjadi
+  40 px dan memendekkan lompatan. **Lewati kejar** selalu tersedia. Berhasil →
+  animasi cricket masuk jaring dan `+1`; timeout/lewat → cricket berlari lalu
+  memudar. Hasil fisik **tidak** mengubah jawaban benar, nilai, atau miss latihan.
+- Sprite cricket asli menghadap **kiri**: kabur ke kanan membalik `flipX`, kabur
+  ke kiri memakai orientasi asli. Cricket berbalik **sebelum** gerak kabur / saat
+  ancang-ancang lompatan, bukan meluncur mundur. Gerak vertikal dan saat berhenti
+  mempertahankan hadap terakhir; tidak ada rotasi/flip vertikal atau aset pengganti.
+- Jawaban salah melewati chase dan tetap **miss +1**. Di latihan, cricket yang
+  sama bergerak sebentar, lalu berhenti tanpa hilang dan boleh dicoba lagi;
+  pertanyaannya sama, skor memakai satu jawaban final. Di asesmen, jawaban
+  sekali dan cricket bergerak lalu memudar. Miss latihan adalah jumlah semua
+  jawaban salah, bukan jumlah sapuan meleset atau chase yang gagal.
+- Idle masih diam sambil memainkan animasi cricket asli; hanya target chase
+  atau cricket dengan jawaban salah yang bergerak. **Tidak ada nyawa barn,
+  tujuan ke barn, atau penalti waktu berpikir.** Menu/panduan/konfirmasi keluar,
+  blur dan tab latar menjeda chase, net, timer, tween, popup dan suara miliknya.
+  Reduced motion menghilangkan squash/lompatan vertikal/rumput bergerak;
+  ring, titik mendarat, dan teks cue tetap terlihat tanpa audio.
 - Efek tangkap/lepas baru berjalan **setelah modal soal selesai fade-out dan
   di-unmount**. React mengirim receipt token unik sesudah commit; restart/travel
-  membatalkan token, timer, tween dan sprite lama. Practice tidak fade/despawn.
+  membatalkan token, timer, tween dan sprite lama. Practice dengan jawaban salah tidak fade/despawn.
 - Total cricket mengikuti jumlah soal. Maksimal **5 aktif per ronde**
   (`CRICKETS_PER_ROUND`); ronde berikutnya baru muncul setelah ronde sebelumnya
   selesai. Ronde terakhir menyesuaikan sisa soal. Farm selalu **640 × 320 px**.
@@ -200,9 +228,13 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   lintas mapel, tiga tipe soal, dan dua ronde latihan. Demo ditambahkan sekali ke
   instalasi lama tanpa menimpa kuis atau me-reseed fishing. Bisa langsung dimainkan
   dari quest board; guru bisa memilih map/mode yang sama untuk soal buatannya sendiri.
-- Mode dan jumlah miss ikut disimpan dalam attempt LMS dan terlihat di detail
-  laporan guru. `QuizSummary.incorrect` tetap berarti jumlah soal final yang salah,
-  bukan jumlah retry.
+- Mode, miss akademik dan hasil tangkap/lepas disimpan terpisah dalam attempt LMS.
+  `QuizSummary.incorrect` tetap jumlah soal final yang salah, bukan retry/chase.
+  Checkpoint menyimpan ledger hasil dan satu cricket pending, **bukan** gerakan,
+  jam atau ID input. Resume memulai chase pending dari siap tanpa soal/penilaian
+  ulang, termasuk jawaban terakhir. Save lama mempertahankan hadiah otomatis
+  yang sudah didapat. Replay/travel membatalkan semua callback dan input lama.
+  Semua soal terjawab tetap selesai pada 0% atau nol tangkapan.
 
 ### Forest Serenade — deep_forest
 
@@ -219,27 +251,51 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   Marker kuning berarti posisi valid; aksi dari luar area tidak memakai soal/miss.
   **Animasi flute tetap berputar selama membaca, mengetik, menjawab dan feedback**;
   tidak ada timer baca atau penalti waktu berpikir.
-- Jawaban benar → melodi merdu WebAudio; **katak milik soal itu** melompat mendekat
-  lewat jalur lantai ke titiknya **mengelilingi luar bukit altar**, bukan mengikuti
-  atau berkumpul di depan pemain. Tiap katak memilih titik yang dapat dicapai
-  **paling dekat dari posisi awalnya**, bukan sudut yang dipaksakan oleh nomor
-  soal. Titik kosong di sisi terdekat diutamakan; bila padat, titik lokal dipakai
-  ulang daripada memutari bukit. Reservasi tetap deterministik per soal saat resume.
-  Jalur dipersingkat hanya jika aman dari cliff dan semua footprint objek, termasuk
-  collision tambahan Tiled. Gerak memakai easing halus, minimal 1,1 detik, dengan
-  laju dasar **2,5 tile/detik**; jalur panjang tidak dipercepat oleh batas durasi.
-  Area altar/tangga tetap kosong. Katak lalu memainkan `puffing` (6 frame
-  asli, loop 600 ms). Altar
-  berubah dari `idle_altar` ke `altar_flower_play`. Tidak ada katak tambahan yang
-  di-spawn. Jawaban salah → melodi sumbang; katak terkait tetap diam di tempatnya.
-  Gerak dimulai setelah panel umpan balik selesai ditutup/di-unmount.
+- Jawaban benar membuka **Resonansi Hutan** setelah feedback benar-benar
+  di-unmount dan receipt `questionClosed` diterima. Mini-game empat jalur bergaya
+  Guitar Hero menunggu **MULAI** (atau pencet salah satu pad); tidak langsung
+  menghitung waktu. Not jatuh menuju **garis ketuk**. Desktop memakai **D F J K**;
+  mobile memakai **empat pad sentuh** dengan urutan, huruf, dan warna yang sama.
+  Enter/Spasi mengaktifkan kontrol yang sedang fokus. Satu ronde **7 detik**:
+  1 detik persiapan + 6 detik bermain, **10 not tunggal** tanpa hold atau chord.
+  Not tiba pada 1.400 ms, lalu tiap 560 ms hingga 6.440 ms. **Perfect ±90 ms**,
+  **Good ±220 ms**; **Timing longgar ±300 ms** (preferensi lokal opsional).
+  Key repeat/menahan tombol diabaikan; debounce **120 ms per jalur**.
+- Tiap not yang selaras menambah combo dan memajukan **katak milik soal itu**
+  di jalurnya, memunculkan resonansi kecil di altar dan mengajak teman yang sudah
+  berkumpul bersahutan. Salah jalur atau not terlewat memutus combo, bukan ronde.
+  Pola bervariasi secara deterministik, bukan makin cepat: paduan suara bertambah
+  hangat saat katak bertambah. **Ketukan meleset tidak mengubah jawaban, miss,
+  nilai, atau hadiah katak.** Nol ketukan tetap mengundang katak itu. **Lewati
+  ritme** selalu tersedia; tidak ada skor minimum untuk melanjutkan.
+- Katak mendekat lewat jalur lantai ke titiknya **mengelilingi luar bukit altar**,
+  bukan mengikuti atau berkumpul di depan pemain. Tiap katak memilih titik yang
+  dapat dicapai **paling dekat dari posisi awalnya**, bukan sudut yang dipaksakan
+  oleh nomor soal. Titik kosong di sisi terdekat diutamakan; bila padat, titik
+  lokal dipakai ulang daripada memutari bukit. Reservasi tetap deterministik
+  per soal saat resume. Jalur dipersingkat hanya jika aman dari cliff dan semua
+  footprint objek, termasuk collision tambahan Tiled. Segmen gerak memakai easing
+  halus dengan laju dasar **2,5 tile/detik** dan durasi rute minimal 1,1 detik;
+  jalur panjang tidak dipercepat agar muat dalam frasa. Sisa rute selalu selesai
+  sebelum maju; `+1` tetap di katak saat mendarat. Area altar/tangga tetap kosong.
+  Katak lalu memainkan `puffing` (6 frame asli, loop 600 ms); altar memakai
+  `altar_flower_play`. Tidak ada katak tambahan. Jawaban salah melewati ritme →
+  melodi sumbang; katak terkait tetap diam di tempatnya.
 - Pemain yang memainkan flute dan katak yang puffing menampilkan animasi not
   dari **`Character/Character/PNG/22. Flute/Fx.png` asli**. Satu FX sprite per
   sumber, dijeda saat di luar kamera; reduced motion menampilkan not statis.
 - Sesudah semua soal terjawab, dimainkan **lagu penutup flute orisinal ±4 detik**
   sambil menampilkan pemain/katak, lalu hasil. WebAudio lokal, bukan track eksternal
   atau loop tanpa henti; tetap selesai bila audio diblokir/tidak tersedia dan
-  tetap diputar pada nilai 0%. Replay/travel membatalkan semua suara yang terjadwal.
+  tetap diputar pada nilai 0%. Katak yang berkumpul merespons bergiliran mengikuti
+  posisi lingkar bukit, bukan sekadar animasi serentak. Replay/travel membatalkan
+  semua suara yang terjadwal.
+- Menu, panduan, konfirmasi keluar, blur dan tab latar **menjeda** jam ritme,
+  timer aktivitas, rute katak, popup, not, dan audio milik pertunjukan. Saat kembali,
+  lanjut dari posisi yang sama tanpa mengejar nada yang terlewat. Lagu penutup
+  melanjutkan nada sisanya. Blokir tombol dunia saat membaca **bukan** pause flute.
+  Semua cue punya visual; audio tidak diperlukan. Reduced motion menjaga not
+  statis dan resonansi tidak membesar; tidak ada camera shake atau kilatan layar.
 - Latihan mengulang soal dan katak yang sama, serta menyimpan semua miss.
   Asesmen mencatat jawaban sekali. **Semua soal selesai = kuis selesai, termasuk
   0% / tidak ada katak yang mendekat.** Jumlah katak bersahabat terpisah dari
@@ -254,8 +310,9 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   key runtime diberi namespace palet agar animasinya tidak saling menimpa.
 - Checkpoint memulihkan jawaban, miss, bunga altar dan identitas setiap katak:
   hanya katak yang soalnya benar berada di titik lingkar bukitnya sambil puffing; lainnya
-  kembali ke posisi sebar yang stabil. Aksi/timer/receipt tidak disimpan.
-  Replay/travel membatalkan efek lama. Animasi katak di luar kamera dijeda dan
+  kembali ke posisi sebar yang stabil. Aksi/timer/receipt dan hasil ritme kosmetik
+  tidak disimpan; jawaban benar di tengah ritme tetap memulihkan kataknya, tanpa
+  mengulang penilaian. Replay/travel membatalkan efek lama. Animasi katak di luar kamera dijeda dan
   label kuis panjang dibatasi ke soal aktif, tanpa mengurangi jumlah kataknya.
 - Demo **Forest Serenade** (`quiz-sample-forest-serenade`) ditambahkan sekali ke
   browser lama tanpa menimpa kuis guru. Tidak ada kebutuhan menulis cerita/soal khusus.
@@ -397,6 +454,19 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   Frasa pendek flute benar/salah adalah synthesizer lokal WebAudio, bukan lagu
   latar. Audio di-unlock oleh gesture pointer/key agar feedback tertunda bisa
   terdengar di perangkat mobile.
+- Ayunan net **pertama sebelum soal** memakai whoosh pendek yang sama dengan
+  sweep chase. Hanya aksi yang diterima yang berbunyi, satu kali per ayunan;
+  capture tetap memakai whoosh/chirp miliknya sendiri, tidak digandakan.
+- Langkah pemain berupa scuff lembut **90 ms**, gain maksimal **0.022**, bukan
+  loop. Cadence mengikuti perpindahan nyata: mulai setelah sekitar **150 ms /
+  14 px**, kemudian sekitar **34 px** per langkah, dengan jarak waktu minimal
+  **300 ms**. Kecepatan/input jalan asli tidak berubah. Diam, menahan arah di
+  tembok, overlay/pause, blur/hidden, aksi alat, travel dan shutdown menghentikan
+  langkah; teleport atau frame lama tidak menimbun bunyi susulan. Audio yang
+  belum running melewatkan langkah itu, bukan memutarnya setelah unlock.
+  **Suara langkah aktif/nonaktif** di menu disimpan pada browser, terpisah dari
+  musik dan feedback aktivitas. Dua sampel sintetis kecil dicache lokal tanpa
+  unduhan/aset audio tambahan; node dibersihkan setelah selesai/dibatalkan.
 
 Validasi: jalankan `npm ci`, `npm test`, `npm run lint`, lalu `npm run build`.
 Tes mencakup batch/ronde, latihan vs asesmen, soal tak berurutan, hitungan miss,

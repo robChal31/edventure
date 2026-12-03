@@ -48,7 +48,7 @@ type ActivityDialogueProps = {
     finishLabel?: string;
 };
 
-/** Activity introductions and Help share one bottom-screen, portrait-led RPG conversation. */
+/** A short NPC story opens each activity; Help keeps the same optional how-to reference. */
 export default function ActivityDialogue({ open, ...props }: ActivityDialogueProps) {
     if (!open) return null;
     // Closing/reopening or travelling to another activity starts a fresh conversation.
@@ -80,7 +80,7 @@ function DialogueSession({ activity, onClose, suspended = false, includeWorldTip
 
     return <dialog ref={dialog} className="activity-dialogue" aria-modal="true" aria-labelledby={titleId} aria-describedby={textId}
         onCancel={(event) => { event.preventDefault(); onClose(); }}>
-        <h2 id={titleId} className="sr-only">{t("How to play · {value0} {value1}", { value0: activity.icon, value1: t(activity.label) })}</h2>
+        <h2 id={titleId} className="sr-only">{t(detailed ? "How to play · {value0} {value1}" : "Your quest · {value0} {value1}", { value0: activity.icon, value1: t(activity.label) })}</h2>
         <p id={textId} className="sr-only" role="status" aria-live="polite" aria-atomic="true">{pageLabel}. {heading}. {text}</p>
         <DialoguePageView key={`${page.id}-${locale}`} activity={activity} page={page} heading={heading} pageLabel={pageLabel}
             index={index} total={pages.length} suspended={suspended} primary={primary}
@@ -154,7 +154,7 @@ function DialoguePageView({ activity, page, heading, pageLabel, index, total, su
                 <kbd className="activity-dialogue-shortcut">{t("Enter / Space")}</kbd>
             </div>
             <div className="activity-dialogue-actions">
-                <button type="button" className="activity-dialogue-button" onClick={onToggleDetails}>{t(detailed ? "Quick guide" : "Details")}</button>
+                <button type="button" className="activity-dialogue-button" onClick={onToggleDetails}>{t(detailed ? "Story" : "Details")}</button>
                 {detailed && <button type="button" className="activity-dialogue-button" disabled={index === 0} onClick={onBack}>{t("Back")}</button>}
                 <button ref={primary} type="button" className="activity-dialogue-button activity-dialogue-primary" onClick={advance}>
                     {typed.typing ? t("Show text") : index === total - 1 ? t(finishLabel) : t("Next")}<span className="activity-dialogue-arrow" aria-hidden="true" />

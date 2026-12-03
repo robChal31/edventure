@@ -1,12 +1,13 @@
 import type { AnswerValue, Question } from "./types";
 import { sanitizeFishingProgress, type FishingProgress } from "./fishing-progress";
+import { sanitizeCricketProgress, type CricketProgress } from "./cricket-progress";
 
 /** Academic answers are durable. Animations, timers and DOM-close receipts never are. */
 export type QuizProgress = {
     version: 1;
     answers: { questionIndex: number; answer: AnswerValue }[];
 };
-export type ActivityProgress = { quiz: QuizProgress; misses?: number; fishing?: FishingProgress };
+export type ActivityProgress = { quiz: QuizProgress; misses?: number; fishing?: FishingProgress; bugs?: CricketProgress };
 
 export function isAnswerForQuestion(answer: unknown, question: Question): answer is AnswerValue {
     if (!answer || typeof answer !== "object") return false;
@@ -37,7 +38,8 @@ export function sanitizeProgress(raw: unknown, questions: readonly Question[]): 
     }
     if (value.misses !== undefined && (!Number.isSafeInteger(value.misses) || (value.misses as number) < 0)) return null;
     const fishing = value.fishing === undefined ? undefined : sanitizeFishingProgress(value.fishing, answers, questions);
-    if (fishing === null) return null;
+    const bugs = value.bugs === undefined ? undefined : sanitizeCricketProgress(value.bugs, answers, questions);
+    if (fishing === null || bugs === null) return null;
     return { quiz: { version: 1, answers }, ...(value.misses !== undefined ? { misses: value.misses as number } : {}),
-        ...(fishing ? { fishing } : {}) };
+        ...(fishing ? { fishing } : {}), ...(bugs ? { bugs } : {}) };
 }

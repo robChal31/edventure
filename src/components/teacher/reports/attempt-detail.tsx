@@ -44,6 +44,10 @@ export default function AttemptDetail({
                         </p>
                     )}
 
+                    {attempt.activityId === "catching_bugs" && attempt.bugs && <p className="mb-4 text-sm text-sky-200">
+                        {t("Cricket Chase: {caught} caught, {escaped} let go. Separate from the quiz score.", { caught: attempt.bugs.caught, escaped: attempt.bugs.escaped })}
+                    </p>}
+
                     <ol className="flex flex-col gap-2">
                         {attempt.records.map((record, index) => (
                             <li

@@ -9,6 +9,8 @@ type TouchAction = {
     label: string;
     enabled: boolean;
     onPress: () => void;
+    /** A chase sweep must work on the second finger while the D-pad stays held. */
+    immediate?: boolean;
 };
 
 type TouchControlsProps = {
@@ -45,6 +47,7 @@ export default function TouchControls({ controller, action, hidden = false }: To
         <button
             type="button"
             tabIndex={-1}
+            data-touch-direction={dir}
             className="pixel-btn flex h-12 w-12 touch-none items-center justify-center rounded-lg bg-slate-700 text-lg text-slate-100 active:bg-sky-600"
             onPointerDown={(e) => {
                 e.preventDefault();
@@ -82,8 +85,13 @@ export default function TouchControls({ controller, action, hidden = false }: To
                     <button
                         type="button"
                         tabIndex={-1}
+                        data-touch-action="primary"
                         onMouseDown={(e) => e.preventDefault()}
-                        onClick={action.onPress}
+                        onPointerDown={(event) => {
+                            if (!action.immediate || event.button !== 0) return;
+                            event.preventDefault(); action.onPress();
+                        }}
+                        onClick={(event) => { if (!action.immediate || event.detail === 0) action.onPress(); }}
                         disabled={!action.enabled}
                         className={`pixel-btn rounded-full px-6 py-4 font-pixel text-sm ${
                             action.enabled

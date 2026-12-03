@@ -12,6 +12,7 @@ import FishingReelPanel, { REEL_BOBBER_ICON } from "../src/components/student/fi
 import { ReelingChallenge } from "../src/game/activities/fishing/reeling-challenge";
 import { reelLinePath, reelPose } from "../src/game/activities/fishing/reeling-presentation";
 import { hasTranslation, translate } from "../src/i18n/translate";
+import { Footsteps } from "../src/game/common/audio/footsteps";
 
 class AudioParamStub {
     value = 0;
@@ -159,8 +160,11 @@ function nativePlayer() {
         compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
     }).outputText;
     runInNewContext(source, { module: sandboxModule, exports: sandboxModule.exports, require: (path: string) => {
-        if (path === "phaser") return { Physics: { Arcade: { Sprite } }, Scenes: { Events: { UPDATE: "update", SHUTDOWN: "shutdown" } },
+        if (path === "phaser") return { Physics: { Arcade: { Sprite } }, GameObjects: { Events: { DESTROY: "destroy" } },
+            Scenes: { Events: { UPDATE: "update", SHUTDOWN: "shutdown", PAUSE: "pause", SLEEP: "sleep" } },
             Animations: { Events: { ANIMATION_UPDATE: "animationupdate", ANIMATION_COMPLETE: "animationcomplete" } } };
+        if (path.endsWith("/footsteps")) return { Footsteps };
+        if (path.endsWith("/sfx")) return { sfx: { footstep: () => () => {} } };
         if (path.endsWith("/assets")) return { ASSET_KEYS, PLAYER_ANIMATION_KEYS };
         if (path.endsWith("/serenade-assets")) return { FLUTE_ANIMATION: "flute" };
         if (path.endsWith("/player-fishing-animations")) return {

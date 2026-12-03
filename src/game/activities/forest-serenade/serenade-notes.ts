@@ -9,6 +9,7 @@ type NoteSource = { source: Phaser.GameObjects.Sprite; notes: Phaser.GameObjects
 /** One reusable original FX sprite per musician; no growing particle/timer queues. */
 export class SerenadeNotes {
     #sources = new Map<string, NoteSource>();
+    #paused = false;
     constructor(private scene: Phaser.Scene, private reducedMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {}
 
     follow(id: string, source: Phaser.GameObjects.Sprite, kind: NoteSource["kind"], phase = 0): void {
@@ -19,6 +20,7 @@ export class SerenadeNotes {
             .setTint(kind === "player" ? 0xffe6a3 : 0xb7ffd9).setTintMode(1 /* Phaser.TintModes.FILL */)
             .setData({ musician: id, reducedMotion: this.reducedMotion });
         if (!this.reducedMotion) notes.play({ key: SERENADE_NOTES_ANIMATION, repeat: -1, startFrame: phase % 4 });
+        if (this.#paused) notes.anims.pause();
         this.#sources.set(id, { source, notes, kind });
         this.#position(this.#sources.get(id)!);
     }
@@ -26,11 +28,17 @@ export class SerenadeNotes {
         this.#sources.get(id)?.notes.destroy();
         this.#sources.delete(id);
     }
+    setPaused(paused: boolean): void {
+        this.#paused = paused;
+        this.#sources.forEach(({ notes }) => {
+            if (paused || !notes.visible) notes.anims.pause(); else notes.anims.resume();
+        });
+    }
     update(): void {
         this.#sources.forEach((entry, id) => {
             if (!entry.source.active) { this.stop(id); return; }
             this.#position(entry);
-            if (entry.notes.visible) entry.notes.anims.resume();
+            if (entry.notes.visible && !this.#paused) entry.notes.anims.resume();
             else entry.notes.anims.pause();
         });
     }

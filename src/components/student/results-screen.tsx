@@ -28,6 +28,7 @@ export default function ResultsScreen({ summary, primary, secondary, note, saveE
     const serenade = summary.activityId === "forest_serenade";
     const hasRetries = bugs || serenade;
     const fishing = summary.activityId === "fishing" ? summary.fishing : undefined;
+    const cricketCatches = bugs ? summary.bugs : undefined;
     const pct = summary.total > 0 ? Math.round((summary.correct / summary.total) * 100) : 0;
 
     const verdict =
@@ -48,7 +49,7 @@ export default function ResultsScreen({ summary, primary, secondary, note, saveE
 
                 <div className="mt-5 grid grid-cols-3 gap-2 text-center">
                     <div className="rounded-lg bg-emerald-500/20 p-3">
-                        <div className="font-pixel text-xl text-emerald-300">{fishing?.caught ?? summary.correct}</div>
+                        <div className="font-pixel text-xl text-emerald-300">{fishing?.caught ?? cricketCatches?.caught ?? summary.correct}</div>
                         <div className="mt-1 text-[10px] uppercase text-emerald-200">{serenade ? t("Frogs befriended") : t("Caught")}</div>
                     </div>
                     <div className="rounded-lg bg-rose-500/20 p-3">
@@ -63,6 +64,7 @@ export default function ResultsScreen({ summary, primary, secondary, note, saveE
 
                 <div className="mt-4 text-center font-pixel text-xs text-amber-200">{t("Score:")}{" "}{pct}%</div>
                 {fishing && <p className="mt-2 text-center text-xs text-sky-200">{t("Catches are separate from your academic score. A correct answer stays correct even if its fish escapes.")}</p>}
+                {cricketCatches && <p className="mt-2 text-center text-xs text-sky-200">{t("Crickets let go: {count}. Chases never change your academic score or add practice misses.", { count: cricketCatches.escaped })}</p>}
                 {hasRetries && (
                     <p className="mt-2 text-center text-xs text-amber-100">
                         {summary.mode === "practice" ? t("Practice: scores use each question's final answer. Misses count all wrong attempts, including retries.") : t("Assessment: one attempt per question. Wrong answers count as misses.")}

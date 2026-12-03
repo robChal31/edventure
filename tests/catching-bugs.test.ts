@@ -60,6 +60,7 @@ test("bugs: one cricket per question, fixed capacity and a smaller final round",
             assert.equal(seen.has(index), false);
             seen.add(index);
             assert.equal(session.answer(index, choice(index % 4))?.correct, true);
+            assert.equal(session.resolveCatch(true), true);
         }
     } while (session.advanceRound());
 
@@ -84,11 +85,11 @@ test("bugs: practice releases the same question, counts misses and only scores i
     assert.deepEqual(session.questionIndices, [0, 1]);
     assert.equal(session.advanceRound(), false);
 
-    session.answer(0, choice(0));
+    session.answer(0, choice(0)); session.resolveCatch(true);
     const retried = session.answer(1, choice(1));
     assert.equal(retried?.question.id, first?.question.id);
     assert.equal(retried?.retryable, false);
-    assert.equal(retried?.isLast, true);
+    assert.equal(retried?.isLast, true); session.resolveCatch(true);
     assert.equal(session.summary().incorrect, 0);
     assert.equal(session.summary().correct, 2);
     assert.equal(session.summary().misses, 2);
@@ -128,9 +129,9 @@ test("bugs: mixed question types and subjects are graded by QuizSession", () => 
     ];
     const session = new CatchingBugsSession({ ...makeQuiz(0, "practice"), questions });
     assert.equal(session.answer(2, { type: "short_answer", text: "hangat" })?.retryable, true);
-    assert.equal(session.answer(2, { type: "short_answer", text: " DINGIN! " })?.correct, true);
-    assert.equal(session.answer(0, choice(1))?.correct, true);
-    assert.equal(session.answer(1, { type: "true_false", value: true })?.isLast, true);
+    assert.equal(session.answer(2, { type: "short_answer", text: " DINGIN! " })?.correct, true); session.resolveCatch(true);
+    assert.equal(session.answer(0, choice(1))?.correct, true); session.resolveCatch(false);
+    assert.equal(session.answer(1, { type: "true_false", value: true })?.isLast, true); session.resolveCatch(true);
     assert.equal(session.summary().correct, 3);
     assert.equal(session.summary().misses, 1);
 });
@@ -141,7 +142,7 @@ test("bugs: zero, one and exact-capacity question counts finish without extra ro
         let spawned = 0;
         do {
             spawned += session.questionIndices.length;
-            for (const index of session.questionIndices) session.answer(index, choice(index % 4));
+            for (const index of session.questionIndices) { session.answer(index, choice(index % 4)); session.resolveCatch(true); }
         } while (session.advanceRound());
         assert.equal(spawned, count);
         assert.equal(session.quiz.isComplete, true);

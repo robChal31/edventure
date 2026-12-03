@@ -4,6 +4,7 @@ import { ensureLmsMigrated } from "../src/lms/migrations";
 import { attemptStore, recordAttempt } from "../src/lms/repositories/attempt-repository";
 import { draftFromQuiz, emptyQuizDraft, quizStore, saveQuiz } from "../src/lms/repositories/quiz-repository";
 import { resolveQuizQuestions, toPlayableQuiz } from "../src/lms/services/playable-quiz";
+import { attemptsToCsv } from "../src/lms/services/csv";
 import { seedQuestions, seedQuizzes } from "../src/lms/seed";
 import type { QuizSummary, Question } from "../src/quiz/types";
 
@@ -33,6 +34,15 @@ before(() => {
             id: "stored-bugs", quizId: summary.quizId, quizName: summary.quizName,
             studentId: "josh", studentName: "Josh", activityId: "catching_bugs", mode: "practice", misses: 3,
             startedAt: "2026-01-01", completedAt: "2026-01-01", total: 1, records: summary.records,
+        },
+        {
+            id: "stored-chase", quizId: summary.quizId, quizName: summary.quizName,
+            studentId: "josh", studentName: "Josh", activityId: "catching_bugs", mode: "practice", misses: 0,
+            total: 1, records: summary.records, bugs: { caught: 0, escaped: 1 }, correct: 0, score: 0,
+        },
+        {
+            id: "forged-chase", quizId: summary.quizId, studentId: "josh", activityId: "catching_bugs",
+            total: 1, records: summary.records, bugs: { caught: 9, escaped: 0 }, correct: 0, score: 0,
         },
         {
             id: "legacy", quizId: "old", studentId: "josh", records: summary.records,
@@ -116,4 +126,20 @@ test("bugs LMS: incremental demo migration does not re-seed or overwrite fishing
     quizStore.remove("quiz-sample-catching-bugs");
     ensureLmsMigrated();
     assert.equal(quizStore.get("quiz-sample-catching-bugs"), undefined);
+});
+
+
+test("bugs LMS: physical escapes preserve a 100% academic score across load, save and idempotent completion", () => {
+    const loaded = attemptStore.get("stored-chase")!;
+    assert.equal(loaded.score, 100); assert.equal(loaded.correct, 1); assert.deepEqual(loaded.bugs, { caught: 0, escaped: 1 });
+    const invalid = attemptStore.get("forged-chase")!; assert.equal(invalid.score, 100); assert.equal(invalid.bugs, undefined);
+    assert.equal(attemptStore.get("stored-bugs")!.bugs, undefined, "legacy attempts retain their old meaning");
+    const input = { student: { id: "chase-student", name: "Chase" }, summary: { ...summary, bugs: { caught: 0, escaped: 1 } }, startedAt: "2026-10-23", runId: "chase-complete" };
+    const saved = recordAttempt(input), repeated = recordAttempt(input);
+    assert.equal(saved.id, repeated.id); assert.equal(saved.score, 100); assert.equal(saved.misses, 3); assert.deepEqual(saved.bugs, { caught: 0, escaped: 1 });
+    const stored = JSON.parse(data.get("learning-world.lms.attempts.v1")!).find((a: { id: string }) => a.id === saved.id);
+    assert.deepEqual(stored.bugs, { caught: 0, escaped: 1 }); assert.equal(stored.score, 100);
+    // The existing per-question CSV remains academic, not a physical-catch grade.
+    const csv = attemptsToCsv([saved]).split("\n");
+    assert.equal(csv.length, 2); assert.equal(csv[1].split(",")[3], "100"); assert.ok(csv[1].endsWith(",yes"));
 });

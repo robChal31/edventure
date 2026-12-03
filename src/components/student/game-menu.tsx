@@ -14,11 +14,13 @@ type GameMenuProps = {
     leave?: { label: string; onClick: () => void };
     music: MusicState;
     onMusicChange: (enabled: boolean) => void;
+    footstepsEnabled: boolean;
+    onFootstepsChange: (enabled: boolean) => void;
     saveError?: boolean;
 };
 
 /** One corner button. Guide, language/music and Save / exit only appear inside its panel. */
-export default function GameMenu({ open, onOpenChange, suspended = false, help, leave, music, onMusicChange, saveError = false }: GameMenuProps) {
+export default function GameMenu({ open, onOpenChange, suspended = false, help, leave, music, onMusicChange, footstepsEnabled, onFootstepsChange, saveError = false }: GameMenuProps) {
     const { locale, setLocale, t } = useI18n();
     const trigger = useRef<HTMLButtonElement>(null);
     const dialog = useRef<HTMLDialogElement>(null);
@@ -98,6 +100,10 @@ export default function GameMenu({ open, onOpenChange, suspended = false, help, 
                         className="min-h-11 w-full rounded-lg border-2 border-slate-600 bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-100">
                         {t(music.enabled ? "Music on" : "Music off")}
                     </button>}
+                    <button type="button" aria-pressed={footstepsEnabled} onClick={() => onFootstepsChange(!footstepsEnabled)}
+                        className="game-menu-footsteps min-h-11 w-full rounded-lg border-2 border-slate-600 bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-100">
+                        {t(footstepsEnabled ? "Footsteps on" : "Footsteps off")}
+                    </button>
                 </section>
                 {leave && <button type="button" onClick={() => selectAction(leave.onClick)}
                     className="game-menu-leave pixel-btn min-h-11 w-full rounded-lg bg-slate-800 px-3 py-2 font-pixel text-[10px] leading-relaxed text-slate-100">{t(leave.label)}</button>}
