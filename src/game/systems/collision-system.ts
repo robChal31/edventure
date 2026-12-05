@@ -15,8 +15,18 @@ export class CollisionSystem {
         private player: Player,
         private worldMap: WorldMap,
         private objects: readonly WorldObject[],
-        private animationSprites: readonly Phaser.GameObjects.Sprite[] = []
+        private animationSprites: readonly Phaser.GameObjects.Sprite[] = [],
+        private additionalActors: readonly Phaser.Physics.Arcade.Sprite[] = []
     ) {}
+
+    #actors(): Phaser.Physics.Arcade.Sprite[] {
+        return [this.player, ...this.additionalActors];
+    }
+
+    #collideActorsWith(body: Phaser.GameObjects.GameObject): void {
+        const colliders = this.#actors().map((actor) => this.scene.physics.add.collider(actor, body));
+        body.once("destroy", () => colliders.forEach((collider) => collider.destroy()));
+    }
 
     public setup(): void {
         this.#setupWorldCollision();
@@ -25,8 +35,13 @@ export class CollisionSystem {
         this.#setupHigherGroundEdgeCollision(); 
         this.#setupObjectCollision();
         this.#setupAnimationCollision();
+        this.#setupActorCollision();
         // Authored geometry is additive: never replace or resize automatic object bodies.
         this.#setupTiledCollision();
+    }
+
+    #setupActorCollision(): void {
+        this.additionalActors.forEach((actor) => this.scene.physics.add.collider(this.player, actor));
     }
 
     #setupTiledCollision(): void {
@@ -34,23 +49,19 @@ export class CollisionSystem {
             const body = this.scene.add.rectangle(bounds.x, bounds.y, bounds.width, bounds.height)
                 .setOrigin(0, 0).setVisible(false).setName(`tiled-collision-${bounds.layer}-${bounds.objectId}`);
             this.scene.physics.add.existing(body, true);
-            const collider = this.scene.physics.add.collider(this.player, body);
-            body.once("destroy", () => collider.destroy());
+            this.#collideActorsWith(body);
             this.#tiledBodies.push(body);
         });
     }
 
     #setupWorldCollision(): void {
-        this.player.setCollideWorldBounds(true);
+        this.#actors().forEach((actor) => actor.setCollideWorldBounds(true));
     }
 
     #setupWaterCollision(): void {
         // Every layer defined as water blocks walking (shallow + deep).
         this.worldMap.waterLayers.forEach((waterLayer) => {
-            this.scene.physics.add.collider(
-                this.player,
-                waterLayer
-            );
+            this.#actors().forEach((actor) => this.scene.physics.add.collider(actor, waterLayer));
         });
     }
 
@@ -64,10 +75,7 @@ export class CollisionSystem {
         // Semua tile yang bukan -1 (empty) collidable
         fenceLayer.setCollisionByExclusion([-1]);
 
-        this.scene.physics.add.collider(
-            this.player,
-            fenceLayer
-        );
+        this.#actors().forEach((actor) => this.scene.physics.add.collider(actor, fenceLayer));
     }
 
     #setupHigherGroundEdgeCollision(): void {
@@ -77,7 +85,7 @@ export class CollisionSystem {
             const layer = this.worldMap.getLayer(name);
             if (!layer) continue;
             layer.setCollisionByExclusion([-1]);
-            this.scene.physics.add.collider(this.player, layer);
+            this.#actors().forEach((actor) => this.scene.physics.add.collider(actor, layer));
         }
     }
 
@@ -88,10 +96,8 @@ export class CollisionSystem {
             const collisionBody = this.#createCollisionBody(sprite);
             sprite.setData("collisionFootprint", collisionBody);
 
-            this.scene.physics.add.collider(
-                this.player,
-                collisionBody
-            );
+            sprite.once(Phaser.GameObjects.Events.DESTROY, () => collisionBody.destroy());
+            this.#collideActorsWith(collisionBody);
         });
     }
 
@@ -101,8 +107,7 @@ export class CollisionSystem {
             if (gameObject.getData("atmosphere")) return;
 
             if (object.collidable?.collisionBody) {
-                const collider = this.scene.physics.add.collider(this.player, object.collidable.collisionBody);
-                object.collidable.collisionBody.once("destroy", () => collider.destroy());
+                this.#collideActorsWith(object.collidable.collisionBody);
                 return;
             }
 
@@ -115,10 +120,7 @@ export class CollisionSystem {
             object.collidable = { collisionBody };
             gameObject.once("destroy", () => collisionBody.destroy());
 
-            this.scene.physics.add.collider(
-                this.player,
-                collisionBody
-            );
+            this.#collideActorsWith(collisionBody);
         });
     }
 

@@ -468,6 +468,23 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
   musik dan feedback aktivitas. Dua sampel sintetis kecil dicache lokal tanpa
   unduhan/aset audio tambahan; node dibersihkan setelah selesai/dibatalkan.
 
+### Village residents & character Aseprite exports
+
+- Pemain mulai tepat di depan pintu sekolah desa dan menghadap ke pintu.
+  Alaric (`Blacksmith`) mulai di depan rumah blacksmith lalu berpatroli di area
+  kecil yang aman di depannya; Alex dan Manu punya rute berbeda di plaza sekolah.
+  Mereka berjalan sebentar lalu memainkan animasi idle dengan jeda panjang dan
+  berbeda-beda (sekitar 6–12 detik) sebelum melanjutkan. NPC berhenti saat dialog/menu
+  mengunci pemain dan bertabrakan dengan batas map, air, collision Tiled, serta
+  objek padat.
+- Alex dan Manu memakai sheet asli `Character/Character/Pre-made/{Alex,Manu}`.
+  `python3 scripts/build-character-aseprite-assets.py` membuat atlas PNG/JSON
+  Phaser serta file `.aseprite` satu-layer yang bisa diedit di
+  `public/assets/animations/player/Alex/`, `Josh/`, dan `Manu/`. Konfigurasi
+  serta aset animasi Josh tetap tersedia untuk dipakai lagi, tetapi Josh tidak
+  dimasukkan ke daftar NPC yang muncul di Village. Roaming memakai animasi idle
+  dan jalan terarah; sheet aksi lainnya belum dipasang.
+
 Validasi: jalankan `npm ci`, `npm test`, `npm run lint`, lalu `npm run build`.
 Tes mencakup batch/ronde, latihan vs asesmen, soal tak berurutan, hitungan miss,
 spawn diam/terpisah, release terbatas, receipt modal, routing/lock alat, input latch,

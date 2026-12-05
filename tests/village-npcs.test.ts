@@ -1,0 +1,186 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import type Phaser from "phaser";
+import { ASSET_KEYS, VILLAGE_NPC_ANIMATION_KEYS as ANIM } from "../src/game/common/assets";
+import { createJoshVillageNpcConfig, createVillageNpcConfigs } from "../src/game/game-objects/npc/village-npc-config";
+import { VILLAGE_MAP } from "../src/game/world/maps/village-map";
+
+type ManifestFile = {
+    type: string;
+    key: string;
+    textureURL?: string;
+    atlasURL?: string;
+};
+
+type AsepriteTag = { name: string; from: number; to: number };
+
+function manifestFiles(): Array<ManifestFile & { path: string }> {
+    const groups = JSON.parse(readFileSync("public/assets/data/assets.json", "utf8")) as Array<{ path: string; files: ManifestFile[] }>;
+    return groups.flatMap((group) => group.files.map((file) => ({ ...file, path: group.path })));
+}
+
+function readAsepriteTags(path: string): { frameCount: number; tags: AsepriteTag[]; celCount: number } {
+    const bytes = readFileSync(path);
+    assert.equal(bytes.readUInt16LE(4), 0xa5e0, `${path} Aseprite magic`);
+    const frameCount = bytes.readUInt16LE(6);
+    assert.equal(bytes.readUInt16LE(8), 32, `${path} width`);
+    assert.equal(bytes.readUInt16LE(10), 32, `${path} height`);
+    assert.equal(bytes.readUInt16LE(12), 32, `${path} RGBA depth`);
+
+    const tags: AsepriteTag[] = [];
+    let celCount = 0;
+    let cursor = 128;
+    for (let frameIndex = 0; frameIndex < frameCount; frameIndex += 1) {
+        const frameSize = bytes.readUInt32LE(cursor);
+        assert.equal(bytes.readUInt16LE(cursor + 4), 0xf1fa, `${path} frame ${frameIndex} magic`);
+        const chunks = bytes.readUInt32LE(cursor + 12);
+        let chunkCursor = cursor + 16;
+        for (let chunkIndex = 0; chunkIndex < chunks; chunkIndex += 1) {
+            const chunkSize = bytes.readUInt32LE(chunkCursor);
+            const chunkType = bytes.readUInt16LE(chunkCursor + 4);
+            const payload = chunkCursor + 6;
+            if (chunkType === 0x2018) {
+                const tagCount = bytes.readUInt16LE(payload);
+                let tagCursor = payload + 10;
+                for (let tagIndex = 0; tagIndex < tagCount; tagIndex += 1) {
+                    const from = bytes.readUInt16LE(tagCursor);
+                    const to = bytes.readUInt16LE(tagCursor + 2);
+                    const length = bytes.readUInt16LE(tagCursor + 17);
+                    const name = bytes.toString("utf8", tagCursor + 19, tagCursor + 19 + length);
+                    tags.push({ name, from, to });
+                    tagCursor += 19 + length;
+                }
+            }
+            if (chunkType === 0x2005) {
+                celCount += 1;
+                assert.equal(bytes.readUInt16LE(payload + 7), 2, `${path} uses compressed RGBA cels`);
+                assert.equal(bytes.readUInt16LE(payload + 16), 32, `${path} cel width`);
+                assert.equal(bytes.readUInt16LE(payload + 18), 32, `${path} cel height`);
+            }
+            chunkCursor += chunkSize;
+        }
+        assert.equal(chunkCursor, cursor + frameSize, `${path} frame chunk bounds`);
+        cursor += frameSize;
+    }
+    assert.equal(cursor, bytes.length, `${path} file bounds`);
+    return { frameCount, tags, celCount };
+}
+
+test("village: player spawns centered immediately outside the authored school entrance", () => {
+    const map = JSON.parse(readFileSync("public/assets/images/levels/world/system_map.json", "utf8"));
+    const school = map.layers.find((layer: { name: string }) => layer.name === "school").objects[0];
+    assert.ok(Math.abs(VILLAGE_MAP.spawn!.x - (school.x + school.width / 2)) < 0.1);
+    assert.ok(Math.abs(VILLAGE_MAP.spawn!.y - school.y) < 0.1);
+    assert.equal(VILLAGE_MAP.spawn!.facing, "up");
+});
+
+test("village NPCs: Alaric patrols by his shop while Alex and Manu follow distinct school routines", () => {
+    const map = JSON.parse(readFileSync("public/assets/images/levels/world/system_map.json", "utf8"));
+    const layers = new Map(map.layers.filter((layer: { type: string }) => layer.type === "objectgroup").map((layer: { name: string; objects: unknown[] }) => [layer.name, layer]));
+    const fakeTilemap = { getObjectLayer: (name: string) => layers.get(name) } as unknown as Phaser.Tilemaps.Tilemap;
+    const configs = createVillageNpcConfigs(fakeTilemap);
+    assert.deepEqual(configs.map((npc) => npc.name), ["Alaric", "Alex", "Manu"]);
+
+    const house = map.layers.find((layer: { name: string }) => layer.name === "blacksmith2").objects[0];
+    assert.ok(Math.abs(configs[0].position.x - (house.x + house.width / 2)) < 0.1);
+    assert.ok(Math.abs(configs[0].position.y - house.y) < 0.1);
+    assert.equal(configs[0].assetKey, ASSET_KEYS.BLACKSMITH_IDLE);
+    assert.equal(configs[0].animations.walk.down, ANIM.BLACKSMITH.WALK_DOWN);
+
+    const school = map.layers.find((layer: { name: string }) => layer.name === "school").objects[0];
+    const centerX = school.x + school.width / 2;
+    const dormantJosh = createJoshVillageNpcConfig({ x: centerX, y: school.y });
+    assert.equal(dormantJosh.name, "Josh");
+    assert.equal(dormantJosh.assetKey, ASSET_KEYS.JOSH_IDLE);
+    assert.equal(configs.some((npc) => npc.name === dormantJosh.name), false);
+    assert.ok(Math.abs(configs[1].position.x - (centerX - 48)) < 0.1);
+    assert.ok(Math.abs(configs[2].position.x - (centerX + 48)) < 0.1);
+    assert.ok(configs[1].position.y > school.y && configs[2].position.y > school.y);
+    for (const npc of configs) {
+        assert.ok(npc.route.length >= 4);
+        for (let index = 1; index < npc.route.length; index += 1) {
+            const before = npc.route[index - 1];
+            const after = npc.route[index];
+            assert.ok(before.x === after.x || before.y === after.y, `${npc.name} route is axis aligned`);
+        }
+    }
+
+    const [alex, manu] = configs.slice(1);
+    assert.equal(alex.assetKey, ASSET_KEYS.ALEX_IDLE);
+    assert.equal(alex.animations.idle.down, ANIM.ALEX.IDLE_DOWN);
+    assert.equal(alex.animations.walk.right, ANIM.ALEX.WALK_SIDE);
+    assert.equal(manu.assetKey, ASSET_KEYS.MANU_IDLE);
+    assert.equal(manu.animations.idle.down, ANIM.MANU.IDLE_DOWN);
+    assert.equal(manu.animations.walk.right, ANIM.MANU.WALK_SIDE);
+    assert.notDeepEqual(alex.route, manu.route);
+    assert.equal(alex.waypointPauseMs?.length, alex.route.length);
+    assert.equal(manu.waypointPauseMs?.length, manu.route.length);
+    assert.notDeepEqual(alex.waypointPauseMs, manu.waypointPauseMs);
+    assert.ok((alex.initialPauseMs ?? 0) >= 4_000);
+    assert.ok((manu.initialPauseMs ?? 0) >= 6_500);
+    assert.ok(alex.waypointPauseMs?.every((pause) => pause >= 4_500));
+    assert.ok(manu.waypointPauseMs?.every((pause) => pause >= 5_000));
+});
+
+test("Aseprite exports: Alex, dormant Josh and Manu have editable idle/walk projects", () => {
+    const assets = manifestFiles();
+    const definitions = [
+        { folder: "Alex", keys: [ASSET_KEYS.ALEX_IDLE, ASSET_KEYS.ALEX_WALK], counts: [12, 18], directionNames: ["down", "up", "side"] },
+        { folder: "Josh", keys: [ASSET_KEYS.JOSH_IDLE, ASSET_KEYS.JOSH_WALK], counts: [12, 18], directionNames: ["down", "up", "side"] },
+        { folder: "Manu", keys: [ASSET_KEYS.MANU_IDLE, ASSET_KEYS.MANU_WALK], counts: [12, 18], directionNames: ["down", "up", "side"] },
+    ];
+    for (const character of definitions) {
+        for (const [animationIndex, key] of character.keys.entries()) {
+            const asset = assets.find((entry) => entry.key === key);
+            assert.ok(asset, `${key} is registered in the asset pack`);
+            assert.equal(asset.type, "aseprite");
+            const pngPath = `public/${asset.path}/${asset.textureURL}`;
+            const jsonPath = `public/${asset.path}/${asset.atlasURL}`;
+            const animationName = animationIndex === 0 ? "Idle" : "Walk";
+            const sourcePngPath = `public/assets/images/farm asset pack/Character/Character/Pre-made/${character.folder}/${animationName}.png`;
+            const projectPath = `public/assets/animations/player/${character.folder}/${animationName}.aseprite`;
+            assert.ok(existsSync(pngPath));
+            assert.ok(existsSync(jsonPath));
+            assert.ok(existsSync(projectPath));
+            assert.deepEqual(readFileSync(pngPath), readFileSync(sourcePngPath), `${character.folder} uses its own source art`);
+
+            const png = readFileSync(pngPath);
+            const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
+            const atlas = JSON.parse(readFileSync(jsonPath, "utf8"));
+            assert.deepEqual(atlas.meta.size, { w: width, h: height });
+            assert.equal(Object.keys(atlas.frames).length, character.counts[animationIndex]);
+            for (const index of [0, character.counts[animationIndex] - 1]) {
+                const frame = atlas.frames[String(index)].frame;
+                assert.equal(frame.w, 32); assert.equal(frame.h, 32);
+                assert.ok(frame.x + frame.w <= width && frame.y + frame.h <= height);
+            }
+            for (const direction of character.directionNames) {
+                assert.ok(atlas.meta.frameTags.some((tag: AsepriteTag) => tag.name === `${character.folder.toLowerCase()}_${animationIndex === 0 ? "idle" : "walk"}_${direction}`));
+            }
+            const project = readAsepriteTags(projectPath);
+            assert.equal(project.frameCount, character.counts[animationIndex]);
+            assert.equal(project.celCount, project.frameCount);
+        }
+    }
+});
+
+test("blacksmith Aseprite exports: Alaric's four facing directions are preloaded for roaming", () => {
+    const assets = manifestFiles();
+    for (const [key, name, frameCount] of [
+        [ASSET_KEYS.BLACKSMITH_IDLE, "Idle", 16],
+        [ASSET_KEYS.BLACKSMITH_WALK, "Walk", 24],
+    ] as const) {
+        const asset = assets.find((entry) => entry.key === key);
+        assert.ok(asset);
+        const json = JSON.parse(readFileSync(`public/${asset.path}/${asset.atlasURL}`, "utf8"));
+        assert.equal(Object.keys(json.frames).length, frameCount);
+        for (const direction of ["down", "up", "right", "left"]) {
+            assert.ok(json.meta.frameTags.some((tag: AsepriteTag) => tag.name === `blacksmith_${name.toLowerCase()}_${direction}`));
+        }
+        const project = readAsepriteTags(`public/${asset.path}/${name}.aseprite`);
+        assert.equal(project.frameCount, frameCount);
+        assert.equal(project.celCount, frameCount);
+        assert.equal(project.tags.length, 5);
+    }
+});
