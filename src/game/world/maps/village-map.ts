@@ -99,6 +99,9 @@ export const VILLAGE_MAP: WorldMapDefinition = {
         water: "water",
     },
 
+    // Stand just outside the school's front door, facing back toward it.
+    spawn: { x: 602.3, y: 271.9, facing: "up" },
+
     objectLayers: [
         "school",
         "water_lavender",

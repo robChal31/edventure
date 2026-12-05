@@ -5,6 +5,8 @@ import { WORLD_CONFIG } from "../config/world-config";
 import { DEBUG_CONFIG } from "../config/debug-config";
 import { DEPTH_CONFIG } from "../config/depth-config";
 import { Player } from "../game-objects/player/player";
+import { WanderingNpc } from "../game-objects/npc/wandering-npc";
+import { createVillageNpcConfigs } from "../game-objects/npc/village-npc-config";
 import { ObjectVisibilitySystem } from "../systems/object-visibility-system";
 import { WorldMap } from "../world/world-map";
 import { WorldObjectLoader } from "../world/world-object-loader";
@@ -45,6 +47,7 @@ const TRAVEL_FADE_MS = 450;
 export class GameScene extends Phaser.Scene {
     #controls!: VirtualInputComponent;
     #player!: Player;
+    #villageNpcs: WanderingNpc[] = [];
     #worldObjectLoader!: WorldObjectLoader;
     #worldObjectFactory!: WorldObjectFactory;
     #worldObjectRegistry!: WorldObjectRegistry;
@@ -157,6 +160,7 @@ export class GameScene extends Phaser.Scene {
         this.#initialProgress = data?.progress;
         this.#activity = undefined;
         this.#mapSprites = [];
+        this.#villageNpcs = [];
         this.#playerBodyDebug = undefined;
         this.#equipped = defaultEquipment(this.#quiz?.activityId);
         this.#phase = "idle";
@@ -186,6 +190,7 @@ export class GameScene extends Phaser.Scene {
         this.#initMapAnimations();
         this.#initObjects();
         this.#initPlayer();
+        this.#initVillageNpcs();
         this.#initCamera();
         this.#initSystems();
         this.#marker = new TargetMarker(this);
@@ -232,6 +237,8 @@ export class GameScene extends Phaser.Scene {
         this.#activity = undefined;
         this.#isReady = false;
         this.#controls?.destroy();
+        this.#villageNpcs.forEach((npc) => npc.destroy());
+        this.#villageNpcs = [];
         this.#marker?.destroy();
         this.#nameTag?.destroy();
         this.#nameConnector?.destroy();
@@ -314,7 +321,8 @@ export class GameScene extends Phaser.Scene {
             this.#player,
             this.#worldMap,
             this.#worldObjectRegistry.objects,
-            this.#mapSprites
+            this.#mapSprites,
+            this.#villageNpcs
         );
     }
     // ─────────────────────────────────────────
@@ -385,6 +393,11 @@ export class GameScene extends Phaser.Scene {
         }
 
         this.#nameConnector = this.add.graphics().setName("player-name-connector").setDepth(DEPTH_CONFIG.WORLD_UI - 1).setVisible(false);
+    }
+
+    #initVillageNpcs(): void {
+        if (this.#mapId !== "village") return;
+        this.#villageNpcs = createVillageNpcConfigs(this.#worldMap.map).map((config) => new WanderingNpc(this, config));
     }
 
     #equipmentState(): EquipmentState {
@@ -612,6 +625,9 @@ export class GameScene extends Phaser.Scene {
         if (playerBody) {
             this.#player.setDepth(playerBody.bottom);
         }
+
+        const residentsSuspended = this.#overlayOpen || this.#equipmentPickerOpen || this.#isTravelling || this.#player.isInputLocked;
+        this.#villageNpcs.forEach((npc) => npc.update(time, delta, residentsSuspended));
 
         // Objects: depth = body bottom (kaki)
         this.#worldObjectRegistry.objects.forEach(({ gameObject, depthSortable, collidable }) => {

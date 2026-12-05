@@ -8,6 +8,14 @@ export const ASSET_KEYS = {
   PLAYER_AXE: 'PLAYER_AXE',
   PLAYER_CATCHING_NET: 'PLAYER_CATCHING_NET',
   PLAYER_FLUTE: 'PLAYER_FLUTE',
+  ALEX_IDLE: 'ALEX_IDLE',
+  ALEX_WALK: 'ALEX_WALK',
+  JOSH_IDLE: 'JOSH_IDLE',
+  JOSH_WALK: 'JOSH_WALK',
+  MANU_IDLE: 'MANU_IDLE',
+  MANU_WALK: 'MANU_WALK',
+  BLACKSMITH_IDLE: 'BLACKSMITH_IDLE',
+  BLACKSMITH_WALK: 'BLACKSMITH_WALK',
   FLUTE_NOTES: 'FLUTE_NOTES',
   FROG_RED: 'FROG_RED',
   FROG_BLUE: 'FROG_BLUE',
@@ -135,6 +143,44 @@ export const PLAYER_ANIMATION_KEYS = {
   SIDE_IDLE_AXE: 'side_idle_axe',
   SIDE_SWING_AXE: 'side_swing_axe',
 
+} as const;
+
+/** Directional Aseprite tags used by the autonomous village residents. */
+export const VILLAGE_NPC_ANIMATION_KEYS = {
+  BLACKSMITH: {
+    IDLE_DOWN: 'blacksmith_idle_down',
+    IDLE_UP: 'blacksmith_idle_up',
+    IDLE_RIGHT: 'blacksmith_idle_right',
+    IDLE_LEFT: 'blacksmith_idle_left',
+    WALK_DOWN: 'blacksmith_walk_down',
+    WALK_UP: 'blacksmith_walk_up',
+    WALK_RIGHT: 'blacksmith_walk_right',
+    WALK_LEFT: 'blacksmith_walk_left',
+  },
+  ALEX: {
+    IDLE_DOWN: 'alex_idle_down',
+    IDLE_UP: 'alex_idle_up',
+    IDLE_SIDE: 'alex_idle_side',
+    WALK_DOWN: 'alex_walk_down',
+    WALK_UP: 'alex_walk_up',
+    WALK_SIDE: 'alex_walk_side',
+  },
+  JOSH: {
+    IDLE_DOWN: 'josh_idle_down',
+    IDLE_UP: 'josh_idle_up',
+    IDLE_SIDE: 'josh_idle_side',
+    WALK_DOWN: 'josh_walk_down',
+    WALK_UP: 'josh_walk_up',
+    WALK_SIDE: 'josh_walk_side',
+  },
+  MANU: {
+    IDLE_DOWN: 'manu_idle_down',
+    IDLE_UP: 'manu_idle_up',
+    IDLE_SIDE: 'manu_idle_side',
+    WALK_DOWN: 'manu_walk_down',
+    WALK_UP: 'manu_walk_up',
+    WALK_SIDE: 'manu_walk_side',
+  },
 } as const;
 
 /**

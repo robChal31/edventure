@@ -778,6 +778,59 @@
         "key": "PLAYER_FLUTE",
         "textureURL": "flute/flute_animation_sheet.png",
         "atlasURL": "flute/flute_animation.json"
+      },
+      {
+        "type": "aseprite",
+        "key": "ALEX_IDLE",
+        "textureURL": "Alex/Idle-sheet.png",
+        "atlasURL": "Alex/Idle.json"
+      },
+      {
+        "type": "aseprite",
+        "key": "ALEX_WALK",
+        "textureURL": "Alex/Walk-sheet.png",
+        "atlasURL": "Alex/Walk.json"
+      },
+      {
+        "type": "aseprite",
+        "key": "JOSH_IDLE",
+        "textureURL": "Josh/Idle-sheet.png",
+        "atlasURL": "Josh/Idle.json"
+      },
+      {
+        "type": "aseprite",
+        "key": "JOSH_WALK",
+        "textureURL": "Josh/Walk-sheet.png",
+        "atlasURL": "Josh/Walk.json"
+      },
+      {
+        "type": "aseprite",
+        "key": "MANU_IDLE",
+        "textureURL": "Manu/Idle-sheet.png",
+        "atlasURL": "Manu/Idle.json"
+      },
+      {
+        "type": "aseprite",
+        "key": "MANU_WALK",
+        "textureURL": "Manu/Walk-sheet.png",
+        "atlasURL": "Manu/Walk.json"
+      }
+    ]
+  },
+  {
+    "path": "assets/animations/npc/Blacksmith",
+    "files": [
+      {
+        "type": "aseprite",
+        "key": "BLACKSMITH_IDLE",
+        "textureURL": "Idle-sheet.png",
+        "atlasURL": "Idle.json"
+      },
+      {
+        "type": "aseprite",
+        "key": "BLACKSMITH_WALK",
+        "textureURL": "Walk-sheet.png",
+        "atlasURL": "Walk.json"
       }
     ]
   },

@@ -133,7 +133,7 @@ test("smooth clamped camera: shutdown/travel removes each map's resize listener 
 });
 
 test("smooth clamped camera integration: all maps initialize after the player with no duplicated follow or UI-dependent path", () => {
-    assert.match(scene, /this\.#initPlayer\(\);\s*this\.#initCamera\(\);/);
+    assert.match(scene, /this\.#initPlayer\(\);\s*this\.#initVillageNpcs\(\);\s*this\.#initCamera\(\);/);
     assert.ok(!cameraBody.includes("#mapId")); assert.ok(!cameraBody.includes("setViewport"));
     assert.ok(cameraBody.includes("camera.setBounds(0, 0, worldWidth, worldHeight)"));
     assert.ok(cameraBody.includes("camera.startFollow(this.#player, true, 0.08, 0.08)"));
@@ -149,5 +149,7 @@ test("smooth clamped camera integration: all maps initialize after the player wi
         assert.ok(!ui.includes("data-camera-obstacle"), path); assert.ok(!ui.includes("useGameCameraFrame"), path);
     }
     assert.ok(readFileSync("src/game/world/world-map.ts", "utf8").includes("this.scene.physics.world.setBounds"));
-    assert.ok(readFileSync("src/game/systems/collision-system.ts", "utf8").includes("this.player.setCollideWorldBounds(true)"));
+    const collision = readFileSync("src/game/systems/collision-system.ts", "utf8");
+    assert.ok(collision.includes("return [this.player, ...this.additionalActors]"));
+    assert.ok(collision.includes("this.#actors().forEach((actor) => actor.setCollideWorldBounds(true))"));
 });

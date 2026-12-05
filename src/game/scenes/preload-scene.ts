@@ -32,6 +32,14 @@ export class PreloadScene extends Phaser.Scene {
         // this.anims.createFromAseprite(ASSET_KEYS.PLAYER);
         this.anims.createFromAseprite(ASSET_KEYS.PLAYER);
         this.anims.createFromAseprite(ASSET_KEYS.PLAYER_WALK);
+        this.anims.createFromAseprite(ASSET_KEYS.ALEX_IDLE);
+        this.anims.createFromAseprite(ASSET_KEYS.ALEX_WALK);
+        this.anims.createFromAseprite(ASSET_KEYS.JOSH_IDLE);
+        this.anims.createFromAseprite(ASSET_KEYS.JOSH_WALK);
+        this.anims.createFromAseprite(ASSET_KEYS.MANU_IDLE);
+        this.anims.createFromAseprite(ASSET_KEYS.MANU_WALK);
+        this.anims.createFromAseprite(ASSET_KEYS.BLACKSMITH_IDLE);
+        this.anims.createFromAseprite(ASSET_KEYS.BLACKSMITH_WALK);
         this.anims.createFromAseprite(ASSET_KEYS.PLAYER_AXE);
         // Down/Up/Right/Left cast tags + derived miss/bite/reel animations.
         createPlayerFishingAnimations(this.anims);
