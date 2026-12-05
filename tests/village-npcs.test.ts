@@ -67,15 +67,15 @@ function readAsepriteTags(path: string): { frameCount: number; tags: AsepriteTag
     return { frameCount, tags, celCount };
 }
 
-test("village: player spawns centered immediately outside the authored school entrance", () => {
-    const map = JSON.parse(readFileSync("public/assets/images/levels/world/system_map.json", "utf8"));
+test("village: player spawns centered immediately outside the school in the trial hub map", () => {
+    const map = JSON.parse(readFileSync("public/assets/images/levels/world/hub.json", "utf8"));
     const school = map.layers.find((layer: { name: string }) => layer.name === "school").objects[0];
     assert.ok(Math.abs(VILLAGE_MAP.spawn!.x - (school.x + school.width / 2)) < 0.1);
     assert.ok(Math.abs(VILLAGE_MAP.spawn!.y - school.y) < 0.1);
     assert.equal(VILLAGE_MAP.spawn!.facing, "up");
 });
 
-test("village NPCs: Alaric patrols by his shop while Alex and Manu follow distinct school routines", () => {
+test("village NPCs: Alaric patrols by his original shop while Alex and Manu keep distinct school routines", () => {
     const map = JSON.parse(readFileSync("public/assets/images/levels/world/system_map.json", "utf8"));
     const layers = new Map(map.layers.filter((layer: { type: string }) => layer.type === "objectgroup").map((layer: { name: string; objects: unknown[] }) => [layer.name, layer]));
     const fakeTilemap = { getObjectLayer: (name: string) => layers.get(name) } as unknown as Phaser.Tilemaps.Tilemap;
@@ -87,6 +87,9 @@ test("village NPCs: Alaric patrols by his shop while Alex and Manu follow distin
     assert.ok(Math.abs(configs[0].position.y - house.y) < 0.1);
     assert.equal(configs[0].assetKey, ASSET_KEYS.BLACKSMITH_IDLE);
     assert.equal(configs[0].animations.walk.down, ANIM.BLACKSMITH.WALK_DOWN);
+    assert.equal(configs[0].waypointPauseMs?.length, configs[0].route.length);
+    assert.ok((configs[0].initialPauseMs ?? 0) >= 5_000);
+    assert.ok(configs[0].waypointPauseMs?.every((pause) => pause >= 7_000));
 
     const school = map.layers.find((layer: { name: string }) => layer.name === "school").objects[0];
     const centerX = school.x + school.width / 2;
@@ -121,6 +124,54 @@ test("village NPCs: Alaric patrols by his shop while Alex and Manu follow distin
     assert.ok((manu.initialPauseMs ?? 0) >= 6_500);
     assert.ok(alex.waypointPauseMs?.every((pause) => pause >= 4_500));
     assert.ok(manu.waypointPauseMs?.every((pause) => pause >= 5_000));
+});
+
+test("village NPCs: Alaric remains in the hub trial with a safe school-plaza route", () => {
+    const map = JSON.parse(readFileSync("public/assets/images/levels/world/hub.json", "utf8"));
+    const layers = new Map(map.layers.filter((layer: { type: string }) => layer.type === "objectgroup").map((layer: { name: string; objects: unknown[] }) => [layer.name, layer]));
+    assert.equal(layers.has("blacksmith2"), false, "the temporary hub has no blacksmith building");
+    const fakeTilemap = { getObjectLayer: (name: string) => layers.get(name) } as unknown as Phaser.Tilemaps.Tilemap;
+    const configs = createVillageNpcConfigs(fakeTilemap);
+    assert.deepEqual(configs.map((npc) => npc.name), ["Alaric", "Alex", "Manu"]);
+
+    const school = map.layers.find((layer: { name: string }) => layer.name === "school").objects[0];
+    const centerX = school.x + school.width / 2;
+    const alaric = configs[0];
+    assert.equal(alaric.assetKey, ASSET_KEYS.BLACKSMITH_IDLE);
+    assert.ok(Math.abs(alaric.position.x - centerX) < 0.1);
+    assert.ok(Math.abs(alaric.position.y - (school.y + 48)) < 0.1);
+    assert.equal(alaric.route.length, 5);
+    assert.equal(alaric.waypointPauseMs?.length, alaric.route.length);
+    assert.ok((alaric.initialPauseMs ?? 0) >= 5_000);
+    assert.ok(alaric.waypointPauseMs?.every((pause) => pause >= 7_000));
+
+    const [alex, manu] = configs.slice(1);
+    assert.ok(Math.abs(alex.position.x - (centerX - 48)) < 0.1);
+    assert.ok(Math.abs(manu.position.x - (centerX + 48)) < 0.1);
+    assert.ok(alex.position.y > school.y && manu.position.y > school.y);
+    const solidLayers = ["water", "summer_cliff"].map((name) => map.layers.find((layer: { name: string }) => layer.name === name));
+    for (const npc of configs) {
+        for (const waypoint of [npc.position, ...npc.route]) {
+            const column = Math.floor(waypoint.x / map.tilewidth);
+            const row = Math.floor(waypoint.y / map.tileheight);
+            for (const layer of solidLayers) {
+                assert.equal(layer.data[row * map.width + column], 0, `${npc.name} waypoint is clear of ${layer.name}`);
+            }
+        }
+    }
+    assert.notDeepEqual(alaric.route, alex.route);
+    assert.notDeepEqual(alex.route, manu.route);
+    for (const npc of configs) {
+        for (let index = 1; index < npc.route.length; index += 1) {
+            const before = npc.route[index - 1];
+            const after = npc.route[index];
+            assert.ok(before.x === after.x || before.y === after.y, `${npc.name} route is axis aligned`);
+        }
+    }
+    const dormantJosh = createJoshVillageNpcConfig({ x: centerX, y: school.y });
+    assert.equal(dormantJosh.name, "Josh");
+    assert.equal(dormantJosh.assetKey, ASSET_KEYS.JOSH_IDLE);
+    assert.equal(configs.some((npc) => npc.name === dormantJosh.name), false);
 });
 
 test("Aseprite exports: Alex, dormant Josh and Manu have editable idle/walk projects", () => {

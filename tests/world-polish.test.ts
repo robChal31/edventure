@@ -8,6 +8,8 @@ import { resolveTreeObjectType, TREE_SPECIES } from "../src/game/world/tree-obje
 import { isCloudLayer, isCloudObject, isCloudTile, normalizeTiledClasses } from "../src/game/world/render-layers";
 import { DEPTH_CONFIG } from "../src/game/config/depth-config";
 import { WorldObjectRegistry } from "../src/game/world/world-object-registry";
+import { WorldObjectLoader } from "../src/game/world/world-object-loader";
+import type { WorldObjectFactory } from "../src/game/world/world-object-factory";
 import { completionProgress } from "../src/quiz/completion-progress";
 import { FARM_MAP } from "../src/game/world/maps/farm-map";
 import { VILLAGE_MAP } from "../src/game/world/maps/village-map";
@@ -128,6 +130,78 @@ test("maps: all authored choppable tree/wood objects declare resolvable Tiled cl
     }
 });
 
+test("hub trial: preserve the original map and load every pine, birch, and mahogany object as a defined tree", () => {
+    const mapPath = "public/assets/images/levels/world/hub.json";
+    const raw = JSON.parse(readFileSync(mapPath, "utf8"));
+    const pack = JSON.parse(readFileSync("public/assets/data/assets.json", "utf8")) as {
+        path: string; files: { key: string; type: string; url?: string }[];
+    }[];
+    const mapAsset = pack.flatMap((group) => group.files.map((file) => ({ ...file, path: group.path })))
+        .find((asset) => asset.key === "WORLD_MAP");
+    assert.equal(mapAsset?.url, "world/hub.json");
+    assert.ok(existsSync("public/assets/images/levels/world/system_map.json"), "the original Village map remains available for rollback");
+
+    const objectLayers = raw.layers.filter((layer: { type: string }) => layer.type === "objectgroup");
+    const fakeMap = {
+        objects: objectLayers,
+        tilesets: [],
+        getObjectLayer: (name: string) => objectLayers.find((layer: { name: string }) => layer.name === name),
+    } as unknown as Phaser.Tilemaps.Tilemap;
+    const createdTreeTypes: string[] = [];
+    const definitionsBySpecies = Object.fromEntries(TREE_SPECIES.map((species) => [
+        species,
+        JSON.parse(readFileSync(`public/assets/data/object/tree/${species}_tree.json`, "utf8")) as TreeDefinitions,
+    ])) as Record<(typeof TREE_SPECIES)[number], TreeDefinitions>;
+    const factory = {
+        create(type: string) {
+            const species = TREE_SPECIES.find((candidate) => type.includes(candidate));
+            if (!species) return null;
+            assert.ok(definitionsBySpecies[species][type], `hub tree type ${type} has an interaction/footprint definition`);
+            createdTreeTypes.push(type);
+            return { gameObject: { name: type } };
+        },
+    } as unknown as WorldObjectFactory;
+    const loaded = new WorldObjectLoader(VILLAGE_MAP, factory).loadObjects(fakeMap);
+
+    assert.equal(createdTreeTypes.length, 126);
+    assert.equal(loaded.length, 126);
+    assert.deepEqual(Object.fromEntries(Object.entries(createdTreeTypes.reduce<Record<string, number>>((counts, type) => {
+        counts[type] = (counts[type] ?? 0) + 1;
+        return counts;
+    }, {})).sort(([a], [b]) => a.localeCompare(b))), {
+        birch_tree_large: 11,
+        dark_green_mahogany_tree_large: 4,
+        mahogany_tree_large: 7,
+        mahogany_tree_medium: 11,
+        no_leaf_pine: 8,
+        orange_mahogany_tree_large: 7,
+        pine_tree_large: 62,
+        pine_tree_small: 16,
+    });
+
+    const layerNames = new Set(objectLayers.map((layer: { name: string }) => layer.name));
+    for (const name of VILLAGE_MAP.objectLayers ?? []) assert.ok(layerNames.has(name), `hub object layer ${name} is configured`);
+    const tileLayers = raw.layers.filter((layer: { type: string }) => layer.type === "tilelayer");
+    const tileLayerNames = new Set(tileLayers.map((layer: { name: string }) => layer.name));
+    assert.ok(tileLayerNames.has(VILLAGE_MAP.layers.ground));
+    assert.ok(tileLayerNames.has(VILLAGE_MAP.layers.water!));
+    assert.ok(VILLAGE_MAP.layers.collision?.includes("summer_cliff"));
+    for (const name of [VILLAGE_MAP.layers.water!, "summer_cliff"]) {
+        const layer = tileLayers.find((entry: { name: string }) => entry.name === name);
+        assert.ok(layer?.data.length === raw.width * raw.height && layer.data.some((gid: number) => gid > 0), `${name} has collision tiles for the trial`);
+    }
+    const spawnColumn = Math.floor(VILLAGE_MAP.spawn!.x / raw.tilewidth);
+    const spawnRow = Math.floor(VILLAGE_MAP.spawn!.y / raw.tileheight);
+    for (const name of [VILLAGE_MAP.layers.water!, "summer_cliff"]) {
+        const layer = tileLayers.find((entry: { name: string }) => entry.name === name);
+        assert.equal(layer.data[spawnRow * raw.width + spawnColumn], 0, `Village spawn is clear of ${name}`);
+    }
+    for (const tileset of VILLAGE_MAP.tilesets) {
+        assert.ok(raw.tilesets.some((entry: { name: string }) => entry.name === tileset.name));
+        assert.ok(pack.some((group) => group.files.some((file) => file.key === tileset.assetKey)), `${tileset.assetKey} is preloaded`);
+    }
+});
+
 test("map integration: authored shadows and cloud tiles keep valid preloaded atlas data", () => {
     const pack = JSON.parse(readFileSync("public/assets/data/assets.json", "utf8")) as {
         path: string; files: { key: string; type: string; url?: string; frameConfig?: { frameWidth: number; frameHeight: number } }[];
@@ -140,7 +214,7 @@ test("map integration: authored shadows and cloud tiles keep valid preloaded atl
     assert.deepEqual(clouds[0].frameConfig, { frameWidth: 48, frameHeight: 32 });
     const png = readFileSync(`public/${clouds[0].path}/${clouds[0].url}`);
     const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
-    for (const [path, definition] of [["world/system_map", VILLAGE_MAP], ["farm/barn", FARM_MAP]] as const) {
+    for (const [path, definition] of [["world/hub", VILLAGE_MAP], ["world/system_map", VILLAGE_MAP], ["farm/barn", FARM_MAP]] as const) {
         const raw = JSON.parse(readFileSync(`public/assets/images/levels/${path}.json`, "utf8"));
         const shadow = raw.layers.find((layer: { name: string }) => layer.name === "shadow");
         assert.ok(shadow?.data.some((index: number) => index > 0));

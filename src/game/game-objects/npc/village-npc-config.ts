@@ -51,19 +51,32 @@ export function createVillageNpcConfigs(map: Phaser.Tilemaps.Tilemap): Wandering
     const blacksmithHouse = buildingFront(map, "blacksmith2");
     const residents: WanderingNpcConfig[] = [];
 
-    if (blacksmithHouse) {
-        const { x, y } = blacksmithHouse;
-        residents.push({
-            name: "Alaric",
-            assetKey: ASSET_KEYS.BLACKSMITH_IDLE,
-            position: { x, y },
-            route: [
+    // The temporary hub map has no blacksmith object. Keep Alaric in the
+    // Village trial by giving him a small school-plaza patrol until the shop
+    // returns; when the authored shop exists, retain his usual shop-front route.
+    const alaricPost = blacksmithHouse ?? (school ? offset(school, 0, 48) : null);
+    if (alaricPost) {
+        const { x, y } = alaricPost;
+        const route = blacksmithHouse
+            ? [
                 offset(blacksmithHouse, 10, 0),
                 offset(blacksmithHouse, 10, 12),
                 offset(blacksmithHouse, -22, 12),
                 offset(blacksmithHouse, -22, 0),
                 { x, y },
-            ],
+            ]
+            : [
+                offset(alaricPost, 8, 0),
+                offset(alaricPost, 8, 4),
+                offset(alaricPost, -8, 4),
+                offset(alaricPost, -8, 0),
+                { x, y },
+            ];
+        residents.push({
+            name: "Alaric",
+            assetKey: ASSET_KEYS.BLACKSMITH_IDLE,
+            position: { x, y },
+            route,
             animations: {
                 idle: {
                     down: ANIM.BLACKSMITH.IDLE_DOWN,
@@ -79,7 +92,8 @@ export function createVillageNpcConfigs(map: Phaser.Tilemaps.Tilemap): Wandering
                 },
             },
             speed: 24,
-            initialPauseMs: 700,
+            initialPauseMs: 5_500,
+            waypointPauseMs: [7_500, 9_000, 8_000, 10_000, 8_500],
         });
     }
 
