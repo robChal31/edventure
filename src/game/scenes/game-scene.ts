@@ -43,6 +43,8 @@ type GameSceneData = {
 };
 
 const TRAVEL_FADE_MS = 450;
+// Temporary visual comparison: enlarge only the controlled character, not the map.
+const PLAYER_SIZE_MULTIPLIER = 1.5;
 
 export class GameScene extends Phaser.Scene {
     #controls!: VirtualInputComponent;
@@ -383,11 +385,11 @@ export class GameScene extends Phaser.Scene {
             onPrimaryAction: () => this.#useEquipment(),
         });
 
-        this.#player.setName("player").setScale(WORLD_CONFIG.scale);
+        this.#player.setName("player").setScale(WORLD_CONFIG.scale * PLAYER_SIZE_MULTIPLIER);
         this.#player.wearAxe(this.#equipped === "axe");
         const name = this.#options?.playerName?.trim();
         if (name) {
-            this.#nameTag = this.add.text(position.x, position.y - 23, name.length > 20 ? `${name.slice(0, 19)}…` : name, {
+            this.#nameTag = this.add.text(position.x, position.y - 23 * WORLD_CONFIG.scale * PLAYER_SIZE_MULTIPLIER, name.length > 20 ? `${name.slice(0, 19)}…` : name, {
                 fontFamily: '"Press Start 2P"', fontSize: "7px", color: "#fff8d5", stroke: "#172b25", strokeThickness: 2,
             }).setName("player-name-tag").setOrigin(0.5, 1).setDepth(DEPTH_CONFIG.WORLD_UI).setVisible(false);
         }
@@ -650,15 +652,16 @@ export class GameScene extends Phaser.Scene {
         else this.#marker?.show(state.actionEnabled ? this.#prepareEquipment().target : null);
         this.#marker?.update(delta);
         const roaming = !state.locked && !this.#equipmentPickerOpen && this.#player.visible;
-        this.#nameTag?.setPosition(Math.round(this.#player.x), Math.round(this.#player.y - 23)).setVisible(roaming);
+        const playerScale = WORLD_CONFIG.scale * PLAYER_SIZE_MULTIPLIER;
+        this.#nameTag?.setPosition(Math.round(this.#player.x), Math.round(this.#player.y - 23 * playerScale)).setVisible(roaming);
         if (this.#nameConnector) {
             this.#nameConnector.clear().setVisible(roaming && Boolean(this.#nameTag));
             if (roaming && this.#nameTag) {
                 const x = Math.round(this.#player.x); const y = Math.round(this.#player.y);
-                this.#nameConnector.lineStyle(1, 0xfff8d5, 0.95);
+                this.#nameConnector.lineStyle(playerScale, 0xfff8d5, 0.95);
                 this.#nameConnector.beginPath();
-                this.#nameConnector.moveTo(x, y - 21); this.#nameConnector.lineTo(x + 2, y - 19);
-                this.#nameConnector.lineTo(x, y - 17); this.#nameConnector.lineTo(x - 2, y - 19);
+                this.#nameConnector.moveTo(x, y - 21 * playerScale); this.#nameConnector.lineTo(x + 2 * playerScale, y - 19 * playerScale);
+                this.#nameConnector.lineTo(x, y - 17 * playerScale); this.#nameConnector.lineTo(x - 2 * playerScale, y - 19 * playerScale);
                 this.#nameConnector.closePath(); this.#nameConnector.strokePath();
             }
         }

@@ -470,13 +470,21 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
 
 ### Village residents & character Aseprite exports
 
-- Pemain mulai tepat di depan pintu sekolah desa dan menghadap ke pintu.
-  Alaric (`Blacksmith`) mulai di depan rumah blacksmith lalu berpatroli di area
-  kecil yang aman di depannya; Alex dan Manu punya rute berbeda di plaza sekolah.
-  Mereka berjalan sebentar lalu memainkan animasi idle dengan jeda panjang dan
-  berbeda-beda (sekitar 6–12 detik) sebelum melanjutkan. NPC berhenti saat dialog/menu
-  mengunci pemain dan bertabrakan dengan batas map, air, collision Tiled, serta
-  objek padat.
+- **Percobaan sementara:** Village memakai `world/hub.json`; peta asli
+  `world/system_map.json` tetap utuh dan bisa dipulihkan dengan mengembalikan URL
+  `WORLD_MAP` di `public/assets/data/assets.json`. Pemain mulai tepat di depan
+  sekolah dan menghadap ke pintunya. Hub belum memiliki rumah blacksmith, jadi
+  Alaric tetap hadir dengan patroli pendek di plaza sekolah untuk percobaan ini;
+  saat peta asli dipakai lagi, ia otomatis kembali berpatroli di depan blacksmith.
+  Alex dan Manu punya rute berbeda di plaza sekolah. Mereka berjalan sebentar lalu
+  memainkan animasi idle dengan jeda panjang dan berbeda-beda (sekitar 6–12 detik)
+  sebelum melanjutkan. NPC berhenti saat dialog/menu mengunci pemain dan bertabrakan
+  dengan batas map, air, cliff, collision Tiled, serta objek padat.
+- Nama layer pohon baru di Hub (`large_green_pine_tree`, versi tanpa daun,
+  `small_green_pine_tree`, dan `large_birch_tree`) dipetakan ke definisi pohon
+  pine/birch yang sudah ada agar tetap tampil sebagai pohon yang bisa ditebang.
+  Tiga entri pohon yang identik dan bertumpuk di Hub dirapikan agar satu lokasi
+  tidak menjadi dua target tebang; `system_map.json` tidak diubah.
 - Alex dan Manu memakai sheet asli `Character/Character/Pre-made/{Alex,Manu}`.
   `python3 scripts/build-character-aseprite-assets.py` membuat atlas PNG/JSON
   Phaser serta file `.aseprite` satu-layer yang bisa diedit di
