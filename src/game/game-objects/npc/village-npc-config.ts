@@ -51,9 +51,8 @@ export function createVillageNpcConfigs(map: Phaser.Tilemaps.Tilemap): Wandering
     const blacksmithHouse = buildingFront(map, "blacksmith2");
     const residents: WanderingNpcConfig[] = [];
 
-    // The temporary hub map has no blacksmith object. Keep Alaric in the
-    // Village trial by giving him a small school-plaza patrol until the shop
-    // returns; when the authored shop exists, retain his usual shop-front route.
+    // Prefer Alaric's authored shop-front post; fall back to the school plaza
+    // if a future Village-trial layout omits the blacksmith building.
     const alaricPost = blacksmithHouse ?? (school ? offset(school, 0, 48) : null);
     if (alaricPost) {
         const { x, y } = alaricPost;

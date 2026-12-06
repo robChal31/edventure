@@ -265,6 +265,16 @@
         }
       },
       {
+        "type": "image",
+        "key": "WATER_OBJECT_PROPS",
+        "url": "Objects/Props/Summer/PropsWater Summer.png"
+      },
+      {
+        "type": "image",
+        "key": "WATER_FOUNTAIN",
+        "url": "Objects/Exterior/Water fountain.png"
+      },
+      {
         "type": "spritesheet",
         "key": "VILLAGE_SIGNS",
         "url": "Objects/Exterior/Village Signs.png",
@@ -387,7 +397,7 @@
         "url": "Objects/Exterior/Houses/2.png",
         "frameConfig": {
           "frameWidth": 80,
-          "frameHeight": 96
+          "frameHeight": 112
         }
       },
       {

@@ -2132,9 +2132,942 @@
          "width":70,
          "x":0,
          "y":0
+        },
+        {
+          "draworder": "topdown",
+          "id": 19,
+          "name": "sandbox",
+          "objects": [
+            {
+              "gid": 2555,
+              "height": 32,
+              "id": 231,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 48,
+              "x": 500,
+              "y": 380
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 20,
+          "name": "water_box",
+          "objects": [
+            {
+              "gid": 2559,
+              "height": 80,
+              "id": 232,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 32,
+              "x": 740,
+              "y": 350
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 21,
+          "name": "street_lamp",
+          "objects": [
+            {
+              "gid": 2560,
+              "height": 48,
+              "id": 233,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 32,
+              "x": 460,
+              "y": 480
+            },
+            {
+              "gid": 2560,
+              "height": 48,
+              "id": 234,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 32,
+              "x": 900,
+              "y": 480
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 22,
+          "name": "village_sign",
+          "objects": [
+            {
+              "gid": 2562,
+              "height": 32,
+              "id": 235,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 32,
+              "x": 460,
+              "y": 540
+            },
+            {
+              "gid": 2562,
+              "height": 32,
+              "id": 236,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 32,
+              "x": 900,
+              "y": 540
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 23,
+          "name": "playground_slide",
+          "objects": [
+            {
+              "gid": 2574,
+              "height": 64,
+              "id": 237,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 80,
+              "x": 620,
+              "y": 365
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 24,
+          "name": "swing",
+          "objects": [
+            {
+              "gid": 2578,
+              "height": 48,
+              "id": 238,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 64,
+              "x": 520,
+              "y": 440
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 25,
+          "name": "seesaw",
+          "objects": [
+            {
+              "gid": 2582,
+              "height": 16,
+              "id": 239,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 48,
+              "x": 650,
+              "y": 430
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 26,
+          "name": "notice_boards",
+          "objects": [
+            {
+              "gid": 2588,
+              "height": 32,
+              "id": 240,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 32,
+              "x": 475,
+              "y": 315
+            },
+            {
+              "gid": 2590,
+              "height": 32,
+              "id": 241,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 520,
+              "y": 315
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 27,
+          "name": "street_lamp_2",
+          "objects": [
+            {
+              "gid": 2592,
+              "height": 48,
+              "id": 242,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 585,
+              "y": 360
+            },
+            {
+              "gid": 2592,
+              "height": 48,
+              "id": 243,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 880,
+              "y": 360
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 28,
+          "name": "wooden_bench",
+          "objects": [
+            {
+              "gid": 2594,
+              "height": 32,
+              "id": 244,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 32,
+              "x": 738,
+              "y": 480
+            },
+            {
+              "gid": 2595,
+              "height": 32,
+              "id": 245,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 32,
+              "x": 860,
+              "y": 450
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 29,
+          "name": "water_fountain",
+          "objects": [
+            {
+              "gid": 2599,
+              "height": 64,
+              "id": 246,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 48,
+              "x": 710,
+              "y": 430
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 30,
+          "name": "cotton_candy_cart",
+          "objects": [
+            {
+              "gid": 2606,
+              "height": 48,
+              "id": 247,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 32,
+              "x": 585,
+              "y": 440
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 31,
+          "name": "well",
+          "objects": [
+            {
+              "gid": 2608,
+              "height": 48,
+              "id": 248,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 32,
+              "x": 465,
+              "y": 410
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 32,
+          "name": "ice_cream_cart",
+          "objects": [
+            {
+              "gid": 2604,
+              "height": 48,
+              "id": 249,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 32,
+              "x": 738,
+              "y": 600
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 33,
+          "name": "blacksmith2",
+          "objects": [
+            {
+              "gid": 2625,
+              "height": 96,
+              "id": 250,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 80,
+              "x": 770,
+              "y": 560
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 34,
+          "name": "house1",
+          "objects": [
+            {
+              "gid": 2624,
+              "height": 112,
+              "id": 251,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 128,
+              "x": 610,
+              "y": 560
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 35,
+          "name": "house2",
+          "objects": [
+            {
+              "gid": 2626,
+              "height": 112,
+              "id": 252,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 80,
+              "x": 500,
+              "y": 560
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 36,
+          "name": "stones_summer",
+          "objects": [
+            {
+              "gid": 2627,
+              "height": 16,
+              "id": 253,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 32,
+              "x": 550,
+              "y": 300
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 37,
+          "name": "water_lavender",
+          "objects": [
+            {
+              "gid": 2484,
+              "height": 16,
+              "id": 254,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 320,
+              "y": 128
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 38,
+          "name": "white_lotus",
+          "objects": [
+            {
+              "gid": 2481,
+              "height": 16,
+              "id": 255,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 352,
+              "y": 224
+            },
+            {
+              "gid": 2475,
+              "height": 16,
+              "id": 256,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 400,
+              "y": 304
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 39,
+          "name": "lotus_leaf1",
+          "objects": [
+            {
+              "gid": 2479,
+              "height": 16,
+              "id": 257,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 320.5,
+              "y": 178
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 40,
+          "name": "lotus_leaf2",
+          "objects": [
+            {
+              "gid": 2480,
+              "height": 16,
+              "id": 258,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 384,
+              "y": 240
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 41,
+          "name": "lotus_flower",
+          "objects": [
+            {
+              "gid": 2481,
+              "height": 16,
+              "id": 259,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 224,
+              "y": 160
+            },
+            {
+              "gid": 2481,
+              "height": 16,
+              "id": 260,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 400,
+              "y": 368
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 42,
+          "name": "water_stone1",
+          "objects": [
+            {
+              "gid": 2518,
+              "height": 16,
+              "id": 261,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 176,
+              "y": 129
+            },
+            {
+              "gid": 2520,
+              "height": 16,
+              "id": 262,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 352,
+              "y": 208
+            },
+            {
+              "gid": 2518,
+              "height": 16,
+              "id": 263,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 400,
+              "y": 416
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 43,
+          "name": "water_stone2",
+          "objects": [
+            {
+              "gid": 2519,
+              "height": 16,
+              "id": 264,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 126.5,
+              "y": 227.5
+            },
+            {
+              "gid": 2519,
+              "height": 16,
+              "id": 265,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 352,
+              "y": 480
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 44,
+          "name": "water_stone3",
+          "objects": [
+            {
+              "gid": 2520,
+              "height": 16,
+              "id": 266,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 176,
+              "y": 129
+            },
+            {
+              "gid": 2520,
+              "height": 16,
+              "id": 267,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 399,
+              "y": 260.5
+            },
+            {
+              "gid": 2520,
+              "height": 16,
+              "id": 268,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 310,
+              "y": 448.5
+            },
+            {
+              "gid": 2520,
+              "height": 16,
+              "id": 269,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 240,
+              "y": 240
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 45,
+          "name": "water_stone4",
+          "objects": [
+            {
+              "gid": 2515,
+              "height": 16,
+              "id": 270,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 272,
+              "y": 145.5
+            },
+            {
+              "gid": 2515,
+              "height": 16,
+              "id": 271,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 400,
+              "y": 336
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 46,
+          "name": "water_grass1",
+          "objects": [
+            {
+              "gid": 2521,
+              "height": 16,
+              "id": 272,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 383,
+              "y": 431.5
+            },
+            {
+              "gid": 2521,
+              "height": 16,
+              "id": 273,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 400,
+              "y": 320
+            },
+            {
+              "gid": 2521,
+              "height": 16,
+              "id": 274,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 320,
+              "y": 560
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "draworder": "topdown",
+          "id": 47,
+          "name": "water_grass2",
+          "objects": [
+            {
+              "gid": 2542,
+              "height": 16,
+              "id": 275,
+              "name": "",
+              "opacity": 1,
+              "rotation": 0,
+              "type": "",
+              "visible": true,
+              "width": 16,
+              "x": 146.5,
+              "y": 205
+            }
+          ],
+          "opacity": 1,
+          "type": "objectgroup",
+          "visible": true,
+          "x": 0,
+          "y": 0
         }],
- "nextlayerid":19,
- "nextobjectid":231,
+ "nextlayerid":48,
+ "nextobjectid":276,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",
@@ -2269,6 +3202,266 @@
          "tilecount":16,
          "tileheight":48,
          "tilewidth":32
+        },
+        {
+          "columns": 10,
+          "firstgid": 2475,
+          "image": "../../farm asset pack/Objects/Props/Summer/PropsWater Summer.png",
+          "imageheight": 128,
+          "imagewidth": 160,
+          "margin": 0,
+          "name": "water_object_props",
+          "spacing": 0,
+          "tilecount": 80,
+          "tileheight": 16,
+          "tilewidth": 16
+        },
+        {
+          "columns": 4,
+          "firstgid": 2555,
+          "image": "../../farm asset pack/Objects/Exterior/sandbox.png",
+          "imageheight": 32,
+          "imagewidth": 192,
+          "margin": 0,
+          "name": "sandbox",
+          "spacing": 0,
+          "tilecount": 4,
+          "tileheight": 32,
+          "tilewidth": 48
+        },
+        {
+          "columns": 1,
+          "firstgid": 2559,
+          "image": "../../farm asset pack/Objects/Exterior/water box.png",
+          "imageheight": 80,
+          "imagewidth": 32,
+          "margin": 0,
+          "name": "water_box",
+          "spacing": 0,
+          "tilecount": 1,
+          "tileheight": 80,
+          "tilewidth": 32
+        },
+        {
+          "columns": 2,
+          "firstgid": 2560,
+          "image": "../../farm asset pack/Objects/Exterior/Street Lamp.png",
+          "imageheight": 48,
+          "imagewidth": 64,
+          "margin": 0,
+          "name": "street_lamp",
+          "spacing": 0,
+          "tilecount": 2,
+          "tileheight": 48,
+          "tilewidth": 32
+        },
+        {
+          "columns": 6,
+          "firstgid": 2562,
+          "image": "../../farm asset pack/Objects/Exterior/Village Signs.png",
+          "imageheight": 64,
+          "imagewidth": 192,
+          "margin": 0,
+          "name": "village_signs",
+          "spacing": 0,
+          "tilecount": 12,
+          "tileheight": 32,
+          "tilewidth": 32
+        },
+        {
+          "columns": 4,
+          "firstgid": 2574,
+          "image": "../../farm asset pack/Objects/Exterior/Playground Slide.png",
+          "imageheight": 64,
+          "imagewidth": 320,
+          "margin": 0,
+          "name": "playground_slide",
+          "spacing": 0,
+          "tilecount": 4,
+          "tileheight": 64,
+          "tilewidth": 80
+        },
+        {
+          "columns": 2,
+          "firstgid": 2578,
+          "image": "../../farm asset pack/Objects/Exterior/Swing.png",
+          "imageheight": 96,
+          "imagewidth": 128,
+          "margin": 0,
+          "name": "Swing",
+          "spacing": 0,
+          "tilecount": 4,
+          "tileheight": 48,
+          "tilewidth": 64
+        },
+        {
+          "columns": 4,
+          "firstgid": 2582,
+          "image": "../../farm asset pack/Objects/Exterior/Seesaw.png",
+          "imageheight": 16,
+          "imagewidth": 192,
+          "margin": 0,
+          "name": "seesaw",
+          "spacing": 0,
+          "tilecount": 4,
+          "tileheight": 16,
+          "tilewidth": 48
+        },
+        {
+          "columns": 2,
+          "firstgid": 2586,
+          "image": "../../farm asset pack/Objects/Exterior/Notice Boards.png",
+          "imageheight": 64,
+          "imagewidth": 64,
+          "margin": 0,
+          "name": "notice_boards",
+          "spacing": 0,
+          "tilecount": 4,
+          "tileheight": 32,
+          "tilewidth": 32
+        },
+        {
+          "columns": 2,
+          "firstgid": 2590,
+          "image": "../../farm asset pack/Objects/Exterior/Mailbox.png",
+          "imageheight": 32,
+          "imagewidth": 32,
+          "margin": 0,
+          "name": "mailbox",
+          "spacing": 0,
+          "tilecount": 2,
+          "tileheight": 32,
+          "tilewidth": 16
+        },
+        {
+          "columns": 2,
+          "firstgid": 2592,
+          "image": "../../farm asset pack/Objects/Exterior/Street Lamp 2.png",
+          "imageheight": 48,
+          "imagewidth": 32,
+          "margin": 0,
+          "name": "street_lamp_2",
+          "spacing": 0,
+          "tilecount": 2,
+          "tileheight": 48,
+          "tilewidth": 16
+        },
+        {
+          "columns": 2,
+          "firstgid": 2594,
+          "image": "../../farm asset pack/Objects/Exterior/Beach/Wooden Bench.png",
+          "imageheight": 32,
+          "imagewidth": 64,
+          "margin": 0,
+          "name": "wooden_bench",
+          "spacing": 0,
+          "tilecount": 2,
+          "tileheight": 32,
+          "tilewidth": 32
+        },
+        {
+          "columns": 4,
+          "firstgid": 2596,
+          "image": "../../farm asset pack/Objects/Exterior/Water fountain.png",
+          "imageheight": 128,
+          "imagewidth": 192,
+          "margin": 0,
+          "name": "water_fountain",
+          "spacing": 0,
+          "tilecount": 8,
+          "tileheight": 64,
+          "tilewidth": 48
+        },
+        {
+          "columns": 2,
+          "firstgid": 2604,
+          "image": "../../farm asset pack/Objects/Exterior/ice cream cart.png",
+          "imageheight": 48,
+          "imagewidth": 64,
+          "margin": 0,
+          "name": "ice_cream_cart",
+          "spacing": 0,
+          "tilecount": 2,
+          "tileheight": 48,
+          "tilewidth": 32
+        },
+        {
+          "columns": 2,
+          "firstgid": 2606,
+          "image": "../../farm asset pack/Objects/Exterior/Cotton candy cart.png",
+          "imageheight": 48,
+          "imagewidth": 64,
+          "margin": 0,
+          "name": "cotton_candy_cart",
+          "spacing": 0,
+          "tilecount": 2,
+          "tileheight": 48,
+          "tilewidth": 32
+        },
+        {
+          "columns": 4,
+          "firstgid": 2608,
+          "image": "../../farm asset pack/Objects/Exterior/Well.png",
+          "imageheight": 192,
+          "imagewidth": 128,
+          "margin": 0,
+          "name": "well",
+          "spacing": 0,
+          "tilecount": 16,
+          "tileheight": 48,
+          "tilewidth": 32
+        },
+        {
+          "columns": 1,
+          "firstgid": 2624,
+          "image": "../../farm asset pack/Objects/Exterior/Houses/3.png",
+          "imageheight": 112,
+          "imagewidth": 128,
+          "margin": 0,
+          "name": "house1",
+          "spacing": 0,
+          "tilecount": 1,
+          "tileheight": 112,
+          "tilewidth": 128
+        },
+        {
+          "columns": 1,
+          "firstgid": 2625,
+          "image": "../../farm asset pack/Objects/Exterior/Houses/NPCS houses/Blacksmith/Blacksmith2.png",
+          "imageheight": 96,
+          "imagewidth": 80,
+          "margin": 0,
+          "name": "blacksmith2",
+          "spacing": 0,
+          "tilecount": 1,
+          "tileheight": 96,
+          "tilewidth": 80
+        },
+        {
+          "columns": 1,
+          "firstgid": 2626,
+          "image": "../../farm asset pack/Objects/Exterior/Houses/2.png",
+          "imageheight": 112,
+          "imagewidth": 80,
+          "margin": 0,
+          "name": "house2",
+          "spacing": 0,
+          "tilecount": 1,
+          "tileheight": 112,
+          "tilewidth": 80
+        },
+        {
+          "columns": 2,
+          "firstgid": 2627,
+          "image": "../../farm asset pack/Objects/Props/Summer/Stones Summer.png",
+          "imageheight": 32,
+          "imagewidth": 64,
+          "margin": 0,
+          "name": "stones_summer",
+          "spacing": 0,
+          "tilecount": 4,
+          "tileheight": 16,
+          "tilewidth": 32
         }],
  "tilewidth":16,
  "type":"map",

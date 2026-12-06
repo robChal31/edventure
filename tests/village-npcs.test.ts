@@ -128,18 +128,24 @@ test("village NPCs: Alaric patrols by his original shop while Alex and Manu keep
 
 test("village NPCs: Alaric remains in the hub trial with a safe school-plaza route", () => {
     const map = JSON.parse(readFileSync("public/assets/images/levels/world/hub.json", "utf8"));
-    const layers = new Map(map.layers.filter((layer: { type: string }) => layer.type === "objectgroup").map((layer: { name: string; objects: unknown[] }) => [layer.name, layer]));
-    assert.equal(layers.has("blacksmith2"), false, "the temporary hub has no blacksmith building");
+    const layers = new Map<string, { name: string; objects: unknown[] }>(map.layers
+        .filter((layer: { type: string }) => layer.type === "objectgroup")
+        .map((layer: { name: string; objects: unknown[] }) => [layer.name, layer] as [string, { name: string; objects: unknown[] }]));
+    assert.equal(layers.has("blacksmith2"), true, "the Hub trial now includes the Village blacksmith building");
+    for (const layerName of ["house1", "house2", "wooden_bench"]) {
+        assert.ok(layers.get(layerName)?.objects.length, `the Hub trial includes ${layerName}`);
+    }
     const fakeTilemap = { getObjectLayer: (name: string) => layers.get(name) } as unknown as Phaser.Tilemaps.Tilemap;
     const configs = createVillageNpcConfigs(fakeTilemap);
     assert.deepEqual(configs.map((npc) => npc.name), ["Alaric", "Alex", "Manu"]);
 
     const school = map.layers.find((layer: { name: string }) => layer.name === "school").objects[0];
+    const blacksmith = layers.get("blacksmith2")!.objects[0] as { x: number; y: number; width: number };
     const centerX = school.x + school.width / 2;
     const alaric = configs[0];
     assert.equal(alaric.assetKey, ASSET_KEYS.BLACKSMITH_IDLE);
-    assert.ok(Math.abs(alaric.position.x - centerX) < 0.1);
-    assert.ok(Math.abs(alaric.position.y - (school.y + 48)) < 0.1);
+    assert.ok(Math.abs(alaric.position.x - (blacksmith.x + blacksmith.width / 2)) < 0.1);
+    assert.ok(Math.abs(alaric.position.y - blacksmith.y) < 0.1);
     assert.equal(alaric.route.length, 5);
     assert.equal(alaric.waypointPauseMs?.length, alaric.route.length);
     assert.ok((alaric.initialPauseMs ?? 0) >= 5_000);
