@@ -202,6 +202,56 @@ test("hub trial: preserve the original map and load every pine, birch, and mahog
     }
 });
 
+test("hub Village decor: import the blacksmith, houses and props with remapped, registered tilesets", () => {
+    type TileObject = { gid?: number };
+    type Tileset = { name: string; firstgid: number; tilecount: number };
+    type MapLayer = { id: number; name: string; type: string; objects?: TileObject[] };
+    const hub = JSON.parse(readFileSync("public/assets/images/levels/world/hub.json", "utf8")) as {
+        tilesets: Tileset[]; layers: MapLayer[];
+    };
+    const source = JSON.parse(readFileSync("public/assets/images/levels/world/system_map.json", "utf8")) as {
+        tilesets: Tileset[]; layers: MapLayer[];
+    };
+    const groups = new Map(hub.layers.filter((layer) => layer.type === "objectgroup").map((layer) => [layer.name, layer]));
+    const configuredGroups = new Set(VILLAGE_MAP.objectLayers ?? []);
+    const requiredGroups = [
+        "blacksmith2", "house1", "house2", "wooden_bench", "street_lamp", "street_lamp_2",
+        "village_sign", "playground_slide", "swing", "seesaw", "notice_boards", "water_fountain",
+        "cotton_candy_cart", "well", "ice_cream_cart", "water_lavender", "water_stone1", "water_grass1",
+    ];
+    for (const name of requiredGroups) {
+        assert.ok(groups.get(name)?.objects?.length, `Hub contains Village decor layer ${name}`);
+        assert.ok(configuredGroups.has(name), `${name} is loaded by VILLAGE_MAP`);
+    }
+
+    const importedLayers = hub.layers.filter((layer) => layer.type === "objectgroup" && layer.id >= 19);
+    assert.ok(importedLayers.length >= 20);
+    assert.ok(importedLayers.reduce((total, layer) => total + (layer.objects?.length ?? 0), 0) >= 40);
+    for (const layer of importedLayers) {
+        const sourceLayer = source.layers.find((entry) => entry.name === layer.name);
+        assert.ok(sourceLayer, `${layer.name} still comes from system_map.json`);
+        const sourceTileIds = new Map<string, Set<number>>();
+        for (const object of sourceLayer.objects ?? []) {
+            if (object.gid == null) continue;
+            const gid = object.gid & 0x1fffffff;
+            const tileset = source.tilesets.find((entry) => gid >= entry.firstgid && gid < entry.firstgid + entry.tilecount);
+            assert.ok(tileset, `${layer.name} source GID ${gid} is valid`);
+            const tileIds = sourceTileIds.get(tileset.name) ?? new Set<number>();
+            tileIds.add(gid - tileset.firstgid);
+            sourceTileIds.set(tileset.name, tileIds);
+        }
+        for (const object of layer.objects ?? []) {
+            if (object.gid == null) continue;
+            const gid = object.gid & 0x1fffffff;
+            const tileset = hub.tilesets.find((entry) => gid >= entry.firstgid && gid < entry.firstgid + entry.tilecount);
+            assert.ok(tileset, `${layer.name} imported GID ${gid} resolves in Hub`);
+            assert.ok(sourceTileIds.get(tileset.name)?.has(gid - tileset.firstgid), `${layer.name} keeps the source tile frame`);
+        }
+    }
+    assert.ok(VILLAGE_MAP.tilesets.some((tileset) => tileset.name === "water_object_props"));
+    assert.ok(VILLAGE_MAP.tilesets.some((tileset) => tileset.name === "water_fountain"));
+});
+
 test("map integration: authored shadows and cloud tiles keep valid preloaded atlas data", () => {
     const pack = JSON.parse(readFileSync("public/assets/data/assets.json", "utf8")) as {
         path: string; files: { key: string; type: string; url?: string; frameConfig?: { frameWidth: number; frameHeight: number } }[];
