@@ -6,7 +6,7 @@ import {
 } from "@/game/common/assets";
 import type { WorldMapDefinition } from "../world-map-definition";
 
-/** Temporary Village trial using the Hub layout plus Village shops and props. */
+/** User-authored Hub terrain and route, with the existing Village decor layers. */
 export const VILLAGE_MAP: WorldMapDefinition = {
     key: ASSET_KEYS.WORLD_MAP,
     soundtrack: null,
@@ -21,6 +21,14 @@ export const VILLAGE_MAP: WorldMapDefinition = {
         { name: "shadow", assetKey: ASSET_KEYS.FARM_SHADOW },
         { name: "mahogany_tree", assetKey: ASSET_KEYS.MAHOGANY_TREE },
         { name: "birch_tree", assetKey: ASSET_KEYS.BIRCH_TREE },
+        { name: "house", assetKey: ASSET_KEYS.HOUSE },
+        { name: "blacksmith_house", assetKey: ASSET_KEYS.BLACKSMITH_HOUSE },
+        { name: "road", assetKey: ASSET_KEYS.ROAD },
+        { name: "path", assetKey: ASSET_KEYS.PATH },
+        { name: "water_fountain", assetKey: ASSET_KEYS.WATER_FOUNTAIN },
+        { name: "bushes_tree", assetKey: ASSET_KEYS.BUSHES },
+        { name: "stairs", assetKey: ASSET_KEYS.STAIRS },
+        { name: "bridge", assetKey: ASSET_KEYS.BRIDGE },
         { name: "water_object_props", assetKey: ASSET_KEYS.WATER_OBJECT_PROPS },
         { name: "sandbox", assetKey: ASSET_KEYS.SANDBOX },
         { name: "water_box", assetKey: ASSET_KEYS.WATER_BOX },
@@ -33,7 +41,6 @@ export const VILLAGE_MAP: WorldMapDefinition = {
         { name: "mailbox", assetKey: ASSET_KEYS.MAILBOX },
         { name: "street_lamp_2", assetKey: ASSET_KEYS.STREET_LAMP_2 },
         { name: "wooden_bench", assetKey: ASSET_KEYS.WOODEN_BENCH },
-        { name: "water_fountain", assetKey: ASSET_KEYS.WATER_FOUNTAIN },
         { name: "ice_cream_cart", assetKey: ASSET_KEYS.ICE_CREAM_CART },
         { name: "cotton_candy_cart", assetKey: ASSET_KEYS.COTTON_CANDY_CART },
         { name: "well", assetKey: ASSET_KEYS.WELL },
@@ -45,13 +52,18 @@ export const VILLAGE_MAP: WorldMapDefinition = {
     layers: {
         ground: "ground_grass",
         water: "water",
+        bridge: "bridge",
         collision: ["summer_cliff"],
     },
     // The school tile object's y-coordinate is its front edge in Tiled.
     spawn: { x: 907, y: 189, facing: "up" },
     objectLayers: [
         "school",
+        "water_fountain",
         "waterfall_stream",
+        "bushes_tree",
+        "house",
+        "blacksmith_house",
         "large_green_pine_tree",
         "large_green_pine_tree_wither",
         "small_green_pine_tree",
@@ -70,7 +82,6 @@ export const VILLAGE_MAP: WorldMapDefinition = {
         "notice_boards",
         "street_lamp_2",
         "wooden_bench",
-        "water_fountain",
         "cotton_candy_cart",
         "well",
         "ice_cream_cart",

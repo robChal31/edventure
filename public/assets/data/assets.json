@@ -247,6 +247,11 @@
         "url": "Tileset/Path tiles.png"
       },
       {
+        "type": "image",
+        "key": "STAIRS",
+        "url": "Tileset/Dungeon tileset.png"
+      },
+      {
         "type": "spritesheet",
         "key": "SANDBOX",
         "url": "Objects/Exterior/sandbox.png",
@@ -384,10 +389,28 @@
       },
       {
         "type": "spritesheet",
+        "key": "HOUSE",
+        "url": "Objects/Exterior/Houses/11.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 112
+        }
+      },
+      {
+        "type": "spritesheet",
         "key": "BLACKSMITH2",
         "url": "Objects/Exterior/Houses/NPCS houses/Blacksmith/Blacksmith2.png",
         "frameConfig": {
           "frameWidth": 80,
+          "frameHeight": 96
+        }
+      },
+      {
+        "type": "spritesheet",
+        "key": "BLACKSMITH_HOUSE",
+        "url": "Objects/Exterior/Houses/NPCS houses/Blacksmith/Blacksmith house.png",
+        "frameConfig": {
+          "frameWidth": 144,
           "frameHeight": 96
         }
       },
@@ -580,7 +603,7 @@
       {
         "type": "tilemapTiledJSON",
         "key": "WORLD_MAP",
-        "url": "world/hub.json"
+        "url": "world/hub.tmj"
       },
       {
         "type": "tilemapTiledJSON",
