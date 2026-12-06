@@ -67,8 +67,8 @@ function readAsepriteTags(path: string): { frameCount: number; tags: AsepriteTag
     return { frameCount, tags, celCount };
 }
 
-test("village: player spawns centered immediately outside the school in the trial hub map", () => {
-    const map = JSON.parse(readFileSync("public/assets/images/levels/world/hub.json", "utf8"));
+test("village: player spawns centered immediately outside the school in the authored Hub map", () => {
+    const map = JSON.parse(readFileSync("public/assets/images/levels/world/hub.tmj", "utf8"));
     const school = map.layers.find((layer: { name: string }) => layer.name === "school").objects[0];
     assert.ok(Math.abs(VILLAGE_MAP.spawn!.x - (school.x + school.width / 2)) < 0.1);
     assert.ok(Math.abs(VILLAGE_MAP.spawn!.y - school.y) < 0.1);
@@ -126,12 +126,13 @@ test("village NPCs: Alaric patrols by his original shop while Alex and Manu keep
     assert.ok(manu.waypointPauseMs?.every((pause) => pause >= 5_000));
 });
 
-test("village NPCs: Alaric remains in the hub trial with a safe school-plaza route", () => {
-    const map = JSON.parse(readFileSync("public/assets/images/levels/world/hub.json", "utf8"));
+test("village NPCs: Alaric patrols the authored Hub blacksmith with a safe route", () => {
+    const map = JSON.parse(readFileSync("public/assets/images/levels/world/hub.tmj", "utf8"));
     const layers = new Map<string, { name: string; objects: unknown[] }>(map.layers
         .filter((layer: { type: string }) => layer.type === "objectgroup")
         .map((layer: { name: string; objects: unknown[] }) => [layer.name, layer] as [string, { name: string; objects: unknown[] }]));
-    assert.equal(layers.has("blacksmith2"), true, "the Hub trial now includes the Village blacksmith building");
+    assert.equal(layers.has("blacksmith_house"), true, "the authored TMJ blacksmith remains in the Hub");
+    assert.equal(layers.has("blacksmith2"), true, "the Village blacksmith decor is also imported");
     for (const layerName of ["house1", "house2", "wooden_bench"]) {
         assert.ok(layers.get(layerName)?.objects.length, `the Hub trial includes ${layerName}`);
     }
@@ -140,7 +141,7 @@ test("village NPCs: Alaric remains in the hub trial with a safe school-plaza rou
     assert.deepEqual(configs.map((npc) => npc.name), ["Alaric", "Alex", "Manu"]);
 
     const school = map.layers.find((layer: { name: string }) => layer.name === "school").objects[0];
-    const blacksmith = layers.get("blacksmith2")!.objects[0] as { x: number; y: number; width: number };
+    const blacksmith = layers.get("blacksmith_house")!.objects[0] as { x: number; y: number; width: number };
     const centerX = school.x + school.width / 2;
     const alaric = configs[0];
     assert.equal(alaric.assetKey, ASSET_KEYS.BLACKSMITH_IDLE);

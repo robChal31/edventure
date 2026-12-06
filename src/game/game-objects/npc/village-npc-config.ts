@@ -48,7 +48,7 @@ export function createJoshVillageNpcConfig(school: Position): WanderingNpcConfig
 /** Positions residents from the authored Tiled building objects, not screen pixels. */
 export function createVillageNpcConfigs(map: Phaser.Tilemaps.Tilemap): WanderingNpcConfig[] {
     const school = buildingFront(map, "school");
-    const blacksmithHouse = buildingFront(map, "blacksmith2");
+    const blacksmithHouse = buildingFront(map, "blacksmith_house") ?? buildingFront(map, "blacksmith2");
     const residents: WanderingNpcConfig[] = [];
 
     // Prefer Alaric's authored shop-front post; fall back to the school plaza
