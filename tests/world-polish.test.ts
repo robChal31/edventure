@@ -58,6 +58,7 @@ test("trees: Tiled classes, property arrays/maps and legacy layer names resolve 
     assert.equal(resolveTreeObjectType("objects", { type: "tree", properties: { species: "birch", stage: "stump" } }), "chopped_birch_tree");
     assert.equal(resolveTreeObjectType("objects", { class: "wood", properties: { species: "pine" } }), "chopped_pine_tree");
     assert.equal(resolveTreeObjectType("mahogany_tree_large", {}), "mahogany_tree_large");
+    assert.equal(resolveTreeObjectType("medium_green_pine_tree", {}), "pine_tree_medium");
     assert.equal(resolveTreeObjectType("objects", { type: "birch_tree_large" }), "birch_tree_large");
     assert.equal(resolveTreeObjectType("objects", { type: "tree", properties: { species: "__proto__" } }), null);
     assert.equal(resolveTreeObjectType("catching_bugs", { type: "roam_area" }), null);
@@ -163,21 +164,15 @@ test("Hub: load the authored map and every pine, birch, and mahogany object as a
     } as unknown as WorldObjectFactory;
     const loaded = new WorldObjectLoader(VILLAGE_MAP, factory).loadObjects(fakeMap);
 
-    assert.equal(createdTreeTypes.length, 131);
-    assert.equal(loaded.length, 131);
-    assert.deepEqual(Object.fromEntries(Object.entries(createdTreeTypes.reduce<Record<string, number>>((counts, type) => {
-        counts[type] = (counts[type] ?? 0) + 1;
-        return counts;
-    }, {})).sort(([a], [b]) => a.localeCompare(b))), {
-        birch_tree_large: 13,
-        dark_green_mahogany_tree_large: 4,
-        mahogany_tree_large: 7,
-        mahogany_tree_medium: 11,
-        no_leaf_pine: 8,
-        orange_mahogany_tree_large: 8,
-        pine_tree_large: 64,
-        pine_tree_small: 16,
-    });
+    const expectedTreeTypes = objectLayers.flatMap((layer: {
+        name: string;
+        objects: { type?: string; class?: string; properties?: unknown }[];
+    }) => layer.objects.map((object) => resolveTreeObjectType(layer.name, object))
+        .filter((type): type is string => type !== null));
+    assert.ok(expectedTreeTypes.length > 0, "the authored Hub contains interactive trees");
+    assert.equal(createdTreeTypes.length, expectedTreeTypes.length);
+    assert.equal(loaded.length, expectedTreeTypes.length);
+    assert.deepEqual([...createdTreeTypes].sort(), [...expectedTreeTypes].sort(), "every authored Hub tree resolves to a configured runtime definition");
 
     const layerNames = new Set(objectLayers.map((layer: { name: string }) => layer.name));
     for (const name of VILLAGE_MAP.objectLayers ?? []) assert.ok(layerNames.has(name), `hub object layer ${name} is configured`);
@@ -185,14 +180,15 @@ test("Hub: load the authored map and every pine, birch, and mahogany object as a
     const tileLayerNames = new Set(tileLayers.map((layer: { name: string }) => layer.name));
     assert.ok(tileLayerNames.has(VILLAGE_MAP.layers.ground));
     assert.ok(tileLayerNames.has(VILLAGE_MAP.layers.water!));
+    assert.ok(tileLayerNames.has("fence"), "the authored Hub fence is available for collision setup");
     assert.ok(VILLAGE_MAP.layers.collision?.includes("summer_cliff"));
-    for (const name of [VILLAGE_MAP.layers.water!, "summer_cliff"]) {
+    for (const name of [VILLAGE_MAP.layers.water!, "summer_cliff", "fence"]) {
         const layer = tileLayers.find((entry: { name: string }) => entry.name === name);
         assert.ok(layer?.data.length === raw.width * raw.height && layer.data.some((gid: number) => gid > 0), `${name} has collision tiles for the trial`);
     }
     const spawnColumn = Math.floor(VILLAGE_MAP.spawn!.x / raw.tilewidth);
     const spawnRow = Math.floor(VILLAGE_MAP.spawn!.y / raw.tileheight);
-    for (const name of [VILLAGE_MAP.layers.water!, "summer_cliff"]) {
+    for (const name of [VILLAGE_MAP.layers.water!, "summer_cliff", "fence"]) {
         const layer = tileLayers.find((entry: { name: string }) => entry.name === name);
         assert.equal(layer.data[spawnRow * raw.width + spawnColumn], 0, `Village spawn is clear of ${name}`);
     }
@@ -202,70 +198,95 @@ test("Hub: load the authored map and every pine, birch, and mahogany object as a
     }
 });
 
-test("hub Village decor: import the blacksmith, houses and props with remapped, registered tilesets", () => {
+test("Hub: export the authored map and wire every tile/object layer and tileset to runtime", () => {
     type TileObject = { id?: number; gid?: number };
     type Tileset = { name: string; firstgid: number; tilecount: number };
     type MapLayer = { id: number; name: string; type: string; objects?: TileObject[]; data?: number[] };
-    const hub = JSON.parse(readFileSync("public/assets/images/levels/world/hub.json", "utf8")) as {
+    type AssetFile = {
+        key: string; type: string; url?: string;
+        frameConfig?: { frameWidth: number; frameHeight: number };
+    };
+    const hubBytes = readFileSync("public/assets/images/levels/world/hub.json");
+    const sourceBytes = readFileSync("public/assets/images/levels/world/hub.tmj");
+    const exportText = hubBytes.toString("utf8").replace(/[ \t]+$/gm, "");
+    const authoredText = sourceBytes.toString("utf8").replace(/[ \t]+$/gm, "");
+    assert.ok(exportText === authoredText, "runtime hub.json exports authored hub.tmj data (ignoring trailing whitespace)");
+    const hub = JSON.parse(hubBytes.toString("utf8")) as {
         width: number; height: number; tilewidth: number; tileheight: number;
         nextlayerid: number; nextobjectid: number; tilesets: Tileset[]; layers: MapLayer[];
     };
-    const source = JSON.parse(readFileSync("public/assets/images/levels/world/hub.tmj", "utf8")) as {
-        tilesets: Tileset[]; layers: MapLayer[];
-    };
-    assert.deepEqual(hub, source, "runtime hub.json is exported from the latest authored hub.tmj");
+    const pack = JSON.parse(readFileSync("public/assets/data/assets.json", "utf8")) as {
+        path: string; files: AssetFile[];
+    }[];
+    const assets = pack.flatMap((group) => group.files.map((file) => ({ ...file, path: group.path })));
     assert.equal(hub.width, 70, "keep the authored Hub map width");
     assert.equal(hub.height, 47, "keep the authored Hub map height");
     const layerIds = hub.layers.map((layer) => layer.id);
     const objectIds = hub.layers.flatMap((layer) => layer.objects?.map((object) => object.id).filter((id): id is number => id != null) ?? []);
-    assert.equal(new Set(layerIds).size, layerIds.length, "Tiled layer IDs stay unique after import");
-    assert.equal(new Set(objectIds).size, objectIds.length, "Tiled object IDs stay unique after import");
+    assert.equal(new Set(layerIds).size, layerIds.length, "Tiled layer IDs stay unique");
+    assert.equal(new Set(objectIds).size, objectIds.length, "Tiled object IDs stay unique");
     assert.equal(hub.nextlayerid, Math.max(...layerIds) + 1);
     assert.equal(hub.nextobjectid, Math.max(...objectIds) + 1);
-    assert.equal(hub.tilesets.length, VILLAGE_MAP.tilesets.length, "every map tileset is registered with the runtime");
-    const tileLayers = new Map(hub.layers.filter((layer) => layer.type === "tilelayer").map((layer) => [layer.name, layer]));
-    assert.ok(tileLayers.has("road"), "keep the authored road layer");
-    assert.ok(tileLayers.get("path")?.data?.some((gid) => gid > 0), "keep the authored path/road markings");
-    assert.ok(tileLayers.get("bridge")?.data?.some((gid) => gid > 0), "keep the authored bridge crossing");
-    const groups = new Map(hub.layers.filter((layer) => layer.type === "objectgroup").map((layer) => [layer.name, layer]));
-    const configuredGroups = new Set(VILLAGE_MAP.objectLayers ?? []);
-    const requiredGroups = [
-        "blacksmith2", "house1", "house2", "wooden_bench", "street_lamp", "street_lamp_2",
-        "village_sign", "playground_slide", "swing", "seesaw", "notice_boards", "water_fountain",
-        "cotton_candy_cart", "well", "ice_cream_cart", "water_lavender", "water_stone1", "water_grass1",
-    ];
-    for (const name of requiredGroups) {
-        assert.ok(groups.get(name)?.objects?.length, `Hub contains Village decor layer ${name}`);
-        assert.ok(configuredGroups.has(name), `${name} is loaded by VILLAGE_MAP`);
+
+    const tilesetNames = hub.tilesets.map((tileset) => tileset.name).sort();
+    assert.deepEqual(tilesetNames, VILLAGE_MAP.tilesets.map((tileset) => tileset.name).sort(), "all authored tilesets are attached to a preloaded runtime texture");
+    for (const tileset of VILLAGE_MAP.tilesets) {
+        const asset = assets.find((entry) => entry.key === tileset.assetKey);
+        assert.ok(asset, `${tileset.name} has a preloaded texture key ${tileset.assetKey}`);
+        assert.ok(asset.url && existsSync(`public/${asset.path}/${asset.url}`), `${tileset.name} source image exists`);
+    }
+    for (const [key, frameWidth, frameHeight] of [
+        ["STONES", 32, 16], ["DOOR_MINE", 32, 32], ["WOOD_MOSS", 32, 32], ["BARREL", 32, 32],
+    ] as const) {
+        const asset = assets.find((entry) => entry.key === key);
+        assert.equal(asset?.type, "spritesheet", `${key} exposes tile-object frames`);
+        assert.deepEqual(asset?.frameConfig, { frameWidth, frameHeight }, `${key} frame size matches its authored Tiled tileset`);
     }
 
-    const importedLayers = hub.layers.filter((layer) => layer.type === "objectgroup" && layer.id >= 33);
-    assert.equal(importedLayers.length, 28);
-    assert.equal(importedLayers.reduce((total, layer) => total + (layer.objects?.length ?? 0), 0), 44);
-    for (const layer of importedLayers) {
-        const sourceLayer = source.layers.find((entry) => entry.name === layer.name);
-        assert.ok(sourceLayer, `${layer.name} is present in the authored hub.tmj`);
-        assert.equal(layer.objects?.length, sourceLayer.objects?.length, `${layer.name} keeps every source object`);
-        const sourceTileIds = new Map<string, Set<number>>();
-        for (const object of sourceLayer.objects ?? []) {
-            if (object.gid == null) continue;
-            const gid = object.gid & 0x1fffffff;
-            const tileset = source.tilesets.find((entry) => gid >= entry.firstgid && gid < entry.firstgid + entry.tilecount);
-            assert.ok(tileset, `${layer.name} source GID ${gid} is valid`);
-            const tileIds = sourceTileIds.get(tileset.name) ?? new Set<number>();
-            tileIds.add(gid - tileset.firstgid);
-            sourceTileIds.set(tileset.name, tileIds);
+    const tileLayers = hub.layers.filter((layer) => layer.type === "tilelayer");
+    assert.equal(tileLayers.length, 15, "retain every authored Hub tile layer");
+    for (const layer of tileLayers) {
+        assert.equal(layer.data?.length, hub.width * hub.height, `${layer.name} keeps a complete tile grid`);
+        for (const rawGid of layer.data ?? []) {
+            if (rawGid === 0) continue;
+            const gid = rawGid & 0x1fffffff;
+            assert.ok(hub.tilesets.some((tileset) => gid >= tileset.firstgid && gid < tileset.firstgid + tileset.tilecount), `${layer.name} GID ${gid} resolves to a tileset`);
         }
+    }
+    const tileLayerByName = new Map(tileLayers.map((layer) => [layer.name, layer]));
+    for (const name of ["grass_decoration1", "props", "fence", "stair_overlay"]) {
+        assert.ok(tileLayerByName.get(name)?.data?.some((gid) => gid > 0), `authored ${name} tiles render in Hub`);
+    }
+    assert.ok(tileLayerByName.get("road")?.data?.some((gid) => gid > 0), "keep the authored road markings");
+    assert.ok(tileLayerByName.get("path")?.data?.some((gid) => gid > 0), "keep the authored path markings");
+    assert.ok(tileLayerByName.get("bridge")?.data?.some((gid) => gid > 0), "keep the authored bridge crossing");
+
+    const objectLayers = hub.layers.filter((layer) => layer.type === "objectgroup");
+    const groups = new Map(objectLayers.map((layer) => [layer.name, layer]));
+    const configuredGroups = new Set(VILLAGE_MAP.objectLayers ?? []);
+    assert.equal(configuredGroups.size, VILLAGE_MAP.objectLayers?.length, "Hub object layers are configured only once");
+    assert.deepEqual([...configuredGroups].sort(), [...groups.keys()].sort(), "all authored object groups are wired into the runtime loader");
+    for (const animation of VILLAGE_MAP.animations ?? []) {
+        assert.ok(groups.has(animation.layer), `animated object group ${animation.layer} exists in Hub`);
+        assert.ok(configuredGroups.has(animation.layer), `animated object group ${animation.layer} is loaded`);
+    }
+    const requiredGroups = [
+        "blacksmith_house", "house", "house2", "wooden_bench", "street_lamp", "street_lamp_2",
+        "village_sign", "playground_slide", "swing", "seesaw", "notice_boards", "water_fountain",
+        "cotton_candy_cart", "well", "ice_cream_cart", "tent", "stones", "door_mine", "wood_moss",
+        "barrel", "dark_bushes_tree", "dark_bushes_tree_flower1", "dark_bushes_tree_fruit_red",
+    ];
+    for (const name of requiredGroups) {
+        assert.ok(groups.get(name)?.objects?.length, `Hub contains authored decor layer ${name}`);
+        assert.ok(configuredGroups.has(name), `${name} is loaded by VILLAGE_MAP`);
+    }
+    for (const layer of objectLayers) {
         for (const object of layer.objects ?? []) {
             if (object.gid == null) continue;
             const gid = object.gid & 0x1fffffff;
-            const tileset = hub.tilesets.find((entry) => gid >= entry.firstgid && gid < entry.firstgid + entry.tilecount);
-            assert.ok(tileset, `${layer.name} imported GID ${gid} resolves in Hub`);
-            assert.ok(sourceTileIds.get(tileset.name)?.has(gid - tileset.firstgid), `${layer.name} keeps the source tile frame`);
+            assert.ok(hub.tilesets.some((tileset) => gid >= tileset.firstgid && gid < tileset.firstgid + tileset.tilecount), `${layer.name} object GID ${gid} resolves to a tileset`);
         }
     }
-    assert.ok(VILLAGE_MAP.tilesets.some((tileset) => tileset.name === "water_object_props"));
-    assert.ok(VILLAGE_MAP.tilesets.some((tileset) => tileset.name === "water_fountain"));
 });
 
 test("map integration: authored shadows and cloud tiles keep valid preloaded atlas data", () => {

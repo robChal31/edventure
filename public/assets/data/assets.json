@@ -451,6 +451,42 @@
         }
       },
       {
+        "type": "spritesheet",
+        "key": "STONES",
+        "url": "Objects/Exterior/Mine and Dungeon/stone with minerals2.png",
+        "frameConfig": {
+          "frameWidth": 32,
+          "frameHeight": 16
+        }
+      },
+      {
+        "type": "spritesheet",
+        "key": "DOOR_MINE",
+        "url": "Objects/Exterior/Mine and Dungeon/Mine/Door Mine.png",
+        "frameConfig": {
+          "frameWidth": 32,
+          "frameHeight": 32
+        }
+      },
+      {
+        "type": "spritesheet",
+        "key": "WOOD_MOSS",
+        "url": "Objects/Exterior/Mine and Dungeon/wood moss.png",
+        "frameConfig": {
+          "frameWidth": 32,
+          "frameHeight": 32
+        }
+      },
+      {
+        "type": "spritesheet",
+        "key": "BARREL",
+        "url": "Objects/Exterior/Village Barrels.png",
+        "frameConfig": {
+          "frameWidth": 32,
+          "frameHeight": 32
+        }
+      },
+      {
         "type": "image",
         "key": "SOIL_AND_WET_SOIL",
         "url": "Tileset/Tilled Soil and wet soil.png"

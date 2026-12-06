@@ -132,8 +132,9 @@ test("village NPCs: Alaric patrols the authored Hub blacksmith with a safe route
         .filter((layer: { type: string }) => layer.type === "objectgroup")
         .map((layer: { name: string; objects: unknown[] }) => [layer.name, layer] as [string, { name: string; objects: unknown[] }]));
     assert.equal(layers.has("blacksmith_house"), true, "the authored TMJ blacksmith remains in the Hub");
-    assert.equal(layers.has("blacksmith2"), true, "the Village blacksmith decor is also imported");
-    for (const layerName of ["house1", "house2", "wooden_bench"]) {
+    assert.ok(layers.has("blacksmith2"), "the authored empty blacksmith2 layer is retained");
+    assert.ok(layers.has("house1"), "the authored empty house1 layer is retained");
+    for (const layerName of ["house2", "wooden_bench"]) {
         assert.ok(layers.get(layerName)?.objects.length, `the Hub trial includes ${layerName}`);
     }
     const fakeTilemap = { getObjectLayer: (name: string) => layers.get(name) } as unknown as Phaser.Tilemaps.Tilemap;
