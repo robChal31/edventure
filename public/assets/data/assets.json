@@ -930,5 +930,74 @@
         "atlasURL": "red_frog_animation.json"
       }
     ]
+  },
+  {
+    "path": "assets/images/farm asset pack/Animals/Forest/Deer/Female",
+    "files": [
+      {
+        "type": "aseprite",
+        "key": "DEER_FEMALE_IDLE",
+        "textureURL": "Idle.png",
+        "atlasURL": "Idle.aseprite.json"
+      },
+      {
+        "type": "aseprite",
+        "key": "DEER_FEMALE_WALK",
+        "textureURL": "Walk.png",
+        "atlasURL": "Walk.aseprite.json"
+      }
+    ]
+  },
+  {
+    "path": "assets/images/farm asset pack/Animals/Forest/Deer/Male",
+    "files": [
+      {
+        "type": "aseprite",
+        "key": "DEER_MALE_IDLE",
+        "textureURL": "Idle.png",
+        "atlasURL": "Idle.aseprite.json"
+      },
+      {
+        "type": "aseprite",
+        "key": "DEER_MALE_WALK",
+        "textureURL": "Walk.png",
+        "atlasURL": "Walk.aseprite.json"
+      }
+    ]
+  },
+  {
+    "path": "assets/images/farm asset pack/Animals/Farm/Sheep",
+    "files": [
+      {
+        "type": "aseprite",
+        "key": "SHEEP_BABY",
+        "textureURL": "Baby Sheep .png",
+        "atlasURL": "Baby Sheep.aseprite.json"
+      },
+      {
+        "type": "aseprite",
+        "key": "SHEEP_FEMALE",
+        "textureURL": "Sheep Female.png",
+        "atlasURL": "Sheep Female.aseprite.json"
+      },
+      {
+        "type": "aseprite",
+        "key": "SHEEP_FEMALE_2",
+        "textureURL": "Sheep Female 2.png",
+        "atlasURL": "Sheep Female 2.aseprite.json"
+      },
+      {
+        "type": "aseprite",
+        "key": "SHEEP_MALE",
+        "textureURL": "Sheep Male.png",
+        "atlasURL": "Sheep Male.aseprite.json"
+      },
+      {
+        "type": "aseprite",
+        "key": "SHEEP_MALE_2",
+        "textureURL": "Sheep Male 2.png",
+        "atlasURL": "Sheep Male 2.aseprite.json"
+      }
+    ]
   }
 ]

@@ -1,11 +1,13 @@
 import Phaser from "phaser";
 import { Player } from "../game-objects/player/player";
+import { WanderingNpc } from "../game-objects/npc/wandering-npc";
 import { WorldMap } from "../world/world-map";
 import { WorldObject } from "../world/world-object";
 import { WORLD_CONFIG } from "../config/world-config";
 import { DEPTH_CONFIG } from "../config/depth-config";
 import { getOpaqueBounds } from "../common/texture/opaque-bounds";
 import { readTiledCollisionRectangles } from "../world/tiled-collision";
+import { uniquePairs } from "./unique-pairs";
 
 export class CollisionSystem {
     #tiledBodies: Phaser.GameObjects.Rectangle[] = [];
@@ -16,11 +18,12 @@ export class CollisionSystem {
         private worldMap: WorldMap,
         private objects: readonly WorldObject[],
         private animationSprites: readonly Phaser.GameObjects.Sprite[] = [],
-        private additionalActors: readonly Phaser.Physics.Arcade.Sprite[] = []
+        private additionalActors: readonly WanderingNpc[] = [],
+        private wildlifeActors: readonly WanderingNpc[] = []
     ) {}
 
     #actors(): Phaser.Physics.Arcade.Sprite[] {
-        return [this.player, ...this.additionalActors];
+        return [this.player, ...this.additionalActors, ...this.wildlifeActors];
     }
 
     #collideActorsWith(body: Phaser.GameObjects.GameObject): void {
@@ -41,7 +44,14 @@ export class CollisionSystem {
     }
 
     #setupActorCollision(): void {
-        this.additionalActors.forEach((actor) => this.scene.physics.add.collider(this.player, actor));
+        const wanderers = [...this.additionalActors, ...this.wildlifeActors];
+        wanderers.forEach((actor) => this.scene.physics.add.collider(this.player, actor));
+        uniquePairs(wanderers).forEach(([first, second]) => {
+            this.scene.physics.add.collider(first, second, () => {
+                first.reactToNpcCollision(second);
+                second.reactToNpcCollision(first);
+            });
+        });
     }
 
     #setupTiledCollision(): void {

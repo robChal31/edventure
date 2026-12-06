@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import { useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { useI18n } from "@/i18n/provider";
 import LanguageFlag from "@/components/ui/language-flag";
 import type { MusicState } from "@/game/common/audio/map-music";
@@ -10,6 +10,8 @@ type GameMenuProps = {
     onOpenChange: (open: boolean) => void;
     /** Temporarily yield to the refresh/save choices without losing menu or question state. */
     suspended?: boolean;
+    /** Student name, class, and sign-out action live inside the hamburger dialog. */
+    account?: ReactNode;
     help: { label: "Help" | "Guide"; onClick: () => void };
     leave?: { label: string; onClick: () => void };
     music: MusicState;
@@ -20,7 +22,7 @@ type GameMenuProps = {
 };
 
 /** One corner button. Guide, language/music and Save / exit only appear inside its panel. */
-export default function GameMenu({ open, onOpenChange, suspended = false, help, leave, music, onMusicChange, footstepsEnabled, onFootstepsChange, saveError = false }: GameMenuProps) {
+export default function GameMenu({ open, onOpenChange, suspended = false, account, help, leave, music, onMusicChange, footstepsEnabled, onFootstepsChange, saveError = false }: GameMenuProps) {
     const { locale, setLocale, t } = useI18n();
     const trigger = useRef<HTMLButtonElement>(null);
     const dialog = useRef<HTMLDialogElement>(null);
@@ -81,6 +83,7 @@ export default function GameMenu({ open, onOpenChange, suspended = false, help, 
                 <button type="button" onClick={() => onOpenChange(false)} aria-label={t("Close menu")}
                     className="flex h-11 w-11 items-center justify-center rounded-lg text-xl text-slate-200 hover:bg-slate-700">×</button>
             </header>
+            {account && <div className="border-b-2 border-slate-700 px-4 py-3">{account}</div>}
             <div className="space-y-4 px-4 py-4">
                 <button type="button" onClick={() => selectAction(help.onClick)} aria-label={t(help.label === "Guide" ? "Replay instructions" : "Help")}
                     className="game-menu-guide pixel-btn min-h-11 w-full rounded-lg bg-sky-700 px-3 py-2 font-pixel text-[10px] text-sky-50">? {t(help.label)}</button>

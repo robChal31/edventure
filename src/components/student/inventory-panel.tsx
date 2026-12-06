@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n/provider";
 import type { InventoryItems } from "@/game/inventory/inventory";
-import { ITEM_DEFINITIONS } from "@/game/inventory/inventory";
+import { INVENTORY_UI_SHEET, ITEM_DEFINITIONS } from "@/game/inventory/inventory";
 import Modal from "@/components/ui/modal";
 
 export function ItemIcon() {
@@ -19,18 +19,28 @@ export default function InventoryPanel({ items, open, onOpenChange, visible = tr
     return <>
         <button hidden={!visible} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => onOpenChange(true)}
             aria-label={t("Inventory: {count} wood logs", { count: items.wood })} title={t("Inventory")}
-            className="inventory-button pixel-panel rounded-xl bg-slate-900/95 px-3 py-2 text-amber-100">
-            <span className="flex items-center justify-center gap-2"><ItemIcon /><span aria-live="polite" className="font-pixel text-[10px]">{items.wood}</span></span>
-            <span className="text-[10px]">{t("Inventory")}</span>
-        </button>
-        <Modal open={open} title={t("Your inventory")} onClose={() => onOpenChange(false)}>
-            <p className="mb-4 text-sm text-slate-300">{t("Click dropped logs in the world to put them in your bag. Collecting is optional and never changes your quiz score.")}</p>
-            <div className="flex items-center gap-4 rounded-xl border-2 border-amber-700/50 bg-amber-950/40 p-4">
+            className="inventory-button">
+            <span className="inventory-button-slot" aria-hidden="true" style={{ backgroundImage: `url("${INVENTORY_UI_SHEET}")` }}>
                 <ItemIcon />
-                <div><p className="font-bold text-amber-100">{t("Wood logs")}</p><p className="mt-1 text-xs text-slate-400">{t("Collected from trees and bushes")}</p></div>
-                <span className="ml-auto font-pixel text-lg text-amber-300" data-testid="inventory-wood">{items.wood}</span>
+                <span className="inventory-button-count">{items.wood}</span>
+            </span>
+            <span className="inventory-button-label">{t("Inventory")}</span>
+            <span className="sr-only" aria-live="polite">{t("Inventory: {count} wood logs", { count: items.wood })}</span>
+        </button>
+        <Modal open={open} title={t("Your inventory")} onClose={() => onOpenChange(false)} panelClassName="inventory-modal-panel">
+            <p className="inventory-intro">{t("Click dropped logs in the world to put them in your bag. Collecting is optional and never changes your quiz score.")}</p>
+            <div className="inventory-log-card">
+                <div role="img" aria-label={t("Inventory: {count} wood logs", { count: items.wood })}
+                    className="inventory-log-panel" style={{ backgroundImage: `url("${INVENTORY_UI_SHEET}")` }}>
+                    <ItemIcon />
+                    <span className="inventory-log-count" aria-hidden="true" data-testid="inventory-wood">{items.wood}</span>
+                </div>
+                <div className="inventory-log-copy">
+                    <p className="inventory-log-title">{t("Wood logs")}</p>
+                    <p className="inventory-log-description">{t("Collected from trees and bushes")}</p>
+                </div>
             </div>
-            <p className="mt-4 text-xs text-slate-400">{t("Your bag follows you between maps. Student items are saved on this browser; previews are temporary.")}</p>
+            <p className="inventory-note">{t("Your bag follows you between maps. Student items are saved on this browser; previews are temporary.")}</p>
         </Modal>
     </>;
 }

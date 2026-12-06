@@ -14,6 +14,8 @@ export const DEPTH_CONFIG = {
     WATER_SURFACE: 1.5,
     /** Tile layers drawn over water: bridges, piers, docks. */
     OVER_WATER: 2,
+    /** Cool, low-contrast atmosphere drawn above the world and below gameplay effects/UI. */
+    OVERCAST: 8000,
     /** Things flying through the air (a caught fish, splash drops). */
     AIRBORNE: 9000,
     /** World-space UI: "!" bubbles, floating score text. */

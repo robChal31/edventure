@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { addItem, EMPTY_INVENTORY, isItemId, readInventoryItems } from "../src/game/inventory/inventory";
+import { addItem, EMPTY_INVENTORY, INVENTORY_UI_SHEET, isItemId, readInventoryItems } from "../src/game/inventory/inventory";
 import { collectItem, inventoryStore, sanitizeInventory } from "../src/lms/repositories/inventory-repository";
 import { BushLifecycle, BUSH_CHOPS } from "../src/game/game-objects/bush-lifecycle";
 import { BREEZE_CONFIG } from "../src/game/world/breeze-config";
@@ -15,6 +15,18 @@ before(() => Object.defineProperty(globalThis, "window", { configurable: true, v
     localStorage: { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) },
 } }));
 after(() => { if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow); else Reflect.deleteProperty(globalThis, "window"); });
+
+test("inventory UI: the original inventory sheet frames the count and keeps wood art in the foreground", () => {
+    const sheet = readFileSync(`public${INVENTORY_UI_SHEET}`);
+    assert.equal(sheet.readUInt32BE(16), 112);
+    assert.equal(sheet.readUInt32BE(20), 112);
+    const panel = readFileSync("src/components/student/inventory-panel.tsx", "utf8");
+    const styles = readFileSync("src/app/globals.css", "utf8");
+    assert.ok(panel.includes("INVENTORY_UI_SHEET"));
+    assert.ok(panel.includes("<ItemIcon />"));
+    assert.ok(styles.includes("background-size: 224px 224px; background-position: 0 -64px"));
+    assert.ok(styles.includes("background-size: 224px 224px; background-position: 0 -128px"));
+});
 
 test("inventory: pickups make immutable, finite integer stacks of real items only", () => {
     assert.ok(isItemId("wood")); assert.equal(isItemId("__proto__"), false); assert.equal(isItemId("frogs"), false);

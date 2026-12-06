@@ -150,6 +150,6 @@ test("smooth clamped camera integration: all maps initialize after the player wi
     }
     assert.ok(readFileSync("src/game/world/world-map.ts", "utf8").includes("this.scene.physics.world.setBounds"));
     const collision = readFileSync("src/game/systems/collision-system.ts", "utf8");
-    assert.ok(collision.includes("return [this.player, ...this.additionalActors]"));
+    assert.ok(collision.includes("return [this.player, ...this.additionalActors, ...this.wildlifeActors]"));
     assert.ok(collision.includes("this.#actors().forEach((actor) => actor.setCollideWorldBounds(true))"));
 });

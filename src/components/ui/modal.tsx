@@ -10,6 +10,7 @@ type ModalProps = {
     children: ReactNode;
     footer?: ReactNode;
     size?: "md" | "lg" | "xl";
+    panelClassName?: string;
 };
 
 // Open modals, top-most last — Esc only closes the top one.
@@ -29,6 +30,7 @@ export default function Modal({
     children,
     footer,
     size = "md",
+    panelClassName = "",
 }: ModalProps) {
     const { t } = useI18n();
     const titleId = useId();
@@ -62,7 +64,7 @@ export default function Modal({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={titleId}
-                className={`lw-pop-in pixel-panel flex max-h-[94dvh] w-full ${WIDTHS[size]} flex-col overflow-hidden rounded-xl border-slate-950 bg-slate-900`}
+                className={`lw-pop-in pixel-panel flex max-h-[94dvh] w-full ${WIDTHS[size]} flex-col overflow-hidden rounded-xl border-slate-950 bg-slate-900 ${panelClassName}`}
             >
                 <div className="flex items-center justify-between gap-4 border-b-2 border-slate-800 bg-slate-950/60 px-5 py-3">
                     <h2 id={titleId} className="font-pixel text-xs text-amber-300 sm:text-sm">
