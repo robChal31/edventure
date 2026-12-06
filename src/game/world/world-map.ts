@@ -40,10 +40,19 @@ export class WorldMap {
         });
         const tilesets = definitions
             .map((tilesetDefinition) => {
-                return this.#map.addTilesetImage(
+                const tileset = this.#map.addTilesetImage(
                     tilesetDefinition.name,
                     tilesetDefinition.assetKey
                 );
+
+                if (tileset && tilesetDefinition.tileOffset) {
+                    tileset.tileOffset.set(
+                        tilesetDefinition.tileOffset.x ?? tileset.tileOffset.x,
+                        tilesetDefinition.tileOffset.y ?? tileset.tileOffset.y
+                    );
+                }
+
+                return tileset;
             })
             .filter(
                 (tileset): tileset is Phaser.Tilemaps.Tileset =>

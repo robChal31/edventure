@@ -28,7 +28,9 @@ export const VILLAGE_MAP: WorldMapDefinition = {
         { name: "water_fountain", assetKey: ASSET_KEYS.WATER_FOUNTAIN },
         { name: "bushes_tree", assetKey: ASSET_KEYS.BUSHES },
         { name: "stairs", assetKey: ASSET_KEYS.STAIRS },
-        { name: "bridge", assetKey: ASSET_KEYS.BRIDGE },
+        // Phaser anchors oversized tile-layer images at the cell top; move the
+        // 80×64 bridge up to Tiled's bottom-aligned position on 16×16 cells.
+        { name: "bridge", assetKey: ASSET_KEYS.BRIDGE, tileOffset: { y: 48 } },
         { name: "water_object_props", assetKey: ASSET_KEYS.WATER_OBJECT_PROPS },
         { name: "sandbox", assetKey: ASSET_KEYS.SANDBOX },
         { name: "water_box", assetKey: ASSET_KEYS.WATER_BOX },
