@@ -21,8 +21,6 @@ export default function StudentBadge({
                     {student.className && <span>{t("Class")}{" "}{student.className}</span>}
                     <button
                         type="button"
-                        tabIndex={-1}
-                        onMouseDown={(e) => e.preventDefault()}
                         onClick={onSignOut}
                         className="text-sky-300 underline-offset-2 hover:underline"
                     >{t("Sign out")}</button>

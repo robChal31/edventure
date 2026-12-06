@@ -3,6 +3,7 @@ import { createPlayerFishingAnimations } from "../game-objects/player/player-fis
 import { SCENE_KEYS } from "./scene-keys";
 import { createCatchingBugsAnimations } from "../activities/catching-bugs/catching-bugs-assets";
 import { createSerenadeAnimations } from "../activities/forest-serenade/serenade-assets";
+import { createAnimalAnimations } from "../world/animal-animations";
 import Phaser from "phaser";
 import { WORLD_MAPS } from "../world/maps/map-registry";
 import type { GameEvent } from "../game-options";
@@ -55,5 +56,6 @@ export class PreloadScene extends Phaser.Scene {
         this.anims.createFromAseprite(ASSET_KEYS.WATER_STONE_RIPPLE2_ANIMATION);
         this.anims.createFromAseprite(ASSET_KEYS.WATER_STONE_RIPPLE3_ANIMATION);
         this.anims.createFromAseprite(ASSET_KEYS.WATER_FOUNTAIN_ANIMATION);
+        createAnimalAnimations(this);
     }
 }

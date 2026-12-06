@@ -1,3 +1,5 @@
+export const INVENTORY_UI_SHEET = "/assets/images/farm asset pack/UI/Inventory/inventory.png";
+
 export const ITEM_DEFINITIONS = {
     wood: { label: "Wood logs", icon: "/assets/images/farm asset pack/Icons/RPG icons/Extras/Wood.png", frame: { x: 0, y: 0, width: 16, height: 16 }, sheet: { width: 64, height: 48 } },
 } as const;

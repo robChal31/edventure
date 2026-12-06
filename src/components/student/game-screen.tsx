@@ -31,6 +31,8 @@ import type { CricketChaseState } from "@/game/activities/catching-bugs/cricket-
 import InventoryPanel from "./inventory-panel";
 import type { InventoryItems } from "@/game/inventory/inventory";
 import { EQUIPMENT, defaultEquipment, type EquipmentState } from "@/game/equipment/equipment";
+import HubClock from "./hub-clock";
+import { HUB_MAP_ID } from "@/game/world/maps/map-registry";
 
 export type HubControls = {
     ready: boolean;
@@ -68,6 +70,7 @@ export default function GameScreen({ initialQuiz, playerName, renderHub, badge, 
     const [music, setMusic] = useState<MusicState>({ available: false, enabled: true, playing: false });
     const [footstepsEnabled, setFootstepsEnabled] = useState(true);
     const [mapId, setMapId] = useState<MapId | null>(null);
+    const [hubClock, setHubClock] = useState<Extract<GameEvent, { type: "hub:clock" }> | null>(null);
     const [activityId, setActivityId] = useState<ActivityId | null>(null);
     const [travelling, setTravelling] = useState(false);
     const [phase, setPhase] = useState<ActivityPhase>("idle");
@@ -163,9 +166,11 @@ export default function GameScreen({ initialQuiz, playerName, renderHub, badge, 
             case "fishing:reel": setReel(event.state); break;
             case "serenade:rhythm": setRhythm(event.state); break;
             case "cricket:chase": setChase(event.state); break;
+            case "hub:clock": setHubClock(event); break;
             case "game:ready": setReady(true); break;
             case "map:loaded": {
                 resetActivityUi(); setMapId(event.mapId); setActivityId(event.activityId); setTravelling(false); setLeaveAction(null);
+                if (event.mapId !== HUB_MAP_ID) setHubClock(null);
                 if (event.activityId) {
                     if (!run.current && live.current.initialQuiz) run.current = { id: createId("run"), startedAt: new Date().toISOString(), quiz: live.current.initialQuiz, resumed: false };
                     completed.current = false;
@@ -321,12 +326,10 @@ export default function GameScreen({ initialQuiz, playerName, renderHub, badge, 
 
     return <div className="relative h-full w-full overflow-hidden bg-[#edf9fb]">
         <PhaserGame options={gameOptions} onReady={handleReady} />
+        {isHub && !travelling && hubClock && <HubClock minutesOfDay={hubClock.minutesOfDay} phase={hubClock.phase} />}
         {!mapId && <div className="absolute inset-0"><WorldLoading progress={loading} /></div>}
         {ribbon && <div className="pointer-events-none absolute left-1/2 top-2 z-10 -translate-x-1/2 rounded-md bg-violet-600/90 px-3 py-1 font-pixel text-[9px] text-white shadow">{t(ribbon)}</div>}
-        {isHub && !travelling && <>
-            {badge && <div className="game-hub-header pointer-events-auto absolute left-2 top-2 max-w-[calc(100%-76px)] sm:left-3 sm:top-3">{badge}</div>}
-            {!resumeCandidate && renderHub && <HubOverlay renderHub={renderHub} controls={hubControls} />}
-        </>}
+        {isHub && !travelling && !resumeCandidate && renderHub && <HubOverlay renderHub={renderHub} controls={hubControls} />}
         {activityId && !travelling && <ActivityHud roomName={activeQuiz ? systemQuestText(activeQuiz.id, "name", activeQuiz.name, t) : t(activity.label)}
             questionNumber={hud.questionNumber} total={hud.total} answered={hud.answered} round={hud.round} rounds={hud.rounds} mode={hud.mode} />}
         {prompt && !summary && !current && !rhythm && !chase && !travelling && <div className="equipment-prompt pointer-events-none absolute inset-x-0 z-10 flex justify-center px-3">
@@ -357,6 +360,7 @@ export default function GameScreen({ initialQuiz, playerName, renderHub, badge, 
             primary={hasHub ? { label: "🏡 BACK TO VILLAGE", onClick: () => controller?.returnToHub() } : { label: "▶ PLAY AGAIN", onClick: restartQuiz }}
             secondary={hasHub ? { label: activity.copy.playAgainLabel, onClick: restartQuiz } : { label: exit.label, onClick: exit.onExit }} />}
         {mapId && !travelling && !summary && <GameMenu open={menuOpen} onOpenChange={setMenuOpen} suspended={Boolean(leaveAction) || guideOpen || helpOpen}
+            account={badge}
             help={{ label: activityId ? "Guide" : "Help", onClick: () => setHelpOpen(true) }}
             leave={activityId ? { label: progress ? "Save / exit" : exit.label, onClick: () => setLeaveAction(hasHub ? "hub" : "exit") } : undefined}
             music={music} onMusicChange={enabled => controller?.setMusicEnabled(enabled)}

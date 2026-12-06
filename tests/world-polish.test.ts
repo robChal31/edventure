@@ -282,6 +282,7 @@ test("Hub: export the authored map and wire every tile/object layer and tileset 
         "village_sign", "playground_slide", "swing", "seesaw", "notice_boards", "water_fountain",
         "cotton_candy_cart", "well", "ice_cream_cart", "tent", "stones", "door_mine", "wood_moss",
         "barrel", "dark_bushes_tree", "dark_bushes_tree_flower1", "dark_bushes_tree_fruit_red",
+        "bushes_tree_flower1", "bushes_tree_fruit_red", "deer_zone", "sheep_zone",
     ];
     for (const name of requiredGroups) {
         assert.ok(groups.get(name)?.objects?.length, `Hub contains authored decor layer ${name}`);

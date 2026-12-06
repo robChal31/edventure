@@ -11,6 +11,7 @@ import type { FishingReelInput, FishingReelState } from "./activities/fishing/re
 import type { SerenadeRhythmInput, SerenadeRhythmState } from "./activities/forest-serenade/serenade-rhythm";
 import type { CricketChaseInput, CricketChaseState } from "./activities/catching-bugs/cricket-chase";
 import type { MapId } from "./world/maps/map-registry";
+import type { DayPhase } from "./world/day-night-cycle";
 
 import type { MusicState } from "./common/audio/map-music";
 import type { EquipmentId, EquipmentState } from "./equipment/equipment";
@@ -74,6 +75,8 @@ export type GameEvent =
     | { type: "fishing:reel"; state: FishingReelState | null }
     | { type: "serenade:rhythm"; state: SerenadeRhythmState | null }
     | { type: "cricket:chase"; state: CricketChaseState | null }
+    /** Display clock for the Hub's continuously advancing in-game day. */
+    | { type: "hub:clock"; minutesOfDay: number; phase: DayPhase }
     /** A map finished loading (first boot or after travelling). */
     | {
           type: "map:loaded";
