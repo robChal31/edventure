@@ -58,7 +58,9 @@ export class WorldObjectFactory {
             return null;
         }
 
-        const asset = ASSET_KEYS[
+        // Use the texture actually attached to this map tileset. Its Tiled name
+        // does not always match the cache key (Hub `bushes_tree` uses `BUSHES`).
+        const asset = tileset.image?.key ?? ASSET_KEYS[
             tileset.name.toUpperCase() as keyof typeof ASSET_KEYS
         ];
 

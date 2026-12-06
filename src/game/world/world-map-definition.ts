@@ -4,6 +4,8 @@ import type { Facing } from "../common/types";
 export type WorldMapTileset = {
     name: string;
     assetKey: string;
+    /** Optional Phaser tileset render offset, in source-image pixels. */
+    tileOffset?: { x?: number; y?: number };
 };
 
 /**

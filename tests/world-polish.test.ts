@@ -200,7 +200,7 @@ test("Hub: load the authored map and every pine, birch, and mahogany object as a
 
 test("Hub: export the authored map and wire every tile/object layer and tileset to runtime", () => {
     type TileObject = { id?: number; gid?: number };
-    type Tileset = { name: string; firstgid: number; tilecount: number };
+    type Tileset = { name: string; firstgid: number; tilecount: number; tileheight: number };
     type MapLayer = { id: number; name: string; type: string; objects?: TileObject[]; data?: number[] };
     type AssetFile = {
         key: string; type: string; url?: string;
@@ -260,6 +260,13 @@ test("Hub: export the authored map and wire every tile/object layer and tileset 
     assert.ok(tileLayerByName.get("road")?.data?.some((gid) => gid > 0), "keep the authored road markings");
     assert.ok(tileLayerByName.get("path")?.data?.some((gid) => gid > 0), "keep the authored path markings");
     assert.ok(tileLayerByName.get("bridge")?.data?.some((gid) => gid > 0), "keep the authored bridge crossing");
+    const bridgeTileset = hub.tilesets.find((tileset) => tileset.name === "bridge");
+    assert.ok(bridgeTileset, "Hub has its authored bridge tileset");
+    assert.equal(
+        VILLAGE_MAP.tilesets.find((tileset) => tileset.name === "bridge")?.tileOffset?.y,
+        bridgeTileset.tileheight - hub.tileheight,
+        "Phaser offsets the oversized bridge up by the difference between tile and map cell heights"
+    );
 
     const objectLayers = hub.layers.filter((layer) => layer.type === "objectgroup");
     const groups = new Map(objectLayers.map((layer) => [layer.name, layer]));
