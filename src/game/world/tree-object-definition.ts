@@ -5,6 +5,7 @@ const LEGACY_TREE_LAYER_TYPES: Readonly<Record<string, string>> = {
     large_green_pine_tree: "pine_tree_large",
     large_green_pine_tree_wither: "no_leaf_pine",
     small_green_pine_tree: "pine_tree_small",
+    medium_green_pine_tree: "pine_tree_medium",
     large_birch_tree: "birch_tree_large",
 };
 
