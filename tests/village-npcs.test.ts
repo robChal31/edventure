@@ -68,7 +68,7 @@ function readAsepriteTags(path: string): { frameCount: number; tags: AsepriteTag
 }
 
 test("village: player spawns centered immediately outside the school in the authored Hub map", () => {
-    const map = JSON.parse(readFileSync("public/assets/images/levels/world/hub.tmj", "utf8"));
+    const map = JSON.parse(readFileSync("public/assets/images/levels/world/hub.json", "utf8"));
     const school = map.layers.find((layer: { name: string }) => layer.name === "school").objects[0];
     assert.ok(Math.abs(VILLAGE_MAP.spawn!.x - (school.x + school.width / 2)) < 0.1);
     assert.ok(Math.abs(VILLAGE_MAP.spawn!.y - school.y) < 0.1);
@@ -127,7 +127,7 @@ test("village NPCs: Alaric patrols by his original shop while Alex and Manu keep
 });
 
 test("village NPCs: Alaric patrols the authored Hub blacksmith with a safe route", () => {
-    const map = JSON.parse(readFileSync("public/assets/images/levels/world/hub.tmj", "utf8"));
+    const map = JSON.parse(readFileSync("public/assets/images/levels/world/hub.json", "utf8"));
     const layers = new Map<string, { name: string; objects: unknown[] }>(map.layers
         .filter((layer: { type: string }) => layer.type === "objectgroup")
         .map((layer: { name: string; objects: unknown[] }) => [layer.name, layer] as [string, { name: string; objects: unknown[] }]));

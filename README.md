@@ -470,12 +470,13 @@ beach map), **Catching Bugs** (farm), and **Forest Serenade** (`deep_forest`).
 
 ### Village residents & character Aseprite exports
 
-- Hub Village memakai `world/hub.tmj` sebagai peta utama: ukuran 70×47, terrain,
-  jalan setapak, sungai, tebing, jembatan, sekolah, dan seluruh objek yang sudah
-  dibuat tetap berasal dari map authored ini. Dekorasi tambahan dari `hub.json`
-  digabung sebagai object layers tanpa mengganti tile layers, dengan GID dan ID
-  Tiled yang dipetakan ulang agar tidak bentrok. Pemain mulai tepat di depan
-  sekolah dan menghadap ke pintunya; Alaric berpatroli di depan blacksmith Hub.
+- Map runtime Hub memakai `world/hub.json`, diekspor dari map authored
+  `world/hub.tmj` (arah sumber → runtime adalah TMJ → JSON). TMJ tetap menjadi
+  sumber yang diedit. Ukuran 70×47, terrain, jalan setapak, sungai, tebing,
+  jembatan, sekolah, dan seluruh objek authored dipertahankan; dekorasi Village
+  tambahan tetap ada sebagai object layers dengan GID dan ID Tiled yang valid.
+  Pemain mulai tepat di depan sekolah dan menghadap ke pintunya; Alaric
+  berpatroli di depan blacksmith Hub.
   Alex dan Manu punya rute berbeda di plaza sekolah. Mereka berjalan sebentar lalu
   memainkan animasi idle dengan jeda panjang dan berbeda-beda (sekitar 6–12 detik)
   sebelum melanjutkan. NPC berhenti saat dialog/menu mengunci pemain dan bertabrakan

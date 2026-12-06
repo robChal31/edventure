@@ -603,7 +603,7 @@
       {
         "type": "tilemapTiledJSON",
         "key": "WORLD_MAP",
-        "url": "world/hub.tmj"
+        "url": "world/hub.json"
       },
       {
         "type": "tilemapTiledJSON",
