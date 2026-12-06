@@ -570,7 +570,7 @@
       {
         "type": "tilemapTiledJSON",
         "key": "WORLD_MAP",
-        "url": "world/system_map.json"
+        "url": "world/hub.json"
       },
       {
         "type": "tilemapTiledJSON",

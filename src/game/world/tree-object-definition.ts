@@ -1,6 +1,13 @@
 type TiledTreeObject = { type?: string; class?: string; properties?: unknown };
 export const TREE_SPECIES = ["mahogany", "maple", "birch", "pine"] as const;
 
+const LEGACY_TREE_LAYER_TYPES: Readonly<Record<string, string>> = {
+    large_green_pine_tree: "pine_tree_large",
+    large_green_pine_tree_wither: "no_leaf_pine",
+    small_green_pine_tree: "pine_tree_small",
+    large_birch_tree: "birch_tree_large",
+};
+
 /** Layer-based legacy maps and explicit Tiled tree classes use the same definition/factory. */
 export function resolveTreeObjectType(layer: string, object: TiledTreeObject): string | null {
     const properties = new Map<string, unknown>();
@@ -20,7 +27,10 @@ export function resolveTreeObjectType(layer: string, object: TiledTreeObject): s
         return ["small", "medium", "large"].includes(String(variant)) ? `${species}_tree_${variant}` : null;
     }
     for (const value of [declared, layer]) {
-        if (value && /^(?:(?:chopped_|no_leaf_|dark_green_|orange_)?(?:mahogany|maple|birch|pine))(?:_tree)?(?:_(?:small|medium|large))?$/.test(value)) return value;
+        if (!value) continue;
+        const legacyType = LEGACY_TREE_LAYER_TYPES[value];
+        if (legacyType) return legacyType;
+        if (/^(?:(?:chopped_|no_leaf_|dark_green_|orange_)?(?:mahogany|maple|birch|pine))(?:_tree)?(?:_(?:small|medium|large))?$/.test(value)) return value;
     }
     return null;
 }
