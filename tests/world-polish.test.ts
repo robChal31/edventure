@@ -131,14 +131,14 @@ test("maps: all authored choppable tree/wood objects declare resolvable Tiled cl
 });
 
 test("Hub: load the authored map and every pine, birch, and mahogany object as a defined tree", () => {
-    const mapPath = "public/assets/images/levels/world/hub.tmj";
+    const mapPath = "public/assets/images/levels/world/hub.json";
     const raw = JSON.parse(readFileSync(mapPath, "utf8"));
     const pack = JSON.parse(readFileSync("public/assets/data/assets.json", "utf8")) as {
         path: string; files: { key: string; type: string; url?: string }[];
     }[];
     const mapAsset = pack.flatMap((group) => group.files.map((file) => ({ ...file, path: group.path })))
         .find((asset) => asset.key === "WORLD_MAP");
-    assert.equal(mapAsset?.url, "world/hub.tmj");
+    assert.equal(mapAsset?.url, "world/hub.json");
     assert.ok(existsSync("public/assets/images/levels/world/system_map.json"), "the original Village map remains available for rollback");
 
     const objectLayers = raw.layers.filter((layer: { type: string }) => layer.type === "objectgroup");
@@ -206,13 +206,14 @@ test("hub Village decor: import the blacksmith, houses and props with remapped, 
     type TileObject = { id?: number; gid?: number };
     type Tileset = { name: string; firstgid: number; tilecount: number };
     type MapLayer = { id: number; name: string; type: string; objects?: TileObject[]; data?: number[] };
-    const hub = JSON.parse(readFileSync("public/assets/images/levels/world/hub.tmj", "utf8")) as {
+    const hub = JSON.parse(readFileSync("public/assets/images/levels/world/hub.json", "utf8")) as {
         width: number; height: number; tilewidth: number; tileheight: number;
         nextlayerid: number; nextobjectid: number; tilesets: Tileset[]; layers: MapLayer[];
     };
-    const source = JSON.parse(readFileSync("public/assets/images/levels/world/hub.json", "utf8")) as {
+    const source = JSON.parse(readFileSync("public/assets/images/levels/world/hub.tmj", "utf8")) as {
         tilesets: Tileset[]; layers: MapLayer[];
     };
+    assert.deepEqual(hub, source, "runtime hub.json is exported from the latest authored hub.tmj");
     assert.equal(hub.width, 70, "keep the authored Hub map width");
     assert.equal(hub.height, 47, "keep the authored Hub map height");
     const layerIds = hub.layers.map((layer) => layer.id);
@@ -243,7 +244,7 @@ test("hub Village decor: import the blacksmith, houses and props with remapped, 
     assert.equal(importedLayers.reduce((total, layer) => total + (layer.objects?.length ?? 0), 0), 44);
     for (const layer of importedLayers) {
         const sourceLayer = source.layers.find((entry) => entry.name === layer.name);
-        assert.ok(sourceLayer, `${layer.name} is copied from the previous hub.json export`);
+        assert.ok(sourceLayer, `${layer.name} is present in the authored hub.tmj`);
         assert.equal(layer.objects?.length, sourceLayer.objects?.length, `${layer.name} keeps every source object`);
         const sourceTileIds = new Map<string, Set<number>>();
         for (const object of sourceLayer.objects ?? []) {
@@ -280,6 +281,7 @@ test("map integration: authored shadows and cloud tiles keep valid preloaded atl
     const png = readFileSync(`public/${clouds[0].path}/${clouds[0].url}`);
     const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
     const mapFiles = [
+        { path: "world/hub.json", definition: VILLAGE_MAP },
         { path: "world/hub.tmj", definition: VILLAGE_MAP },
         { path: "world/system_map.json", definition: VILLAGE_MAP },
         { path: "farm/barn.json", definition: FARM_MAP },
