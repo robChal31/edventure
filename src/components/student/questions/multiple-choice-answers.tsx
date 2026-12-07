@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { AnswerValue, MultipleChoiceQuestion } from "@/quiz/types";
 import { isTypingTarget } from "./keyboard";
 import type { AnswerReveal } from "./question-card";
+import AssetIconText from "@/components/ui/asset-icon-text";
 
 const TILES = [
     { letter: "A", shape: "▲", tile: "bg-rose-500 border-rose-800 text-rose-950" },
@@ -94,7 +95,7 @@ export default function MultipleChoiceAnswers({ question, reveal, onAnswer, keyb
                             </span>
                             <span className="flex-1 text-base font-bold leading-snug">{option}</span>
                             {mark && (
-                                <span className="lw-stamp font-pixel text-lg text-white drop-shadow">{t(mark)}</span>
+                                <span className="lw-stamp font-pixel text-lg text-white drop-shadow"><AssetIconText size={20}>{t(mark)}</AssetIconText></span>
                             )}
                         </button>
                     );

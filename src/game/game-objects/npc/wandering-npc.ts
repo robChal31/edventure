@@ -1,6 +1,5 @@
 import Phaser from "phaser";
 import type { Facing, Position } from "@/game/common/types";
-import { DEPTH_CONFIG } from "../../config/depth-config";
 import { chooseAvoidanceWaypoint } from "./avoidance-route";
 
 export type NpcDirectionalAnimations = {
@@ -22,8 +21,6 @@ export type WanderingNpcConfig = {
     initialPauseMs?: number;
     /** Idle duration after each matching route waypoint, in milliseconds. */
     waypointPauseMs?: readonly number[];
-    /** Wildlife does not need the character nameplate; residents default to visible. */
-    showNameTag?: boolean;
 };
 
 const NPC_BODY = { width: 12, height: 8, offsetX: 10, offsetY: 16 } as const;
@@ -40,7 +37,6 @@ export class WanderingNpc extends Phaser.Physics.Arcade.Sprite {
     readonly #mirrorLeft: boolean;
     readonly #mirrorRight: boolean;
     readonly #waypointPauseMs: readonly number[];
-    readonly #nameTag: Phaser.GameObjects.Text | undefined;
     #facing: Facing;
     #targetIndex = 0;
     #idleUntil: number;
@@ -70,17 +66,6 @@ export class WanderingNpc extends Phaser.Physics.Arcade.Sprite {
         body.setOffset(NPC_BODY.offsetX, NPC_BODY.offsetY);
         this.setCollideWorldBounds(true);
         this.setDepth(body.bottom);
-
-        this.#nameTag = config.showNameTag === false
-            ? undefined
-            : scene.add.text(config.position.x, config.position.y - 23, config.name, {
-                fontFamily: '"Press Start 2P"',
-                fontSize: "6px",
-                color: "#fff8d5",
-                stroke: "#172b25",
-                strokeThickness: 2,
-            }).setName(`${config.name.toLowerCase()}-name-tag`).setOrigin(0.5, 1).setDepth(DEPTH_CONFIG.WORLD_UI);
-        this.once(Phaser.GameObjects.Events.DESTROY, () => this.#nameTag?.destroy());
         this.#play("idle", this.#facing);
     }
 
@@ -116,7 +101,6 @@ export class WanderingNpc extends Phaser.Physics.Arcade.Sprite {
 
     public update(time: number, delta: number, suspended = false): void {
         const body = this.body as Phaser.Physics.Arcade.Body;
-        this.#nameTag?.setPosition(Math.round(this.x), Math.round(this.y - 23)).setVisible(this.active && this.visible);
 
         if (!this.active || suspended || this.#route.length === 0) {
             body.setVelocity(0, 0);

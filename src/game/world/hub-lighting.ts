@@ -1,24 +1,36 @@
 import type Phaser from "phaser";
 import { WORLD_CONFIG } from "../config/world-config";
 import { sampleDayLighting } from "./day-night-cycle";
-import type { OvercastAtmosphere } from "./overcast-atmosphere";
+import type { LampDarknessCutout, OvercastAtmosphere } from "./overcast-atmosphere";
 import type { WorldObject } from "./world-object";
 import type { WorldMap } from "./world-map";
 
-// Only the four street lamps already authored in the Hub map receive light.
-// Keep both the broad wash and the local halo deliberately faint.
+// Phaser Light objects shade lit map art through the lighting filter; unlike
+// PointLight game objects, they do not draw a glow sprite over the tiles.
+// Keep their reach local so the background stays readable. Both sheets use
+// frame 0 for the unlit lamp and frame 1 for the existing lit artwork.
 const LAMP_LIGHTS = [
-    { layer: "street_lamp", color: 0xffca7c, radius: 120, intensity: 0.16 },
-    { layer: "street_lamp_2", color: 0xffd797, radius: 108, intensity: 0.14 },
+    { layer: "street_lamp", color: 0xfff0d7, radius: 56, intensity: 0.45, litFrame: 1 },
+    { layer: "street_lamp_2", color: 0xfff0d7, radius: 48, intensity: 0.42, litFrame: 1 },
 ] as const;
-const LAMP_GLOW = { radius: 36, intensity: 0.06, attenuation: 0.76 } as const;
+const LAMP_FRAME_THRESHOLD = 0.01;
 
 type LightableGameObject = Phaser.GameObjects.GameObject & {
     setLighting?: (enabled: boolean) => unknown;
 };
-type LampLighting = {
-    diffuse: Phaser.GameObjects.Light;
-    glow: Phaser.GameObjects.PointLight;
+type FrameableGameObject = LightableGameObject & {
+    frame: Phaser.Textures.Frame;
+    lighting?: boolean;
+    setFrame: (frame: string | number, updateSize?: boolean, updateOrigin?: boolean) => unknown;
+};
+type LampArtwork = {
+    gameObject: FrameableGameObject;
+    unlitFrame: string | number;
+    litFrame: number;
+    wasLightingEnabled: boolean | undefined;
+};
+type LampLight = {
+    light: Phaser.GameObjects.Light;
     peakIntensity: number;
 };
 
@@ -32,6 +44,12 @@ function enableObjectLighting(object: Phaser.GameObjects.GameObject): void {
     if (Array.isArray(children)) children.forEach(enableObjectLighting);
 }
 
+function getFrameableLamp(object: Phaser.GameObjects.GameObject): FrameableGameObject | undefined {
+    const candidate = object as Partial<FrameableGameObject>;
+    if (!candidate.frame || typeof candidate.setFrame !== "function") return undefined;
+    return object as FrameableGameObject;
+}
+
 function getUintColor({ r, g, b }: { r: number; g: number; b: number }): number {
     const toByte = (value: number) => Math.max(0, Math.min(255, Math.round(value * 255)));
     return (toByte(r) << 16) | (toByte(g) << 8) | toByte(b);
@@ -41,9 +59,8 @@ function getUintColor({ r, g, b }: { r: number; g: number; b: number }): number 
 export class HubLighting {
     readonly #scene: Phaser.Scene;
     readonly #atmosphere: OvercastAtmosphere;
-    readonly #lights: Phaser.GameObjects.Light[] = [];
-    readonly #glows: Phaser.GameObjects.PointLight[] = [];
-    readonly #lamps: LampLighting[] = [];
+    readonly #lamps: LampLight[] = [];
+    readonly #lampArtwork: LampArtwork[] = [];
     readonly #wasEnabled: boolean;
     readonly #previousAmbientColor: number;
 
@@ -63,12 +80,28 @@ export class HubLighting {
         scene.lights.enable();
 
         // Light the authored Hub tile layers, static and animated map art, and
-        // actors. The map's objects and tileset images are only read, not edited.
+        // actors. Select the lamp frames at runtime without editing map or tileset data.
         worldMap.map.layers.forEach(({ name }) => worldMap.getLayer(name)?.setLighting(true));
-        worldObjects.forEach(({ gameObject }) => enableObjectLighting(gameObject));
+        worldObjects.forEach(({ gameObject }) => {
+            const lamp = LAMP_LIGHTS.find(({ layer }) => gameObject.name === layer);
+            const artwork = lamp ? getFrameableLamp(gameObject) : undefined;
+            if (lamp && artwork) {
+                this.#lampArtwork.push({
+                    gameObject: artwork,
+                    unlitFrame: artwork.frame.name,
+                    litFrame: lamp.litFrame,
+                    wasLightingEnabled: typeof artwork.lighting === "boolean" ? artwork.lighting : undefined,
+                });
+                // Keep the hand-painted lit pixels crisp instead of dimming the bulb with the night grade.
+                (gameObject as LightableGameObject).setLighting?.(false);
+                return;
+            }
+            enableObjectLighting(gameObject);
+        });
         mapSprites.forEach(enableObjectLighting);
         actors.forEach(enableObjectLighting);
 
+        const lampCutouts: LampDarknessCutout[] = [];
         LAMP_LIGHTS.forEach(({ layer, color, radius, intensity }) => {
             const objectLayer = worldMap.map.getObjectLayer(layer);
             if (objectLayer?.visible === false) return;
@@ -82,21 +115,19 @@ export class HubLighting {
                 ) return;
                 const lightX = (x + width / 2) * WORLD_CONFIG.scale;
                 const lightY = (y - height + 9) * WORLD_CONFIG.scale;
-                const diffuse = scene.lights.addLight(lightX, lightY, radius * WORLD_CONFIG.scale, color, 0);
-                const glow = scene.lights.addPointLight(
-                    lightX,
-                    lightY,
-                    color,
-                    LAMP_GLOW.radius * WORLD_CONFIG.scale,
-                    0,
-                    LAMP_GLOW.attenuation
-                ).setDepth(lightY);
-                this.#lights.push(diffuse);
-                this.#glows.push(glow);
-                this.#lamps.push({ diffuse, glow, peakIntensity: intensity });
+                const lightRadius = radius * WORLD_CONFIG.scale;
+                const light = scene.lights.addLight(lightX, lightY, lightRadius, color, 0, lightRadius * 0.5);
+                lampCutouts.push({
+                    x: lightX,
+                    y: lightY,
+                    radius: lightRadius * 0.72,
+                    feather: lightRadius * 0.28,
+                });
+                this.#lamps.push({ light, peakIntensity: intensity });
             });
         });
 
+        this.#atmosphere.setLampCutouts(lampCutouts);
         this.update(initialMinuteOfDay);
     }
 
@@ -104,21 +135,27 @@ export class HubLighting {
     public update(minuteOfDay: number): void {
         const lighting = sampleDayLighting(minuteOfDay);
         this.#scene.lights.setAmbientColor(lighting.ambientColor);
-        this.#atmosphere.setTint(lighting.tintColor, lighting.tintAlpha);
+        this.#atmosphere.setTint(lighting.tintColor, lighting.tintAlpha, lighting.lampIntensity);
 
-        this.#lamps.forEach(({ diffuse, glow, peakIntensity }) => {
-            diffuse.setIntensity(peakIntensity * lighting.lampIntensity);
-            glow.intensity = LAMP_GLOW.intensity * lighting.lampIntensity;
-            glow.setVisible(lighting.lampIntensity > 0.01);
+        this.#lamps.forEach(({ light, peakIntensity }) => {
+            light.setIntensity(peakIntensity * lighting.lampIntensity);
+        });
+
+        const isLampLit = lighting.lampIntensity > LAMP_FRAME_THRESHOLD;
+        this.#lampArtwork.forEach(({ gameObject, unlitFrame, litFrame }) => {
+            const frame = isLampLit ? litFrame : unlitFrame;
+            if (String(gameObject.frame.name) !== String(frame)) gameObject.setFrame(frame, false, false);
         });
     }
 
     public destroy(): void {
-        this.#lights.forEach((light) => this.#scene.lights.removeLight(light));
-        this.#glows.forEach((glow) => glow.destroy());
-        this.#lights.length = 0;
-        this.#glows.length = 0;
+        this.#lamps.forEach(({ light }) => this.#scene.lights.removeLight(light));
+        this.#lampArtwork.forEach(({ gameObject, unlitFrame, wasLightingEnabled }) => {
+            gameObject.setFrame(unlitFrame, false, false);
+            if (wasLightingEnabled !== undefined) gameObject.setLighting?.(wasLightingEnabled);
+        });
         this.#lamps.length = 0;
+        this.#lampArtwork.length = 0;
         this.#scene.lights.setAmbientColor(this.#previousAmbientColor);
         if (!this.#wasEnabled) this.#scene.lights.disable();
     }

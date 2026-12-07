@@ -36,6 +36,9 @@ body {
     letter-spacing: 0.02em;
 }
 
+/* Existing game-pack pixel sprites are drawn at nearest-neighbor scale. */
+.pixel-sprite, .hud-icon { display: inline-block; flex: none; background-repeat: no-repeat; image-rendering: pixelated; vertical-align: middle; }
+
 /* Chunky pixel-style button base. */
 .pixel-btn {
     image-rendering: pixelated;
@@ -153,50 +156,117 @@ body {
     to { opacity: 0; transform: translateY(12px) scale(0.98); }
 }
 .lw-close-question { animation: lw-close-question 180ms ease-in both; pointer-events: none; }
-.equipment-dock {
+.equipment-drawer {
     position: absolute;
     z-index: 12;
     left: 50%;
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: min(330px, calc(100% - 16px));
     transform: translateX(-50%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
 }
-.equipment-slot {
-    width: 72px;
-    height: 56px;
-    background-size: 448px 576px;
-    background-position: -12px -18px;
-    image-rendering: pixelated;
-    display: grid;
-    place-items: center;
+.equipment-drawer-toggle {
+    position: absolute;
+    z-index: 2;
+    top: -19px;
+    left: 50%;
+    display: flex;
+    width: 36px;
+    height: 20px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transform: translateX(-50%);
+    border: 2px solid #54271d;
+    border-bottom: 0;
+    border-radius: 7px 7px 0 0;
+    background: #a85e2a;
+    color: #ffe1a0;
+    box-shadow: inset 0 1px 0 #d58b50;
     cursor: pointer;
     touch-action: manipulation;
 }
-.equipment-icon {
-    display: inline-block;
+.equipment-drawer-toggle:hover { filter: brightness(1.15); }
+.equipment-drawer-toggle:focus-visible { outline: 3px solid #fcd34d; outline-offset: 3px; }
+.equipment-drawer-panel { width: 100%; height: 56px; overflow: hidden; transition: height 160ms ease; }
+.equipment-drawer-panel[data-open="false"] { height: 8px; }
+.equipment-hotbar {
+    position: relative;
     flex: none;
-    width: 32px;
-    height: 32px;
+    width: 100%;
+    height: 56px;
+    background-size: 448px 576px;
+    background-position: -12px -498px;
     background-repeat: no-repeat;
     image-rendering: pixelated;
 }
-.equipment-picker {
+.equipment-hotbar-slots {
     position: absolute;
-    width: min(280px, 92vw);
-    max-height: calc(100dvh - 120px);
-    overflow-y: auto;
-    bottom: calc(100% + 10px);
-    left: 50%;
-    transform: translateX(-50%);
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    align-items: center;
+    padding-inline: 12px;
 }
-.equipment-prompt { bottom: 128px; }
+.equipment-hotbar-slots[hidden] { display: none; }
+.equipment-hotbar-slot {
+    position: relative;
+    justify-self: center;
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 2px;
+    background: transparent;
+    color: #fff1d6;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.equipment-hotbar-slot[aria-pressed="true"] {
+    border-color: #ffe39b;
+    background-color: #ffe29b33;
+    box-shadow: 0 0 0 1px #241419, inset 0 0 0 1px #fff2ce;
+}
+.equipment-hotbar-slot:hover:not(:disabled) { filter: brightness(1.12); }
+.equipment-hotbar-slot:focus-visible { z-index: 2; outline: 2px solid #fcd34d; outline-offset: 2px; }
+.equipment-hotbar-slot:disabled { cursor: not-allowed; opacity: 0.48; }
+.equipment-hotbar-icon { display: block; flex: none; background-repeat: no-repeat; image-rendering: pixelated; }
+.equipment-hotbar-empty-icon {
+    color: #ffeac0;
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1;
+    text-shadow: 1px 1px #32131e;
+}
+.equipment-hotbar-key, .equipment-hotbar-count {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+    border: 1px solid #1c0a18;
+    border-radius: 2px;
+    background: #1c0a18e8;
+    color: #fff1c4;
+    font-family: var(--font-pixel), "Press Start 2P", monospace;
+    font-size: 7px;
+    line-height: 1.2;
+    text-align: center;
+}
+.equipment-hotbar-key { top: 0; left: 0; min-width: 10px; padding: 1px 2px; }
+.equipment-hotbar-count { right: 0; bottom: 0; min-width: 15px; padding: 1px 2px; }
+.equipment-hotbar-item .inventory-item-icon { width: 32px; height: 32px; }
+.equipment-prompt { bottom: 152px; }
+.game-menu-audio > .hud-icon { width: 20px; height: 20px; }
 @media (max-width: 479px) {
     /* Above the D-pad/action row on narrow portrait screens, never on top of a button. */
-    .equipment-dock { bottom: calc(168px + env(safe-area-inset-bottom, 0px)); }
-    .equipment-picker { max-height: calc(100dvh - 280px); }
-    .equipment-prompt { bottom: calc(264px + env(safe-area-inset-bottom, 0px)); }
+    .equipment-drawer { bottom: calc(168px + env(safe-area-inset-bottom, 0px)); }
+    .equipment-prompt { bottom: calc(304px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 345px) {
+    .equipment-drawer { transform: translateX(-50%) scale(0.9); }
+}
+@media (max-width: 295px) {
+    .equipment-drawer { transform: translateX(-50%) scale(0.8); }
 }
 @media (prefers-reduced-motion: reduce) {
     .lw-close-question { animation: none; opacity: 0; }
@@ -273,28 +343,6 @@ body {
 .language-switcher .lw-select__dropdown-indicator { padding: 4px; }
 .character-portrait { display: inline-flex; flex: none; align-items: center; justify-content: center; overflow: hidden; border: 2px solid #6facc5; border-radius: 10px; background: linear-gradient(#77cbb6, #e2f6b5); box-shadow: inset 0 -3px 0 #4f997a3d; }
 .inventory-item-icon { display: inline-block; flex: none; width: 32px; height: 32px; background-repeat: no-repeat; image-rendering: pixelated; }
-.inventory-button {
-    position: absolute; left: calc(50% + 56px); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 11;
-    display: flex; min-width: 64px; flex-direction: column; align-items: center; gap: 1px; padding: 0;
-    border: 0; background: transparent; color: #fff1d6; box-shadow: none; touch-action: manipulation;
-}
-.inventory-button[hidden] { display: none; }
-.inventory-button-slot {
-    position: relative; display: grid; width: 64px; height: 64px; flex: none; place-items: center;
-    background-repeat: no-repeat; background-size: 224px 224px; background-position: 0 -64px; image-rendering: pixelated;
-}
-.inventory-button-slot .inventory-item-icon { width: 32px; height: 32px; }
-.inventory-button-count {
-    position: absolute; right: 1px; bottom: 0; min-width: 20px; padding: 2px 3px; border: 2px solid #261820;
-    border-radius: 4px; background: #40262a; color: #fff1d6; font-family: var(--font-pixel), monospace; font-size: 8px;
-    line-height: 1.4; text-align: center; text-shadow: 1px 1px #261820;
-}
-.inventory-button-label {
-    padding: 3px 5px; border: 2px solid #0b1020; border-radius: 4px; background: #111c30; color: #fde68a;
-    box-shadow: 0 2px 0 #0b1020; font-family: var(--font-pixel), monospace; font-size: 8px; line-height: 1.4;
-}
-.inventory-button:hover .inventory-button-slot { filter: brightness(1.1); }
-.inventory-button:focus-visible { outline: 3px solid #fcd34d; outline-offset: 3px; }
 .inventory-modal-panel { border-color: #8d5649; background: #f5ddc8; box-shadow: inset 0 0 0 2px #ffe9d1, 0 7px 0 #57392f; color: #493536; }
 .inventory-modal-panel > div:first-child { border-color: #75463e; background: #9d6055; }
 .inventory-modal-panel > div:first-child h2, .inventory-modal-panel > div:first-child button { color: #fff1d6; }
@@ -319,7 +367,6 @@ body {
 .inventory-log-description { margin-top: 4px; font-size: 0.75rem; line-height: 1.5; }
 .inventory-note { margin-top: 1rem; font-size: 0.75rem; line-height: 1.5; }
 @media (max-width: 479px) {
-    .inventory-button { bottom: calc(168px + env(safe-area-inset-bottom, 0px)); left: calc(50% + 48px); min-width: 64px; }
     .inventory-log-card { gap: 8px; }
 }
 .language-switcher .select-choice { gap: 6px; }
@@ -344,12 +391,10 @@ body {
     top: max(8px, env(safe-area-inset-top, 0px));
     left: max(8px, env(safe-area-inset-left, 0px));
 }
-.hub-clock-weather-icon {
-    display: block; width: 32px; height: 32px; flex: none;
-    background-image: url("/assets/images/farm%20asset%20pack/UI/weather%20icons.png");
-    background-repeat: no-repeat; background-position: 0 0; background-size: 320px 96px; image-rendering: pixelated;
+.hub-clock-art {
+    display: block; width: 64px; height: 96px; flex: none;
+    background-repeat: no-repeat; image-rendering: pixelated;
 }
-.hub-clock-weather-icon--moon { background-position: -128px -64px; }
 .game-menu-dialog {
     position: fixed;
     inset: calc(64px + env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) auto auto;
@@ -512,7 +557,6 @@ body {
 .activity-dialogue-header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #d1ae4a40; }
 .activity-dialogue-context { color: #c6ccb9; font-size: 9px; line-height: 1.8; }
 .activity-dialogue-skip { display: flex; flex: none; align-items: center; justify-content: center; gap: 10px; min-height: 40px; padding: 4px 8px; color: #d8cfb6; font-size: 12px; cursor: pointer; touch-action: manipulation; }
-.activity-dialogue-skip span { color: #f3d47e; font-size: 24px; line-height: 1; }
 .activity-dialogue-skip:hover { background: #f3d47e12; color: #fff0c4; }
 .activity-dialogue-conversation { display: grid; flex: 1 1 auto; min-height: 0; grid-template-columns: 144px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "portrait speaker" "portrait content"; column-gap: 24px; row-gap: 10px; padding: 18px 0; }
 .activity-dialogue-portrait { grid-area: portrait; display: grid; align-self: start; place-items: center; width: 144px; height: 144px; border: 2px solid #987d44; background: #28372f; box-shadow: inset 0 0 0 4px #14241e, 3px 3px 0 #080e13; }

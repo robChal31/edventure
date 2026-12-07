@@ -6,11 +6,16 @@ A learning platform for schools. Staff build quizzes from a shared question bank
 students play them as quests in an activity map. The first activity is a fishing map
 (one of several planned activities, not the theme of the product).
 
-Run `npm run dev` and open `http://localhost:3000`:
-- **Student** → `/student`, log in with a secret code (demo codes `TUNA11`, `CRAB22`, `SEAL33`, `OTTER44`).
-- **Staff** → `/login`, log in with a username and password (demo accounts below).
+Run `npm run dev` and open `http://localhost:3000` (or `/login`). Every role uses
+the same username-and-password form; the authenticated role determines whether the
+account opens the LMS or the student game. Student usernames are their roster usernames
+(seeded examples: `TUNA11`, `CRAB22`, `SEAL33`, `OTTER44`).
 
-Demo data is seeded on first run (students also include `OTTER44`). Passwords are stored in plain text: this is a prototype.
+Demo data is seeded on first run. Student demo credentials use each seeded username as
+its initial password (for example, `TUNA11` / `TUNA11`); staff demo credentials are
+listed below and on the login page. Legacy code-only student records keep their code as
+username and use that same code as their initial password. Passwords are stored in plain
+text: this is a prototype.
 
 ### Roles
 
@@ -504,7 +509,7 @@ A quiz is assigned to **everyone** in its scope, to whole **classes**, or to han
 **students**. A school quiz only reaches students of its own school.
 
 ### Student flow
-1. `/student` — type your login code.
+1. `/login` — enter the student's username and password. After authentication, students are routed to the game and staff accounts to the LMS; `/student` redirects here.
 2. `/student/play` — you start in the village (`VILLAGE_MAP`). Walk with the arrow keys,
    press **Q** (or the 📜 button) for the quest board and pick a quiz.
 3. The game fades to the quiz's activity map. For fishing (`BEACH_MAP`): face the water and press
@@ -529,7 +534,7 @@ A quiz is assigned to **everyone** in its scope, to whole **classes**, or to han
   Every question can be tried in the real student card.
 - **Quizzes** — pick and order questions, shuffle, publish/draft, choose the activity map,
   assign to everyone / classes / students, **Preview** (plays the quiz on its map, nothing is saved).
-- **Students** — add one by one or paste a whole class; kid-friendly unique login codes.
+- **Students** — add one by one or paste a whole class; each student has a unique username and password shown in the roster.
 - **Reports** — per quiz (hardest questions first + most common wrong answer, per-student
   results), per student (accuracy by question type, quiz progress), every attempt with every
   answer, CSV export.

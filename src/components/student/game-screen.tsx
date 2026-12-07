@@ -19,7 +19,7 @@ import ActivityHud from "./activity-hud";
 import QuestionCard, { type AnswerReveal } from "./questions/question-card";
 import ResultsScreen from "./results-screen";
 import TouchControls from "./touch-controls";
-import EquipmentPicker from "./equipment-picker";
+import EquipmentHotbar from "./equipment-hotbar";
 import GameHelp from "./game-help";
 import GameMenu from "./game-menu";
 import FishingReelPanel from "./fishing-reel-panel";
@@ -30,7 +30,7 @@ import CricketChasePanel from "./cricket-chase-panel";
 import type { CricketChaseState } from "@/game/activities/catching-bugs/cricket-chase";
 import InventoryPanel from "./inventory-panel";
 import type { InventoryItems } from "@/game/inventory/inventory";
-import { EQUIPMENT, defaultEquipment, type EquipmentState } from "@/game/equipment/equipment";
+import { EQUIPMENT, defaultEquipment, type EquipmentId, type EquipmentState } from "@/game/equipment/equipment";
 import HubClock from "./hub-clock";
 import { HUB_MAP_ID } from "@/game/world/maps/map-registry";
 
@@ -283,7 +283,7 @@ export default function GameScreen({ initialQuiz, playerName, renderHub, badge, 
         if (closedReceipt === null || current || !controller || acknowledgedClose.current === closedReceipt) return;
         acknowledgedClose.current = closedReceipt; controller.questionClosed(closedReceipt);
     }, [closedReceipt, current, controller]);
-    const setEquipmentPickerOpen = useCallback((open: boolean) => controller?.setEquipmentPickerOpen(open), [controller]);
+    const equip = useCallback((id: EquipmentId) => controller?.equip(id), [controller]);
 
     const startRun = useCallback((quiz: PlayableQuiz, saved?: QuizCheckpoint) => {
         if (!controller) return;
@@ -326,9 +326,9 @@ export default function GameScreen({ initialQuiz, playerName, renderHub, badge, 
 
     return <div className="relative h-full w-full overflow-hidden bg-[#edf9fb]">
         <PhaserGame options={gameOptions} onReady={handleReady} />
-        {isHub && !travelling && hubClock && <HubClock minutesOfDay={hubClock.minutesOfDay} phase={hubClock.phase} />}
+        {isHub && !travelling && hubClock && <HubClock minutesOfDay={hubClock.minutesOfDay} />}
         {!mapId && <div className="absolute inset-0"><WorldLoading progress={loading} /></div>}
-        {ribbon && <div className="pointer-events-none absolute left-1/2 top-2 z-10 -translate-x-1/2 rounded-md bg-violet-600/90 px-3 py-1 font-pixel text-[9px] text-white shadow">{t(ribbon)}</div>}
+        {ribbon && <div className="pointer-events-auto absolute left-1/2 top-2 z-10 -translate-x-1/2 rounded-md bg-violet-600/90 px-3 py-1 font-pixel text-[9px] text-white shadow">{t(ribbon)}</div>}
         {isHub && !travelling && !resumeCandidate && renderHub && <HubOverlay renderHub={renderHub} controls={hubControls} />}
         {activityId && !travelling && <ActivityHud roomName={activeQuiz ? systemQuestText(activeQuiz.id, "name", activeQuiz.name, t) : t(activity.label)}
             questionNumber={hud.questionNumber} total={hud.total} answered={hud.answered} round={hud.round} rounds={hud.rounds} mode={hud.mode} />}
@@ -350,11 +350,9 @@ export default function GameScreen({ initialQuiz, playerName, renderHub, badge, 
             suspended={Boolean(current) || performanceSuspended} onPause={() => setMenuOpen(true)} />}
         <TouchControls controller={controller} hidden={!mapId || overlayOpen || travelling} action={{ label: t(equipment.equipped === "rod" && phase === "waiting" ? activity.copy.waitingActionLabel : EQUIPMENT[equipment.equipped].actionLabel),
             enabled: equipment.actionEnabled, immediate: chase?.stage === "chasing", onPress: () => controller?.primaryAction() }} />
-        {mapId && !overlayOpen && !chase && !travelling && <>
-            <EquipmentPicker key={`${mapId}-${equipment.locked}`} state={equipment} onEquip={(id) => controller?.equip(id)} onOpenChange={setEquipmentPickerOpen} />
-        </>}
-        {mapId && !travelling && !summary && <InventoryPanel items={items} open={inventoryOpen} onOpenChange={setInventoryOpen}
-            visible={(!overlayOpen && !chase) || inventoryOpen} />}
+        {mapId && !travelling && !summary &&
+            <EquipmentHotbar state={equipment} items={items} onEquip={equip} onInventoryOpen={setInventoryOpen} suspended={overlayOpen || Boolean(chase)} />}
+        {mapId && !travelling && !summary && <InventoryPanel items={items} open={inventoryOpen} onOpenChange={setInventoryOpen} />}
         {summary && <ResultsScreen summary={summary} note={completionSaveFailed ? undefined : resultsNote}
             saveError={completionSaveFailed ? { retry: persistCompletion } : undefined}
             primary={hasHub ? { label: "🏡 BACK TO VILLAGE", onClick: () => controller?.returnToHub() } : { label: "▶ PLAY AGAIN", onClick: restartQuiz }}

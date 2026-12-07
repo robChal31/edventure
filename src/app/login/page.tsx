@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import StaffLogin from "@/components/staff/staff-login";
+import AccountLogin from "@/components/auth/account-login";
 
 export const metadata: Metadata = {
-    title: "Staff login · Learning World",
+    title: "Sign in · Learning World",
 };
 
 export default function LoginPage() {
-    return <StaffLogin />;
+    return <AccountLogin />;
 }

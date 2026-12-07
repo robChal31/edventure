@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/provider";
+import HudIcon from "./hud-icon";
 import { useEffect, useId, type ReactNode } from "react";
 
 type ModalProps = {
@@ -76,7 +77,7 @@ export default function Modal({
                         aria-label={t("Close")}
                         className="rounded px-2 py-1 text-lg leading-none text-slate-400 hover:bg-slate-800 hover:text-slate-100"
                     >
-                        ✕
+                        <HudIcon name="close" size={18} />
                     </button>
                 </div>
                 <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>

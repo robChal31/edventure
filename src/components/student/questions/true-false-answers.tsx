@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { AnswerValue, TrueFalseQuestion } from "@/quiz/types";
 import { isTypingTarget } from "./keyboard";
 import type { AnswerReveal } from "./question-card";
+import AssetIconText from "@/components/ui/asset-icon-text";
 
 type Props = {
     question: TrueFalseQuestion;
@@ -100,7 +101,7 @@ export default function TrueFalseAnswers({ question, reveal, onAnswer, keyboardS
                                 className={`flex h-14 w-14 items-center justify-center rounded-full font-pixel text-2xl text-white drop-shadow ${choice.badge}`}
                                 aria-hidden
                             >
-                                {choice.icon}
+                                <AssetIconText size={24}>{choice.icon}</AssetIconText>
                             </span>
                             <span className="font-pixel text-base sm:text-lg">{t(choice.label)}</span>
                             {mark ? (

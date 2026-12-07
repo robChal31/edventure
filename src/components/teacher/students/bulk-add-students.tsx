@@ -58,7 +58,7 @@ function Body({ onClose, classes, schools, actorIsSuper }: Omit<Props, "open">) 
                 if (count > 0 && schoolId) submit();
             }}
         >
-            <p className="text-sm text-slate-400">{t("One name per line. Each student gets a login code automatically.")}</p>
+            <p className="text-sm text-slate-400">{t("One name per line. Each student gets a unique username and password automatically.")}</p>
             <div className="grid gap-4 sm:grid-cols-2">
                 {actorIsSuper && (
                     <Field label={t("School")}>

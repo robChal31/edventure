@@ -12,6 +12,7 @@ import { attemptStats, completionForQuiz, sortByNewest } from "@/lms/services/re
 import { ScorePill } from "@/components/ui/badges";
 import { PageHeader, Skeleton } from "@/components/ui/panels";
 import PixelButton from "@/components/ui/pixel-button";
+import AssetIconText from "@/components/ui/asset-icon-text";
 import AttemptsTable from "./attempts-table";
 
 export default function ReportsOverview() {
@@ -83,7 +84,7 @@ export default function ReportsOverview() {
                                 <div className="mt-2 text-xs text-slate-400">
                                     {completion.completed}/{completion.assigned}{" "}{t("students done ·")}{" "}{t("{value0} attempt{value1}", { value0: stats.count, value1: stats.count === 1 ? "" : "s" })}
                                 </div>
-                                <div className="mt-2 text-xs font-semibold text-sky-300">{t("Open report →")}</div>
+                                <div className="mt-2 text-xs font-semibold text-sky-300"><AssetIconText size={14}>{t("Open report →")}</AssetIconText></div>
                             </Link>
                         );
                     })}

@@ -18,6 +18,7 @@ import { questsForStudent } from "@/lms/services/playable-quiz";
 import { ScorePill } from "@/components/ui/badges";
 import { EmptyState, PageHeader, Skeleton, StatCard } from "@/components/ui/panels";
 import { pixelButtonClass } from "@/components/ui/pixel-button";
+import AssetIconText from "@/components/ui/asset-icon-text";
 import AttemptsTable from "../reports/attempts-table";
 
 export default function StudentReport({ studentId }: { studentId: string }) {
@@ -45,7 +46,7 @@ export default function StudentReport({ studentId }: { studentId: string }) {
                 icon="🔍"
                 title={t("STUDENT NOT FOUND")}
                 action={
-                    <Link href="/teacher/students" className={pixelButtonClass("sky")}>{t("← All students")}</Link>
+                    <Link href="/teacher/students" className={pixelButtonClass("sky")}><AssetIconText size={16}>{t("← All students")}</AssetIconText></Link>
                 }
             >{t("This student may have been deleted.")}</EmptyState>
         );
@@ -59,12 +60,12 @@ export default function StudentReport({ studentId }: { studentId: string }) {
 
     return (
         <>
-            <Link href="/teacher/students" className="mb-3 inline-block text-xs font-semibold text-sky-300 hover:underline">{t("← All students")}</Link>
+            <Link href="/teacher/students" className="mb-3 inline-block text-xs font-semibold text-sky-300 hover:underline"><AssetIconText size={14}>{t("← All students")}</AssetIconText></Link>
             <PageHeader
                 title={t("{value0} {value1}", { value0: student.avatar, value1: student.name })}
                 description={
                     <>
-                        {student.className ? t("Class {value0} · ", { value0: student.className }) : ""}{t("Login code")}{" "}
+                        {student.className ? t("Class {value0} · ", { value0: student.className }) : ""}{t("Username")}{" "}
                         <code className="rounded bg-slate-800 px-1.5 py-0.5 font-pixel text-[10px] text-amber-300">
                             {student.code}
                         </code>

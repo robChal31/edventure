@@ -3,6 +3,9 @@
 import { useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { useI18n } from "@/i18n/provider";
 import LanguageFlag from "@/components/ui/language-flag";
+import HudIcon from "@/components/ui/hud-icon";
+import AssetIconText from "@/components/ui/asset-icon-text";
+import QuestionIcon from "@/components/ui/question-icon";
 import type { MusicState } from "@/game/common/audio/map-music";
 
 type GameMenuProps = {
@@ -80,15 +83,15 @@ export default function GameMenu({ open, onOpenChange, suspended = false, accoun
             }}>
             <header className="flex items-center justify-between gap-4 border-b-2 border-slate-700 px-4 py-2">
                 <h2 id={titleId} className="font-pixel text-[11px] leading-relaxed text-amber-200">{t("Game menu")}</h2>
-                <button type="button" onClick={() => onOpenChange(false)} aria-label={t("Close menu")}
-                    className="flex h-11 w-11 items-center justify-center rounded-lg text-xl text-slate-200 hover:bg-slate-700">×</button>
+                    <button type="button" onClick={() => onOpenChange(false)} aria-label={t("Close menu")}
+                    className="flex h-11 w-11 items-center justify-center rounded-lg text-xl text-slate-200 hover:bg-slate-700"><HudIcon name="close" size={18} /></button>
             </header>
             {account && <div className="border-b-2 border-slate-700 px-4 py-3">{account}</div>}
             <div className="space-y-4 px-4 py-4">
                 <button type="button" onClick={() => selectAction(help.onClick)} aria-label={t(help.label === "Guide" ? "Replay instructions" : "Help")}
-                    className="game-menu-guide pixel-btn min-h-11 w-full rounded-lg bg-sky-700 px-3 py-2 font-pixel text-[10px] text-sky-50">? {t(help.label)}</button>
+                    className="game-menu-guide pixel-btn flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-sky-700 px-3 py-2 font-pixel text-[10px] text-sky-50"><QuestionIcon size={20} />{t(help.label)}</button>
                 <section aria-labelledby={settingsId} className="space-y-2 border-y-2 border-slate-700 py-3">
-                    <h3 id={settingsId} className="text-sm font-semibold text-amber-200">{t("Settings")}</h3>
+                    <h3 id={settingsId} className="flex items-center gap-2 text-sm font-semibold text-amber-200"><HudIcon name="settings" size={18} />{t("Settings")}</h3>
                     <p id={languageId} className="text-sm text-slate-200">{t("Language")}</p>
                     <div className="game-menu-languages grid grid-cols-2 gap-3" role="group" aria-labelledby={languageId}>
                         {(["id", "en"] as const).map(value => <button key={value} type="button" aria-pressed={locale === value}
@@ -100,8 +103,9 @@ export default function GameMenu({ open, onOpenChange, suspended = false, accoun
                         </button>)}
                     </div>
                     {music.available && <button type="button" aria-pressed={music.enabled} onClick={() => onMusicChange(!music.enabled)}
-                        className="min-h-11 w-full rounded-lg border-2 border-slate-600 bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-100">
-                        {t(music.enabled ? "Music on" : "Music off")}
+                        className="game-menu-audio flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border-2 border-slate-600 bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-100">
+                        <HudIcon name={music.enabled ? "audioOn" : "audioOff"} size={20} />
+                        <span>{t(music.enabled ? "Music on" : "Music off")}</span>
                     </button>}
                     <button type="button" aria-pressed={footstepsEnabled} onClick={() => onFootstepsChange(!footstepsEnabled)}
                         className="game-menu-footsteps min-h-11 w-full rounded-lg border-2 border-slate-600 bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-100">
@@ -109,7 +113,7 @@ export default function GameMenu({ open, onOpenChange, suspended = false, accoun
                     </button>
                 </section>
                 {leave && <button type="button" onClick={() => selectAction(leave.onClick)}
-                    className="game-menu-leave pixel-btn min-h-11 w-full rounded-lg bg-slate-800 px-3 py-2 font-pixel text-[10px] leading-relaxed text-slate-100">{t(leave.label)}</button>}
+                    className="game-menu-leave pixel-btn min-h-11 w-full rounded-lg bg-slate-800 px-3 py-2 font-pixel text-[10px] leading-relaxed text-slate-100"><AssetIconText size={14}>{t(leave.label)}</AssetIconText></button>}
                 {saveError && <p className="text-sm text-rose-200">{t("Progress not saved")}</p>}
             </div>
             <footer className="flex justify-end border-t-2 border-slate-700 px-4 py-3">

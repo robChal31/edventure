@@ -6,9 +6,11 @@ import type { ReactNode } from "react";
 import { canManageSchools, canManageStaff, canManageRoster, isSuperAdmin } from "@/lms/access";
 import { useSignedInStaff, useSchools } from "@/lms/hooks";
 import { signOutStaff } from "@/lms/session/staff-session";
+import { signOutStudent } from "@/lms/session/student-session";
 import { ROLE_LABELS, type StaffUser } from "@/lms/types";
 import StaffGate from "@/components/staff/staff-gate";
 import PixelButton from "@/components/ui/pixel-button";
+import AssetIconText from "@/components/ui/asset-icon-text";
 import { LanguageSwitcher, useI18n } from "@/i18n/provider";
 
 type NavItem = { href: string; label: string; icon: string; visible: (user: StaffUser) => boolean };
@@ -54,7 +56,7 @@ function Shell({ children }: { children: ReactNode }) {
             <aside className="staff-sidebar border-b-4 border-slate-900 bg-slate-900/80 lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:border-b-0 lg:border-r-4">
                 <div className="flex items-center justify-between gap-3 px-4 py-4">
                     <Link href="/" className="flex items-center gap-2">
-                        <span className="text-2xl" aria-hidden>📚</span>
+                        <span className="text-2xl" aria-hidden><AssetIconText size={28}>📚</AssetIconText></span>
                         <span className="font-pixel text-[10px] leading-relaxed text-amber-300">
                             LEARNING
                             <br />
@@ -83,7 +85,7 @@ function Shell({ children }: { children: ReactNode }) {
                                         : "text-slate-300 hover:bg-slate-800 hover:text-white"
                                 }`}
                             >
-                                <span aria-hidden>{item.icon}</span>
+                                <span aria-hidden><AssetIconText size={20}>{item.icon}</AssetIconText></span>
                                 {t(item.label)}
                             </Link>
                         );
@@ -94,12 +96,12 @@ function Shell({ children }: { children: ReactNode }) {
                     <LanguageSwitcher />
                     <div className="mt-3 hidden rounded-lg border-2 border-slate-800 p-3 text-xs text-slate-400 lg:block">
                         {canManageRoster(staff) ? (
-                            <>{t("Students play at")}{" "}
-                                <Link href="/student" className="font-semibold text-sky-300 hover:underline">
-                                    /student
-                                </Link>{" "}{t("with their login codes.")}</>
+                            <>{t("Students sign in at")}{" "}
+                                <Link href="/login" className="font-semibold text-sky-300 hover:underline">
+                                    /login
+                                </Link>{" "}{t("with their usernames and passwords.")}</>
                         ) : (
-                            <>{t("Your students' login codes are managed by your school admin.")}</>
+                            <>{t("Student login credentials are managed by your school admin.")}</>
                         )}
                     </div>
                     <PixelButton
@@ -108,6 +110,7 @@ function Shell({ children }: { children: ReactNode }) {
                         className="mt-3 w-full"
                         onClick={() => {
                             signOutStaff();
+                            signOutStudent();
                             router.replace("/login");
                         }}
                     >{t("⎋ Sign out")}</PixelButton>

@@ -5,6 +5,9 @@ import { systemQuestText } from "@/i18n/system-quests";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { getActivity } from "@/quiz/activities";
 import { ActivityGuideDetails } from "@/components/ui/activity-guide";
+import ActivityIcon from "@/components/ui/activity-icon";
+import HudIcon from "@/components/ui/hud-icon";
+import ScrollIcon from "@/components/ui/scroll-icon";
 import { QUESTION_TYPES } from "@/quiz/question-types";
 import type { PlayableQuiz, QuestionType, QuizMode } from "@/quiz/types";
 import type { HubControls } from "../game-screen";
@@ -76,7 +79,7 @@ export default function QuestBoard({ controls, quests, buildQuiz, autoOpen = fal
                     onClick={() => setOpen(true)}
                     className="pixel-btn relative flex items-center gap-2 rounded-lg bg-amber-400 px-3 py-2.5 font-pixel text-[10px] text-amber-950"
                 >
-                    <span className="text-base" aria-hidden>📜</span>{t("QUESTS")}<span className="hidden rounded bg-amber-950/20 px-1 text-[8px] sm:inline">Q</span>
+                    <ScrollIcon size={24} />{t("QUESTS")}<span className="hidden rounded bg-amber-950/20 px-1 text-[8px] sm:inline">Q</span>
                     {pending > 0 && (
                         <span className="lw-bob absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] text-white ring-2 ring-slate-950">
                             {pending}
@@ -99,14 +102,14 @@ export default function QuestBoard({ controls, quests, buildQuiz, autoOpen = fal
                         className="lw-pop-in relative flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border-4 border-amber-900 bg-[#5b3a1e] shadow-[0_10px_0_rgba(0,0,0,0.45)]"
                     >
                         <div className="flex items-center justify-between border-b-4 border-amber-950/60 bg-[#4a2f17] px-5 py-3">
-                            <h2 className="font-pixel text-sm text-amber-200">{t("📜 QUEST BOARD")}</h2>
+                            <h2 className="flex items-center gap-2 font-pixel text-sm text-amber-200"><ScrollIcon size={24} />{t("QUEST BOARD")}</h2>
                             <button
                                 type="button"
                                 onClick={() => setOpen(false)}
-                                className="rounded px-2 text-lg text-amber-200 hover:bg-amber-950/40"
+                                className="flex h-9 w-9 items-center justify-center rounded text-amber-200 hover:bg-amber-950/40"
                                 aria-label={t("Close quest board")}
                             >
-                                ✕
+                                <HudIcon name="close" size={18} />
                             </button>
                         </div>
 
@@ -160,8 +163,9 @@ function QuestCard({
                         <ActivityGuideDetails activity={activity} />
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-                        <span className="rounded bg-sky-200 px-2 py-0.5 text-sky-900">
-                            {activity.icon} {t(activity.label)} · {t(activity.location)}
+                        <span className="inline-flex items-center gap-1.5 rounded bg-sky-200 px-2 py-0.5 text-sky-900">
+                            <ActivityIcon activityId={quest.activityId} size={20} />
+                            {t(activity.label)} · {t(activity.location)}
                         </span>
                         <span className="rounded bg-amber-200 px-2 py-0.5">
                             {t("{count} question{suffix}", { count: quest.questionCount, suffix: quest.questionCount === 1 ? "" : "s" })}
@@ -186,8 +190,8 @@ function QuestCard({
                     type="button"
                     onClick={onStart}
                     disabled={disabled}
-                    className="pixel-btn self-center rounded-lg bg-emerald-500 px-4 py-3 font-pixel text-[10px] text-emerald-950 disabled:opacity-50"
-                >{t("Play")}</button>
+                    className="pixel-btn flex items-center justify-center gap-2 self-center rounded-lg bg-emerald-500 px-4 py-3 font-pixel text-[10px] text-emerald-950 disabled:opacity-50"
+                ><HudIcon name="play" size={16} />{t("Play")}</button>
             </div>
         </li>
     );

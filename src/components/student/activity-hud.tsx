@@ -11,7 +11,7 @@ type ActivityHudProps = {
 export default function ActivityHud({ roomName, questionNumber, total, answered, round, rounds, mode }: ActivityHudProps) {
     const { t } = useI18n();
     const progress = completionProgress(answered, total);
-    return <div className="activity-hud pointer-events-none absolute left-2 top-2 max-w-[calc(100%-76px)] sm:left-3 sm:top-3 sm:max-w-[62vw]">
+    return <div className="activity-hud pointer-events-auto absolute left-2 top-2 max-w-[calc(100%-76px)] sm:left-3 sm:top-3 sm:max-w-[62vw]">
         <div className="pixel-panel world-hud-panel min-w-0 rounded-lg px-3 py-2">
             <div className="break-words font-pixel text-[9px] leading-relaxed text-amber-300 sm:text-[10px]">{roomName}</div>
             <div className="mt-1 font-pixel text-[9px] leading-relaxed text-sky-200">{t("Question {value0} of {value1}", { value0: Math.min(questionNumber, total), value1: total })}</div>

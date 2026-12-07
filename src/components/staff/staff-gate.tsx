@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/panels";
 
 /**
  * Shows the LMS only to a signed-in staff account. Everyone else is sent to
- * the staff login page. Also waits for the data upgrade to finish.
+ * the shared account login page. Also waits for the data upgrade to finish.
  */
 export default function StaffGate({ children }: { children: ReactNode }) {
     const router = useRouter();

@@ -143,7 +143,7 @@ test("smooth clamped camera integration: all maps initialize after the player wi
     assert.ok(!options.includes("CameraOcclusion")); assert.ok(!options.includes("setCameraOcclusions"));
     for (const path of ["src/components/student/use-game-camera-frame.ts", "src/game/camera/player-camera.ts",
         "src/game/camera/fishing-camera.ts", "src/game/camera/camera-framing.ts", "src/game/camera/actor-bounds.ts"]) assert.equal(existsSync(path), false, path);
-    for (const path of ["game-screen.tsx", "game-menu.tsx", "activity-hud.tsx", "equipment-picker.tsx", "inventory-panel.tsx",
+    for (const path of ["game-screen.tsx", "game-menu.tsx", "activity-hud.tsx", "equipment-hotbar.tsx", "inventory-panel.tsx",
         "touch-controls.tsx", "results-screen.tsx", "hub/quest-board.tsx"]) {
         const ui = readFileSync(`src/components/student/${path}`, "utf8");
         assert.ok(!ui.includes("data-camera-obstacle"), path); assert.ok(!ui.includes("useGameCameraFrame"), path);

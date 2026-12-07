@@ -2,6 +2,7 @@
 
 import { useI18n } from "@/i18n/provider";
 import type { QuestionDraft } from "@/quiz/question-types";
+import AssetIconText from "@/components/ui/asset-icon-text";
 
 type Props = {
     draft: QuestionDraft;
@@ -32,7 +33,7 @@ export default function TrueFalseFields({ draft, onChange }: Props) {
                             aria-pressed={active}
                             className={`flex items-center justify-center gap-2 rounded-xl border-4 px-4 py-4 font-pixel text-xs transition ${tone}`}
                         >
-                            {value ? t("✔ TRUE") : t("✘ FALSE")}
+                            <AssetIconText size={16}>{value ? t("✔ TRUE") : t("✘ FALSE")}</AssetIconText>
                         </button>
                     );
                 })}

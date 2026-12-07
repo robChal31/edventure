@@ -182,6 +182,13 @@ test("village NPCs: Alaric patrols the authored Hub blacksmith with a safe route
     assert.equal(configs.some((npc) => npc.name === dormantJosh.name), false);
 });
 
+test("NPC labels: names stay as internal object IDs but are not drawn above characters", () => {
+    const npcSource = readFileSync("src/game/game-objects/npc/wandering-npc.ts", "utf8");
+    assert.ok(npcSource.includes("this.setName(config.name)"), "internal NPC identity remains available to game systems");
+    assert.ok(!npcSource.includes("scene.add.text"), "wandering NPCs do not render name text");
+    assert.ok(!npcSource.includes("nameTag"), "wandering NPCs do not own a visible nameplate");
+});
+
 test("Aseprite exports: Alex, dormant Josh and Manu have editable idle/walk projects", () => {
     const assets = manifestFiles();
     const definitions = [

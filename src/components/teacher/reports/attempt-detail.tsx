@@ -8,6 +8,7 @@ import type { QuizAttempt } from "@/lms/types";
 import { formatDateTime, formatDuration } from "@/lms/services/reports";
 import { QuestionTypeBadge, ScorePill } from "@/components/ui/badges";
 import Modal from "@/components/ui/modal";
+import AssetIconText from "@/components/ui/asset-icon-text";
 
 /** Every answer of one attempt, question by question. */
 export default function AttemptDetail({
@@ -62,7 +63,7 @@ export default function AttemptDetail({
                                     <span className="font-pixel text-[10px] text-slate-500">#{index + 1}</span>
                                     <QuestionTypeBadge type={record.question.type} compact />
                                     <span className={`ml-auto font-bold ${record.correct ? "text-emerald-300" : "text-rose-300"}`}>
-                                        {record.correct ? t("✔ Correct") : t("✘ Incorrect")}
+                                        <AssetIconText size={14}>{record.correct ? t("✔ Correct") : t("✘ Incorrect")}</AssetIconText>
                                     </span>
                                 </div>
                                 <p className="mt-2 text-sm text-slate-100">{record.question.text}</p>

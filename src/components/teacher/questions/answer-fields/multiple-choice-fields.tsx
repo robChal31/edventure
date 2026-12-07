@@ -3,6 +3,8 @@
 import { useI18n } from "@/i18n/provider";
 import { MC_MAX_OPTIONS, MC_MIN_OPTIONS, type QuestionDraft } from "@/quiz/question-types";
 import { inputClass } from "@/components/ui/panels";
+import HudIcon from "@/components/ui/hud-icon";
+import AssetIconText from "@/components/ui/asset-icon-text";
 
 const LETTER_STYLES = [
     "bg-rose-500 text-rose-950",
@@ -76,7 +78,7 @@ export default function MultipleChoiceFields({ draft, onChange }: Props) {
                             className="rounded px-2 py-1 text-slate-500 hover:bg-slate-800 hover:text-rose-300 disabled:opacity-30"
                             aria-label={t("Remove option {value0}", { value0: String.fromCharCode(65 + index) })}
                         >
-                            ✕
+                            <HudIcon name="close" size={16} />
                         </button>
                     </div>
                 );
@@ -87,7 +89,7 @@ export default function MultipleChoiceFields({ draft, onChange }: Props) {
                     type="button"
                     onClick={() => onChange({ options: [...draft.options, ""] })}
                     className="self-start rounded-lg border-2 border-dashed border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:border-sky-500 hover:text-sky-300"
-                >{t("+ Add option")}</button>
+                ><AssetIconText size={16}>{t("+ Add option")}</AssetIconText></button>
             )}
         </fieldset>
     );

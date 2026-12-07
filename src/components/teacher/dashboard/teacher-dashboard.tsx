@@ -10,6 +10,7 @@ import { QUESTION_TYPE_ORDER, QUESTION_TYPES } from "@/quiz/question-types";
 import { ScorePill, StatusPill } from "@/components/ui/badges";
 import { PageHeader, Skeleton, StatCard } from "@/components/ui/panels";
 import { pixelButtonClass } from "@/components/ui/pixel-button";
+import AssetIconText from "@/components/ui/asset-icon-text";
 import AttemptsTable from "../reports/attempts-table";
 
 export default function TeacherDashboard() {
@@ -43,9 +44,9 @@ export default function TeacherDashboard() {
                 description={t("Your class at a glance.")}
                 actions={
                     <>
-                        <Link href="/teacher/questions" className={pixelButtonClass("sky", "sm")}>{t("+ Question")}</Link>
-                        <Link href="/teacher/quizzes" className={pixelButtonClass("amber", "sm")}>{t("+ Quiz")}</Link>
-                        <Link href="/teacher/students" className={pixelButtonClass("emerald", "sm")}>{t("+ Student")}</Link>
+                        <Link href="/teacher/questions" className={pixelButtonClass("sky", "sm")}><AssetIconText size={14}>{t("+ Question")}</AssetIconText></Link>
+                        <Link href="/teacher/quizzes" className={pixelButtonClass("amber", "sm")}><AssetIconText size={14}>{t("+ Quiz")}</AssetIconText></Link>
+                        <Link href="/teacher/students" className={pixelButtonClass("emerald", "sm")}><AssetIconText size={14}>{t("+ Student")}</AssetIconText></Link>
                     </>
                 }
             />
@@ -129,7 +130,7 @@ export default function TeacherDashboard() {
                 <AttemptsTable
                     attempts={sortByNewest(attempts).slice(0, 8)}
                     students={students}
-                    emptyText={t("No one has played yet. Share the student codes from the Students page — results appear here live.")}
+                    emptyText={t("No one has played yet. Share student usernames and passwords from the Students page — results appear here live.")}
                 />
             </section>
         </>

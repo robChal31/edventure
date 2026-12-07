@@ -44,6 +44,9 @@ type FishingAnimationHandlers = {
     onComplete?: () => void;
 };
 
+type PointerMovementVector = Readonly<{ x: number; y: number }>;
+type PointerMovementControls = KeyboardComponent & { readonly pointerVector?: PointerMovementVector | null };
+
 export class Player extends Phaser.Physics.Arcade.Sprite {
     #controls!: KeyboardComponent
     #direction: PlayerDirection = "down";
@@ -134,13 +137,29 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             return;
         }
 
-        this.#updateMovement();
-        const moving = this.#controls.isUpDown || this.#controls.isDownDown || this.#controls.isLeftDown || this.#controls.isRightDown;
-        this.#footsteps.update(delta, { x: this.x, y: this.y }, Boolean(moving) && this.active && this.visible &&
+        const pointerVector = (this.#controls as PointerMovementControls).pointerVector ?? null;
+        this.#updateMovement(pointerVector);
+        const moving = Boolean(pointerVector) || this.#controls.isUpDown || this.#controls.isDownDown || this.#controls.isLeftDown || this.#controls.isRightDown;
+        this.#footsteps.update(delta, { x: this.x, y: this.y }, moving && this.active && this.visible &&
             this.#footstepsFocused && !this.#inputLocked && !this.#controlsPaused);
 
         if (this.#inputLocked || this.#controlsPaused) {
             this.#playIdle();
+            return;
+        }
+
+        if (pointerVector) {
+            if (Math.abs(pointerVector.y) >= Math.abs(pointerVector.x)) {
+                this.#direction = pointerVector.y < 0 ? "up" : "down";
+                this.play({
+                    key: pointerVector.y < 0 ? PLAYER_ANIMATION_KEYS.WALK_UP : PLAYER_ANIMATION_KEYS.WALK_DOWN,
+                    repeat: -1,
+                }, true);
+            } else {
+                this.#direction = "side";
+                this.setFlipX(pointerVector.x < 0);
+                this.play({ key: PLAYER_ANIMATION_KEYS.WALK_SIDE, repeat: -1 }, true);
+            }
             return;
         }
 
@@ -529,7 +548,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         }
     }
 
-    #updateMovement(): void {
+    #updateMovement(pointerVector: PointerMovementVector | null): void {
         const body = this.body as Phaser.Physics.Arcade.Body;
 
         if (this.#inputLocked || this.#controlsPaused) {
@@ -538,20 +557,21 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         }
 
         const speed = 100;
+        if (pointerVector) {
+            const magnitude = Math.hypot(pointerVector.x, pointerVector.y);
+            if (Number.isFinite(magnitude) && magnitude > 0) {
+                body.setVelocity(pointerVector.x * speed / magnitude, pointerVector.y * speed / magnitude);
+                return;
+            }
+        }
 
+        // Preserve the established keyboard/touch speed while normalizing only
+        // the continuous click-to-walk vector, so its direction stays exact.
         body.setVelocity(0);
-
-        if (this.#controls.isLeftDown) {
-            body.setVelocityX(-speed);
-        } else if (this.#controls.isRightDown) {
-            body.setVelocityX(speed);
-        }
-
-        if (this.#controls.isUpDown) {
-            body.setVelocityY(-speed);
-        } else if (this.#controls.isDownDown) {
-            body.setVelocityY(speed);
-        }
+        if (this.#controls.isLeftDown) body.setVelocityX(-speed);
+        else if (this.#controls.isRightDown) body.setVelocityX(speed);
+        if (this.#controls.isUpDown) body.setVelocityY(-speed);
+        else if (this.#controls.isDownDown) body.setVelocityY(speed);
     }
 
     public get direction(): PlayerDirection {

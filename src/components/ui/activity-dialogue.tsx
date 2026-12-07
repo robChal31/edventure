@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncEx
 import { useI18n } from "@/i18n/provider";
 import type { ActivityDefinition } from "@/quiz/activities";
 import { activityDialoguePages, activityReferencePages, dialogueGraphemes, DIALOGUE_HEADINGS, DIALOGUE_SPEAKERS, type DialoguePage } from "@/quiz/activity-dialogue";
+import HudIcon from "@/components/ui/hud-icon";
 
 const MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 function subscribeMotion(callback: () => void) {
@@ -130,7 +131,7 @@ function DialoguePageView({ activity, page, heading, pageLabel, index, total, su
         onKeyUpCapture={(event) => { event.stopPropagation(); }}>
         <header className="activity-dialogue-header">
             <p className="activity-dialogue-context font-pixel">{t(activity.label)}<span className="activity-dialogue-location"> · {t(activity.location)}</span></p>
-            <button type="button" className="activity-dialogue-skip" onClick={onClose}>{t("Skip guide")} <span aria-hidden="true">×</span></button>
+            <button type="button" className="activity-dialogue-skip" onClick={onClose}>{t("Skip guide")} <HudIcon name="close" size={18} /></button>
         </header>
         <div className="activity-dialogue-conversation">
             <div className="activity-dialogue-portrait" aria-hidden="true">

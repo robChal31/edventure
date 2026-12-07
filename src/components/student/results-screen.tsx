@@ -7,6 +7,7 @@ import { describeAnswer, describeCorrectAnswer } from "@/quiz/grading";
 import { QUESTION_TYPES } from "@/quiz/question-types";
 import type { QuizSummary } from "@/quiz/types";
 import Confetti from "./questions/confetti";
+import AssetIconText from "@/components/ui/asset-icon-text";
 
 export type ResultsAction = {
     label: string;
@@ -88,7 +89,7 @@ export default function ResultsScreen({ summary, primary, secondary, note, saveE
                         >
                             <div className="flex items-start gap-2">
                                 <span className={record.correct ? "text-emerald-300" : "text-rose-300"}>
-                                    {record.correct ? "✔" : "✘"}
+                                    <AssetIconText size={16}>{record.correct ? "✔" : "✘"}</AssetIconText>
                                 </span>
                                 <div className="min-w-0">
                                     <div className="text-slate-100">
@@ -121,7 +122,7 @@ export default function ResultsScreen({ summary, primary, secondary, note, saveE
                         disabled={Boolean(saveError)}
                         className="pixel-btn rounded-lg bg-emerald-500 px-5 py-3 font-pixel text-xs text-emerald-950 disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                        {t(primary.label)}
+                        <AssetIconText size={16}>{t(primary.label)}</AssetIconText>
                     </button>
                     <button
                         type="button"
@@ -129,7 +130,7 @@ export default function ResultsScreen({ summary, primary, secondary, note, saveE
                         disabled={Boolean(saveError)}
                         className="pixel-btn rounded-lg bg-slate-600 px-5 py-3 font-pixel text-xs text-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                        {t(secondary.label)}
+                        <AssetIconText size={16}>{t(secondary.label)}</AssetIconText>
                     </button>
                 </div>
             </div>

@@ -3,7 +3,15 @@
 import { useEffect } from "react";
 import { useI18n } from "@/i18n/provider";
 import type { ActivityController, VirtualDirection } from "@/game/game-options";
+import HudIcon from "@/components/ui/hud-icon";
 import { useTouchControls } from "./use-touch-controls";
+
+const DIRECTION_ICONS: Readonly<Record<VirtualDirection, "arrowUp" | "arrowDown" | "arrowLeft" | "arrowRight">> = {
+    up: "arrowUp",
+    down: "arrowDown",
+    left: "arrowLeft",
+    right: "arrowRight",
+};
 
 type TouchAction = {
     label: string;
@@ -43,7 +51,7 @@ export default function TouchControls({ controller, action, hidden = false }: To
         controller?.setVirtualDirection(dir, pressed);
     };
 
-    const dirButton = (dir: VirtualDirection, label: string) => (
+    const dirButton = (dir: VirtualDirection) => (
         <button
             type="button"
             tabIndex={-1}
@@ -61,7 +69,7 @@ export default function TouchControls({ controller, action, hidden = false }: To
             onContextMenu={(e) => e.preventDefault()}
             aria-label={t("Move {value0}", { value0: t(dir) })}
         >
-            {label}
+            <HudIcon name={DIRECTION_ICONS[dir]} size={20} />
         </button>
     );
 
@@ -70,13 +78,13 @@ export default function TouchControls({ controller, action, hidden = false }: To
             {/* D-pad */}
             <div className="pointer-events-auto grid grid-cols-3 gap-1 opacity-90">
                 <div />
-                {dirButton("up", "▲")}
+                {dirButton("up")}
                 <div />
-                {dirButton("left", "◀")}
+                {dirButton("left")}
                 <div />
-                {dirButton("right", "▶")}
+                {dirButton("right")}
                 <div />
-                {dirButton("down", "▼")}
+                {dirButton("down")}
                 <div />
             </div>
 

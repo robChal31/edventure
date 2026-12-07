@@ -4,6 +4,7 @@ import { useI18n } from "@/i18n/provider";
 import { useState } from "react";
 import type { AnswerValue } from "@/quiz/types";
 import type { AnswerReveal } from "./question-card";
+import AssetIconText from "@/components/ui/asset-icon-text";
 
 type Props = {
     reveal: AnswerReveal | null;
@@ -45,7 +46,7 @@ export default function ShortAnswerInput({ reveal, onAnswer, autoFocus = true, s
                 className={`relative flex items-center gap-3 rounded-2xl border-4 px-4 py-3 shadow-[inset_0_-4px_0_rgba(0,0,0,0.12)] transition ${frame}`}
             >
                 <span className="text-2xl" aria-hidden>
-                    {reveal ? (reveal.correct ? "✅" : "❌") : "📜"}
+                    <AssetIconText size={24}>{reveal ? (reveal.correct ? "✅" : "❌") : "📜"}</AssetIconText>
                 </span>
                 <input
                     autoFocus={autoFocus}

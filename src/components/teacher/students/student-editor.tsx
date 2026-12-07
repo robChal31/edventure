@@ -82,7 +82,8 @@ function Form({
                 .filter((s) => s.id !== draft.id)
                 .map((s) => s.code)
         );
-        patch({ code: generateStudentCode(taken) });
+        const code = generateStudentCode(taken);
+        patch({ code, password: draft.password === draft.code ? code : draft.password });
     };
 
     const schoolClasses = classes
@@ -139,18 +140,29 @@ function Form({
                 </Field>
             </div>
 
-            <Field label={t("Login code")} hint={t("Students type this on the student login page.")}>
+            <Field label={t("Username")} hint={t("Students sign in at /login with this username and password.")}>
                 <div className="flex gap-2">
                     <input
                         value={draft.code}
                         onChange={(event) => patch({ code: event.target.value.toUpperCase() })}
                         className={`${inputClass} font-pixel tracking-widest`}
+                        autoComplete="username"
                         maxLength={16}
                     />
-                    <PixelButton tone="slate" onClick={regenerate} title={t("New random code")}>
+                    <PixelButton tone="slate" onClick={regenerate} title={t("New username")}>
                         🎲
                     </PixelButton>
                 </div>
+            </Field>
+            <Field label={t("Password")}>
+                <input
+                    type="text"
+                    value={draft.password}
+                    onChange={(event) => patch({ password: event.target.value })}
+                    className={inputClass}
+                    autoComplete="new-password"
+                    minLength={6}
+                />
             </Field>
 
             <fieldset>

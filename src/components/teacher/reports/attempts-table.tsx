@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { QuizAttempt, Student } from "@/lms/types";
 import { formatDateTime, formatDuration, formatRelative } from "@/lms/services/reports";
 import { ScorePill } from "@/components/ui/badges";
+import AssetIconText from "@/components/ui/asset-icon-text";
 import AttemptDetail from "./attempt-detail";
 
 type AttemptsTableProps = {
@@ -88,7 +89,7 @@ export default function AttemptsTable({
                                             type="button"
                                             onClick={() => setOpen(attempt)}
                                             className="rounded-md px-2 py-1 text-xs font-semibold text-sky-300 hover:bg-slate-800"
-                                        >{t("Answers →")}</button>
+                                        ><AssetIconText size={14}>{t("Answers →")}</AssetIconText></button>
                                     </td>
                                 </tr>
                             );
