@@ -13,6 +13,7 @@ const LAMP_LIGHTS = [
     { layer: "street_lamp", color: 0xfff0d7, radius: 56, intensity: 0.45, litFrame: 1 },
     { layer: "street_lamp_2", color: 0xfff0d7, radius: 48, intensity: 0.42, litFrame: 1 },
 ] as const;
+const LAMP_RADIUS_SCALE = 1.5;
 const LAMP_FRAME_THRESHOLD = 0.01;
 
 type LightableGameObject = Phaser.GameObjects.GameObject & {
@@ -55,8 +56,8 @@ function getUintColor({ r, g, b }: { r: number; g: number; b: number }): number 
     return (toByte(r) << 16) | (toByte(g) << 8) | toByte(b);
 }
 
-/** Applies the Hub's time-of-day color grade and restrained street-lamp light. */
-export class HubLighting {
+/** Applies shared time-of-day lighting, adding local light only for authored street lamps. */
+export class WorldLighting {
     readonly #scene: Phaser.Scene;
     readonly #atmosphere: OvercastAtmosphere;
     readonly #lamps: LampLight[] = [];
@@ -79,8 +80,8 @@ export class HubLighting {
         this.#previousAmbientColor = getUintColor(scene.lights.ambientColor);
         scene.lights.enable();
 
-        // Light the authored Hub tile layers, static and animated map art, and
-        // actors. Select the lamp frames at runtime without editing map or tileset data.
+        // Light this map's authored tile layers, static and animated map art,
+        // and actors. Select lamp frames only where matching objects are authored.
         worldMap.map.layers.forEach(({ name }) => worldMap.getLayer(name)?.setLighting(true));
         worldObjects.forEach(({ gameObject }) => {
             const lamp = LAMP_LIGHTS.find(({ layer }) => gameObject.name === layer);
@@ -115,7 +116,7 @@ export class HubLighting {
                 ) return;
                 const lightX = (x + width / 2) * WORLD_CONFIG.scale;
                 const lightY = (y - height + 9) * WORLD_CONFIG.scale;
-                const lightRadius = radius * WORLD_CONFIG.scale;
+                const lightRadius = radius * LAMP_RADIUS_SCALE * WORLD_CONFIG.scale;
                 const light = scene.lights.addLight(lightX, lightY, lightRadius, color, 0, lightRadius * 0.5);
                 lampCutouts.push({
                     x: lightX,
@@ -135,7 +136,8 @@ export class HubLighting {
     public update(minuteOfDay: number): void {
         const lighting = sampleDayLighting(minuteOfDay);
         this.#scene.lights.setAmbientColor(lighting.ambientColor);
-        this.#atmosphere.setTint(lighting.tintColor, lighting.tintAlpha, lighting.lampIntensity);
+        const lampPower = this.#lamps.length > 0 ? lighting.lampIntensity : 0;
+        this.#atmosphere.setTint(lighting.tintColor, lighting.tintAlpha, lampPower);
 
         this.#lamps.forEach(({ light, peakIntensity }) => {
             light.setIntensity(peakIntensity * lighting.lampIntensity);

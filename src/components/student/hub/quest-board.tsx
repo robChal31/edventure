@@ -75,13 +75,17 @@ export default function QuestBoard({ controls, quests, buildQuiz, autoOpen = fal
                 <button
                     type="button"
                     tabIndex={-1}
+                    aria-label={t("Quest board")}
+                    title={t("Quest board")}
+                    aria-haspopup="dialog"
+                    aria-expanded={open}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => setOpen(true)}
-                    className="pixel-btn relative flex items-center gap-2 rounded-lg bg-amber-400 px-3 py-2.5 font-pixel text-[10px] text-amber-950"
+                    className="hub-quest-button relative flex min-h-10 items-center gap-1.5 rounded-md bg-slate-900/90 px-2.5 py-1.5 font-pixel text-[8px] tracking-wide text-amber-100"
                 >
-                    <ScrollIcon size={24} />{t("QUESTS")}<span className="hidden rounded bg-amber-950/20 px-1 text-[8px] sm:inline">Q</span>
+                    <ScrollIcon size={16} />{t("QUESTS")}<span className="ml-0.5 hidden border-l border-slate-600/70 pl-1.5 text-[7px] text-slate-400 sm:inline">Q</span>
                     {pending > 0 && (
-                        <span className="lw-bob absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] text-white ring-2 ring-slate-950">
+                        <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border border-slate-950 bg-rose-400 px-1 text-[8px] text-slate-950">
                             {pending}
                         </span>
                     )}

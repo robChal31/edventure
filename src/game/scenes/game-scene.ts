@@ -10,8 +10,8 @@ import { WanderingNpc } from "../game-objects/npc/wandering-npc";
 import { createVillageNpcConfigs } from "../game-objects/npc/village-npc-config";
 import { createAnimalWanderingConfigs } from "../world/animal-wandering-config";
 import { OvercastAtmosphere } from "../world/overcast-atmosphere";
-import { HubLighting } from "../world/hub-lighting";
-import { VillageWeather } from "../world/village-weather";
+import { WorldLighting } from "../world/world-lighting";
+import { WorldWeather } from "../world/world-weather";
 import { GameClock, getDayPhase, getDisplayedGameMinute } from "../world/day-night-cycle";
 import { ObjectVisibilitySystem } from "../systems/object-visibility-system";
 import { WorldMap } from "../world/world-map";
@@ -77,10 +77,11 @@ export class GameScene extends Phaser.Scene {
     #nameTag?: Phaser.GameObjects.Text;
     #nameConnector?: Phaser.GameObjects.Graphics;
     #breeze?: TreeBreeze;
+    #breezeBodies: Phaser.Physics.Arcade.Body[] = [];
     #shadows?: WorldShadows;
     #overcast?: OvercastAtmosphere;
-    #hubLighting?: HubLighting;
-    #villageWeather?: VillageWeather;
+    #worldLighting?: WorldLighting;
+    #worldWeather?: WorldWeather;
     #inventory: InventoryItems = { wood: 0 };
     #unsubscribeInventory?: () => void;
     #inventorySaveFailed = false;
@@ -94,6 +95,8 @@ export class GameScene extends Phaser.Scene {
 
     // Per-run state (reset in init/create on every map load).
     #mapId: MapId = HUB_MAP_ID;
+    // Initialized once per Phaser scene instance and intentionally not reset by init();
+    // scene.restart() carries this clock through map and activity travel.
     #gameClock = new GameClock();
     #lastPublishedGameMinute = -1;
     #quiz: PlayableQuiz | null = null;
@@ -171,6 +174,7 @@ export class GameScene extends Phaser.Scene {
         this.#mapSprites = [];
         this.#villageNpcs = [];
         this.#animalNpcs = [];
+        this.#breezeBodies = [];
         this.#playerBodyDebug = undefined;
         this.#clickMovement.cancel();
         this.#equipped = defaultEquipment(this.#quiz?.activityId);
@@ -204,11 +208,13 @@ export class GameScene extends Phaser.Scene {
         this.#initPlayer();
         this.#initVillageNpcs();
         this.#initCamera();
-        this.#initHubLighting();
+        this.#initWorldLighting();
         this.#initSystems();
         this.#marker = new TargetMarker(this);
         this.#collisionSystem.setup();
         this.#initClickMovement();
+        this.#breezeBodies = [this.#player.body as Phaser.Physics.Arcade.Body,
+            ...this.#animalNpcs.map((npc) => npc.body as Phaser.Physics.Arcade.Body)];
         this.#breeze = new TreeBreeze(this, this.#worldObjectRegistry.objects, this.#worldMap);
         this.#shadows = new WorldShadows(this, this.#player, this.#worldObjectRegistry.objects, this.#worldMap, this.#mapSprites);
         this.#initDebug();
@@ -228,7 +234,7 @@ export class GameScene extends Phaser.Scene {
             activityId: this.#quiz?.activityId ?? null,
             quizId: this.#quiz?.id ?? null,
         });
-        this.#publishHubClock(true);
+        this.#publishWorldClock(true);
 
         const owner = this.#options?.inventoryOwner;
         if (owner) {
@@ -258,15 +264,16 @@ export class GameScene extends Phaser.Scene {
         this.#animalNpcs.forEach((npc) => npc.destroy());
         this.#villageNpcs = [];
         this.#animalNpcs = [];
+        this.#breezeBodies = [];
         this.#marker?.destroy();
         this.#nameTag?.destroy();
         this.#nameConnector?.destroy();
         this.#breeze?.destroy();
         this.#shadows?.destroy();
-        this.#hubLighting?.destroy();
-        this.#hubLighting = undefined;
-        this.#villageWeather?.destroy();
-        this.#villageWeather = undefined;
+        this.#worldLighting?.destroy();
+        this.#worldLighting = undefined;
+        this.#worldWeather?.destroy();
+        this.#worldWeather = undefined;
         this.#overcast?.destroy();
         this.#overcast = undefined;
         this.events.off(INVENTORY_PICKUP, this.#pickUp, this);
@@ -416,18 +423,17 @@ export class GameScene extends Phaser.Scene {
     }
 
     #initOvercast(): void {
-        if (this.#mapId !== "village") return;
         this.#overcast = new OvercastAtmosphere(
             this,
             this.#worldMap.widthInPixels,
             this.#worldMap.heightInPixels
         );
-        this.#villageWeather = new VillageWeather(this);
+        this.#worldWeather = new WorldWeather(this);
     }
 
-    #initHubLighting(): void {
-        if (this.#mapId !== HUB_MAP_ID || !this.#overcast) return;
-        this.#hubLighting = new HubLighting(
+    #initWorldLighting(): void {
+        if (!this.#overcast) return;
+        this.#worldLighting = new WorldLighting(
             this,
             this.#worldMap,
             this.#worldObjectRegistry.objects,
@@ -438,12 +444,11 @@ export class GameScene extends Phaser.Scene {
         );
     }
 
-    #publishHubClock(force = false): void {
-        if (this.#mapId !== HUB_MAP_ID) return;
+    #publishWorldClock(force = false): void {
         const minuteOfDay = getDisplayedGameMinute(this.#gameClock.minuteOfDay);
         if (!force && minuteOfDay === this.#lastPublishedGameMinute) return;
         this.#lastPublishedGameMinute = minuteOfDay;
-        this.#options?.onEvent({ type: "hub:clock", minutesOfDay: minuteOfDay, phase: getDayPhase(minuteOfDay) });
+        this.#options?.onEvent({ type: "world:clock", minutesOfDay: minuteOfDay, phase: getDayPhase(minuteOfDay) });
     }
 
     #initSystems(): void {
@@ -770,12 +775,10 @@ export class GameScene extends Phaser.Scene {
         if (!this.#isReady) return;
         this.#updateClickMovement(delta);
         const minuteChanged = this.#gameClock.advance(delta);
-        if (this.#mapId === HUB_MAP_ID) {
-            this.#overcast?.update(delta);
-            this.#villageWeather?.update(delta);
-            this.#hubLighting?.update(this.#gameClock.fractionalMinuteOfDay);
-            if (minuteChanged) this.#publishHubClock();
-        }
+        this.#overcast?.update(delta);
+        this.#worldWeather?.update(delta);
+        this.#worldLighting?.update(this.#gameClock.fractionalMinuteOfDay);
+        if (minuteChanged) this.#publishWorldClock();
 
         // Player: depth = body bottom (kaki)
         const playerBody = this.#player.body as Phaser.Physics.Arcade.Body;
@@ -801,7 +804,7 @@ export class GameScene extends Phaser.Scene {
 
         this.#objectVisibilitySystem.update();
         this.#activity?.update(time, delta);
-        this.#breeze?.update(time);
+        this.#breeze?.update(time, this.#breezeBodies);
         this.#shadows?.update();
         const state = this.#equipmentState();
         if (this.#overlayOpen || this.#isTravelling) this.#marker?.hide();

@@ -16,6 +16,7 @@ import {
 } from "../src/game/activities/catching-bugs/cricket-motion";
 import { FARM_MAP } from "../src/game/world/maps/farm-map";
 import { WORLD_MAPS } from "../src/game/world/maps/map-registry";
+import { readTiledCollisionRectangles } from "../src/game/world/tiled-collision";
 import { getActivity } from "../src/quiz/activities";
 import { QuizSession } from "../src/quiz/quiz-session";
 import type { AnswerValue, PlayableQuiz, Question } from "../src/quiz/types";
@@ -268,6 +269,24 @@ test("farm: authored field is fixed-size and avoids every fence, water tile and 
     for (const missing of [[], [{ name: "cricket_field", x: 0, y: 0, width: 10, height: 10 }]]) {
         assert.throws(() => readCricketField(missing), /cricket_field/);
     }
+});
+
+test("farm: hay art stays tiled, with one collision rectangle per physical stack", () => {
+    const farm = JSON.parse(readFileSync("public/assets/images/levels/farm/barn.json", "utf8"));
+    const hay = farm.layers.find((layer: { name: string }) => layer.name === "hay");
+    const wheat = farm.layers.find((layer: { name: string }) => layer.name === "wheat");
+    assert.ok(hay?.data.some((gid: number) => gid > 0));
+    assert.ok(wheat?.data.some((gid: number) => gid > 0));
+    assert.equal(FARM_MAP.layers.collision, undefined, "hay is not collidable per occupied tile");
+
+    const collisionLayer = farm.layers.find((layer: { name: string }) => layer.name === "collision");
+    const hayFootprints = collisionLayer.objects.filter((object: { name: string }) => object.name.startsWith("hay_stack_"));
+    assert.deepEqual(hayFootprints.map(({ x, y, width, height }: { x: number; y: number; width: number; height: number }) => ({ x, y, width, height })), [
+        { x: 448, y: 224, width: 32, height: 32 },
+        { x: 512, y: 240, width: 32, height: 32 },
+    ]);
+    assert.equal(readTiledCollisionRectangles([collisionLayer]).length, 3,
+        "the existing blocker plus two hay stacks each produce exactly one runtime collider");
 });
 
 test("farm: all tilesets and original net/cricket atlases are preloaded from real files", () => {

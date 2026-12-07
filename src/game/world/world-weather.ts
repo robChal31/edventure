@@ -18,7 +18,7 @@ function makeDrop(x: number, y: number): RainDrop {
 }
 
 /** Small, screen-space rain streaks that cycle in and out without cloud sprites or particle churn. */
-export class VillageWeather {
+export class WorldWeather {
     readonly #scene: Phaser.Scene;
     readonly #rain: Phaser.GameObjects.Graphics;
     readonly #cycle = new IntermittentRainCycle();
@@ -28,7 +28,7 @@ export class VillageWeather {
     constructor(scene: Phaser.Scene) {
         this.#scene = scene;
         this.#rain = scene.add.graphics()
-            .setName("intermittent-village-rain")
+            .setName("intermittent-world-rain")
             .setScrollFactor(0)
             .setDepth(DEPTH_CONFIG.CLOUDS + 1)
             .setVisible(false);

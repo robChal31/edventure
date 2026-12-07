@@ -165,7 +165,7 @@ test("world input: click-to-walk is canvas-only, while the HUD and hotbar keep t
     const hotbar = readFileSync("src/components/student/equipment-hotbar.tsx", "utf8");
     const styles = readFileSync("src/app/globals.css", "utf8");
     const activityHud = readFileSync("src/components/student/activity-hud.tsx", "utf8");
-    const hubClock = readFileSync("src/components/student/hub-clock.tsx", "utf8");
+    const worldClock = readFileSync("src/components/student/world-clock.tsx", "utf8");
     assert.ok(scene.includes("pointer.event?.target !== this.game.canvas"));
     assert.ok(scene.includes("this.input.hitTestPointer(pointer).length > 0"), "existing world pickups still own clicks");
     assert.ok(hotbar.includes("onEquip(toggleEquipmentSelection(state.equipped, slot.id))"));
@@ -178,5 +178,5 @@ test("world input: click-to-walk is canvas-only, while the HUD and hotbar keep t
     assert.ok(hotbar.includes("aria-controls={panelId}"));
     assert.ok(hotbar.includes("hidden={!drawerOpen}"));
     assert.ok(activityHud.includes("pointer-events-auto"));
-    assert.ok(hubClock.includes("pointer-events-auto"));
+    assert.ok(worldClock.includes("pointer-events-auto"));
 });

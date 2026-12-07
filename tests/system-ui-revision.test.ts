@@ -59,6 +59,10 @@ test("system UI: quest cards translate seeded metadata, NEW, question counts, pr
         quests: quizzes.map(quiz => ({ quizId: quiz.id, name: quiz.name, description: quiz.description, activityId: quiz.activityId,
             mode: quiz.mode, questionCount: quiz.questionIds.length, questionTypes: ["true_false" as const], attempts: 0, bestScore: null })),
     }));
+    const questTrigger = html.match(/<button[^>]*class="[^"]*hub-quest-button[^"]*"[^>]*>/)?.[0] ?? "";
+    assert.ok(questTrigger, "the quest shortcut uses the compact HUD button");
+    assert.ok(questTrigger.includes('aria-haspopup="dialog"') && questTrigger.includes('aria-expanded="true"'));
+    assert.ok(!questTrigger.includes("pixel-btn"), "the shortcut no longer uses the oversized chunky button treatment");
     for (const quiz of quizzes) {
         assert.ok(html.includes(systemQuestText(quiz.id, "name", quiz.name, id)));
         assert.equal(html.includes(`>${quiz.name}</h3>`), false);

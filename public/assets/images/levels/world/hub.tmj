@@ -5978,62 +5978,112 @@
          "y":0
         },
         {
-         "draworder":"topdown",
-         "id":76,
-         "name":"sheep_zone",
-         "objects":[
-                {
-                 "height":72,
-                 "id":472,
-                 "name":"",
-                 "opacity":1,
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":100,
-                 "x":238,
-                 "y":327
-                }],
-         "opacity":1,
-         "type":"objectgroup",
-         "visible":true,
-         "x":0,
-         "y":0
+         "draworder": "topdown",
+         "id": 76,
+         "name": "sheep_zone",
+         "objects": [
+          {
+           "height": 0,
+           "id": 480,
+           "name": "",
+           "opacity": 1,
+           "polygon": [
+            {
+             "x": 0,
+             "y": 0
+            },
+            {
+             "x": 113,
+             "y": -1
+            },
+            {
+             "x": 113,
+             "y": 80
+            },
+            {
+             "x": 77,
+             "y": 81
+            },
+            {
+             "x": 80,
+             "y": 98
+            },
+            {
+             "x": 63,
+             "y": 98
+            },
+            {
+             "x": 63,
+             "y": 112
+            },
+            {
+             "x": 0,
+             "y": 111
+            }
+           ],
+           "rotation": 0,
+           "type": "",
+           "visible": true,
+           "width": 0,
+           "x": 232,
+           "y": 323
+          }
+         ],
+         "opacity": 1,
+         "type": "objectgroup",
+         "visible": true,
+         "x": 0,
+         "y": 0
         },
         {
-         "draworder":"topdown",
-         "id":77,
-         "name":"deer_zone",
-         "objects":[
-                {
-                 "height":50,
-                 "id":474,
-                 "name":"",
-                 "opacity":1,
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":65,
-                 "x":557,
-                 "y":3
-                },
-                {
-                 "height":38,
-                 "id":475,
-                 "name":"",
-                 "opacity":1,
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":68,
-                 "x":527,
-                 "y":65
-                }],
-         "opacity":1,
-         "type":"objectgroup",
-         "visible":true,
-         "x":0,
-         "y":0
+         "draworder": "topdown",
+         "id": 77,
+         "name": "deer_zone",
+         "objects": [
+          {
+           "height": 0,
+           "id": 483,
+           "name": "",
+           "opacity": 1,
+           "polygon": [
+            {
+             "x": 0,
+             "y": 0
+            },
+            {
+             "x": -3,
+             "y": 81
+            },
+            {
+             "x": 31,
+             "y": 113
+            },
+            {
+             "x": 74,
+             "y": 114
+            },
+            {
+             "x": 127,
+             "y": 51
+            },
+            {
+             "x": 127,
+             "y": -1
+            }
+           ],
+           "rotation": 0,
+           "type": "",
+           "visible": true,
+           "width": 0,
+           "x": 508,
+           "y": 0
+          }
+         ],
+         "opacity": 1,
+         "type": "objectgroup",
+         "visible": true,
+         "x": 0,
+         "y": 0
         },
         {
          "data":[2420, 2420, 2420, 2420, 2420, 2420, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2395, 2420, 2420, 2420, 2420, 2420, 0, 0, 0, 0, 0, 0, 0, 2407, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420, 2420,
@@ -6094,7 +6144,7 @@
          "y":0
         }],
  "nextlayerid":78,
- "nextobjectid":476,
+ "nextobjectid":484,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",
