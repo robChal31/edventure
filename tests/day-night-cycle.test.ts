@@ -33,20 +33,20 @@ test("Hub clock: advances through a four-minute test day and keeps fractional mi
     assert.equal(formatGameTime(-1), "23:59");
 });
 
-test("Hub HUD: top-left time uses the weather sprite sheet and student controls are in the menu", () => {
-    const weather = readFileSync("public/assets/images/farm asset pack/UI/weather icons.png");
-    assert.equal(weather.readUInt32BE(16), 160);
-    assert.equal(weather.readUInt32BE(20), 48);
+test("Hub HUD: Clock 2 animates by in-game time without a digital clock or phase label", () => {
     const clock = readFileSync("src/components/student/hub-clock.tsx", "utf8");
     const css = readFileSync("src/app/globals.css", "utf8");
     const screen = readFileSync("src/components/student/game-screen.tsx", "utf8");
     const menu = readFileSync("src/components/student/game-menu.tsx", "utf8");
     const badge = readFileSync("src/components/student/hub/student-badge.tsx", "utf8");
 
-    assert.ok(clock.includes("hub-clock-weather-icon--${weatherIcon}"));
-    assert.equal(clock.includes("<svg"), false, "the Hub clock no longer draws a substitute icon");
-    assert.ok(css.includes("UI/weather%20icons.png"));
-    assert.ok(css.includes(".hub-clock-weather-icon--moon { background-position: -128px -64px; }"));
+    assert.ok(clock.includes("CLOCK2_HUD_SHEET"));
+    assert.ok(clock.includes("clock2FrameColumn(minutesOfDay)"));
+    assert.ok(clock.includes("hub-clock-art"));
+    assert.equal(clock.includes("formatGameTime"), false, "no digital time is printed on the HUD");
+    assert.equal(clock.includes("PHASE_LABEL"), false, "no dawn/day/dusk/night caption is printed");
+    assert.equal(clock.includes("<svg"), false, "the Hub clock uses the original sprite art");
+    assert.ok(css.includes(".hub-clock-art"));
     assert.match(css, /\.hub-clock-panel\s*\{[^}]*left:/);
     const desktopHudCss = css.split("@media (min-width: 640px) {")[1]?.split("\n}")[0] ?? "";
     assert.match(desktopHudCss, /\.hub-clock-panel\s*\{[^}]*left:/);

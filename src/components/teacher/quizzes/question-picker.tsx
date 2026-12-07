@@ -10,6 +10,8 @@ import { GRADES, CURRICULA, type CurriculumId } from "@/quiz/taxonomy";
 import type { Question, QuestionType } from "@/quiz/types";
 import { ChipTag, QuestionTypeBadge } from "@/components/ui/badges";
 import { inputClass } from "@/components/ui/panels";
+import HudIcon from "@/components/ui/hud-icon";
+import AssetIconText from "@/components/ui/asset-icon-text";
 
 type Props = {
     questions: readonly Question[];
@@ -84,10 +86,10 @@ export default function QuestionPicker({ questions, selectedIds, onChange, onCre
                                 </span>
                                 <QuestionSnippet question={question} compact className="flex-1 text-sm text-slate-100" />
                                 <button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="rounded px-1.5 text-slate-400 hover:bg-slate-800 disabled:opacity-30" aria-label={t("Move up")}>
-                                    ▲
+                                    <HudIcon name="arrowUp" size={16} />
                                 </button>
                                 <button type="button" onClick={() => move(index, 1)} disabled={index === selected.length - 1} className="rounded px-1.5 text-slate-400 hover:bg-slate-800 disabled:opacity-30" aria-label={t("Move down")}>
-                                    ▼
+                                    <HudIcon name="arrowDown" size={16} />
                                 </button>
                                 <button
                                     type="button"
@@ -95,7 +97,7 @@ export default function QuestionPicker({ questions, selectedIds, onChange, onCre
                                     className="rounded px-1.5 text-slate-400 hover:bg-slate-800 hover:text-rose-300"
                                     aria-label={t("Remove from quiz")}
                                 >
-                                    ✕
+                                    <HudIcon name="close" size={16} />
                                 </button>
                             </li>
                         ))}
@@ -168,7 +170,7 @@ export default function QuestionPicker({ questions, selectedIds, onChange, onCre
                                 type="button"
                                 onClick={() => onChange([...selectedIds, question.id])}
                                 className="shrink-0 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-emerald-950 hover:bg-emerald-400"
-                            >{t("+ Add")}</button>
+                            ><AssetIconText size={16}>{t("+ Add")}</AssetIconText></button>
                         </li>
                     ))}
                 </ul>

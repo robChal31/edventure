@@ -37,6 +37,7 @@ import { ChipTag, ScorePill, StatusPill } from "@/components/ui/badges";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { EmptyState, PageHeader, Skeleton } from "@/components/ui/panels";
 import PixelButton, { pixelButtonClass } from "@/components/ui/pixel-button";
+import AssetIconText from "@/components/ui/asset-icon-text";
 import QuizEditor from "./quiz-editor";
 
 export default function QuizManager() {
@@ -221,7 +222,7 @@ export default function QuizManager() {
                                         )
                                     )}
                                     {resolved.length > 0 && (
-                                        <Link href={`/teacher/preview/${quiz.id}`} className={pixelButtonClass("violet", "sm")}>{t("▶ Preview")}</Link>
+                                        <Link href={`/teacher/preview/${quiz.id}`} className={pixelButtonClass("violet", "sm")}><AssetIconText size={14}>{t("▶ Preview")}</AssetIconText></Link>
                                     )}
                                     <Link href={`/teacher/reports/${quiz.id}`} className={pixelButtonClass("emerald", "sm")}>{t("📊 Report")}</Link>
                                 </div>

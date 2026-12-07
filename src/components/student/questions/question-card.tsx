@@ -7,6 +7,7 @@ import type { AnswerFeedbackCopy } from "@/quiz/activities";
 import type { AnswerValue, Question } from "@/quiz/types";
 import { QuestionTypeBadge, SubjectTag } from "@/components/ui/badges";
 import Confetti from "./confetti";
+import AssetIconText from "@/components/ui/asset-icon-text";
 import MultipleChoiceAnswers from "./multiple-choice-answers";
 import ShortAnswerInput from "./short-answer-input";
 import TrueFalseAnswers from "./true-false-answers";
@@ -185,7 +186,7 @@ function RevealBanner({
                             : "border-rose-300 text-rose-200"
                     }`}
                 >
-                    {reveal.correct ? t(copy?.correct ?? "✔ NICE CATCH!") : t(copy?.incorrect ?? "✘ IT GOT AWAY…")}
+                    <AssetIconText size={14}>{reveal.correct ? t(copy?.correct ?? "✔ NICE CATCH!") : t(copy?.incorrect ?? "✘ IT GOT AWAY…")}</AssetIconText>
                 </span>
                 {!reveal.correct && (
                     <span className="text-sm text-slate-200">{t("Answer:")}{" "}<strong className="text-emerald-300">{trueFalse ? t(reveal.correctAnswer) : reveal.correctAnswer}</strong>

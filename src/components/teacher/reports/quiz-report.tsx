@@ -19,6 +19,7 @@ import {
 import { QuestionTypeBadge, ScorePill, StatusPill } from "@/components/ui/badges";
 import { EmptyState, PageHeader, Skeleton, StatCard } from "@/components/ui/panels";
 import PixelButton, { pixelButtonClass } from "@/components/ui/pixel-button";
+import AssetIconText from "@/components/ui/asset-icon-text";
 import AttemptsTable from "./attempts-table";
 
 export default function QuizReport({ quizId }: { quizId: string }) {
@@ -45,7 +46,7 @@ export default function QuizReport({ quizId }: { quizId: string }) {
                 icon="🔍"
                 title={t("QUIZ NOT FOUND")}
                 action={
-                    <Link href="/teacher/reports" className={pixelButtonClass("sky")}>{t("← All reports")}</Link>
+                    <Link href="/teacher/reports" className={pixelButtonClass("sky")}><AssetIconText size={16}>{t("← All reports")}</AssetIconText></Link>
                 }
             />
         );
@@ -57,14 +58,14 @@ export default function QuizReport({ quizId }: { quizId: string }) {
 
     return (
         <>
-            <Link href="/teacher/reports" className="mb-3 inline-block text-xs font-semibold text-sky-300 hover:underline">{t("← All reports")}</Link>
+            <Link href="/teacher/reports" className="mb-3 inline-block text-xs font-semibold text-sky-300 hover:underline"><AssetIconText size={14}>{t("← All reports")}</AssetIconText></Link>
             <PageHeader
                 title={systemQuestText(quizId, "name", title, t)}
                 description={quiz ? <StatusPill published={quiz.published} /> : t("This quiz was deleted — showing saved results.")}
                 actions={
                     <>
                         {quiz && (
-                            <Link href={`/teacher/preview/${quiz.id}`} className={pixelButtonClass("violet", "md")}>{t("▶ Preview")}</Link>
+                            <Link href={`/teacher/preview/${quiz.id}`} className={pixelButtonClass("violet", "md")}><AssetIconText size={16}>{t("▶ Preview")}</AssetIconText></Link>
                         )}
                         <PixelButton
                             tone="emerald"

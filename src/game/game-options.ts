@@ -126,7 +126,6 @@ export type ActivityController = {
     /** One action for keyboard, touch and the current equipment. */
     primaryAction(): void;
     equip(equipment: EquipmentId): void;
-    setEquipmentPickerOpen(open: boolean): void;
     questionClosed(requestId: number): void;
     /** Challenge-scoped input never reaches world movement or answers, including stale releases. */
     fishingReelInput(id: string, input: FishingReelInput): void;

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Footsteps, FOOTSTEP_RULES, FOOTSTEPS_PREFERENCE, preferredFootsteps, rememberFootsteps } from "../src/game/common/audio/footsteps";
+import { PLAYER_ANIMATION_KEYS } from "../src/game/common/assets";
 import { playFootstep, FOOTSTEP_SOUND } from "../src/game/common/audio/footstep-sound";
 import { playerAudioHarness } from "./helpers/player-audio-harness";
 
@@ -181,6 +182,26 @@ test("native player footsteps: actual displacement, not held keys; original card
     for (let i = 0; i < 100; i++) h.frame(0); assert.equal(h.sounds.length, before);
     h.controls.isDownDown = true; h.frame(2, 2); assert.deepEqual(h.body.velocity, { x: 100, y: 100 });
     h.controls.isDownDown = h.controls.isRightDown = false; h.walk(50); assert.equal(h.sounds.length, before, "external/tween movement is not walking");
+});
+
+test("click-to-walk: continuous vectors preserve their heading, normalized speed, and dominant facing", () => {
+    const h = playerAudioHarness();
+    h.controls.pointerVector = { x: 0.25, y: -1 };
+    h.controls.isUpDown = true; h.controls.isRightDown = true;
+    h.frame(0, 0, 16);
+    const magnitude = Math.hypot(0.25, 1);
+    assert.ok(Math.abs(h.body.velocity.x - (0.25 * 100 / magnitude)) < 1e-9);
+    assert.ok(Math.abs(h.body.velocity.y - (-100 / magnitude)) < 1e-9);
+    assert.equal(Math.hypot(h.body.velocity.x, h.body.velocity.y), 100);
+    assert.equal(h.plays.at(-1), PLAYER_ANIMATION_KEYS.WALK_UP);
+
+    h.controls.pointerVector = { x: 1, y: 0.1 };
+    h.controls.isUpDown = false; h.controls.isDownDown = true;
+    h.frame(0, 0, 16);
+    assert.ok(Math.abs(h.body.velocity.x - (100 / Math.hypot(1, 0.1))) < 1e-9);
+    assert.ok(Math.abs(h.body.velocity.y - (10 / Math.hypot(1, 0.1))) < 1e-9);
+    assert.equal(h.plays.at(-1), PLAYER_ANIMATION_KEYS.WALK_SIDE);
+    assert.equal(h.player.flipX, false);
 });
 
 for (const pause of ["setInputLocked", "setControlsPaused", "setPerformancePaused"] as const) test(`native player footsteps: ${pause} immediately stops current sound and never accumulates movement`, () => {

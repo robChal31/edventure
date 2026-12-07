@@ -1,6 +1,7 @@
 
 import { ASSET_KEYS } from "../common/assets";
 import { VirtualInputComponent } from "../components/input/virtual-input-component";
+import { ClickMovement, ClickWalkGrid, type WalkBounds, type WalkPoint } from "../movement/click-walk";
 import { WORLD_CONFIG } from "../config/world-config";
 import { DEBUG_CONFIG } from "../config/debug-config";
 import { DEPTH_CONFIG } from "../config/depth-config";
@@ -10,6 +11,7 @@ import { createVillageNpcConfigs } from "../game-objects/npc/village-npc-config"
 import { createAnimalWanderingConfigs } from "../world/animal-wandering-config";
 import { OvercastAtmosphere } from "../world/overcast-atmosphere";
 import { HubLighting } from "../world/hub-lighting";
+import { VillageWeather } from "../world/village-weather";
 import { GameClock, getDayPhase, getDisplayedGameMinute } from "../world/day-night-cycle";
 import { ObjectVisibilitySystem } from "../systems/object-visibility-system";
 import { WorldMap } from "../world/world-map";
@@ -22,7 +24,7 @@ import { WorldObjectFactory } from "../world/world-object-factory";
 import { WorldObjectRegistry } from "../world/world-object-registry";
 import { MapAnimationLoader } from "../world/map-animation-loader";
 import { HUB_MAP_ID, MapId, WORLD_MAPS } from "../world/maps/map-registry";
-import { WorldMapDefinition } from "../world/world-map-definition";
+import { getWaterLayerNames, type WorldMapDefinition } from "../world/world-map-definition";
 import type { ActivityController, ActivityPhase, GameEvent, GameOptions } from "../game-options";
 import type { Activity, MapObject } from "../activities/activity";
 import { ACTIVITY_REGISTRY } from "../activities/activity-registry";
@@ -51,6 +53,7 @@ const TRAVEL_FADE_MS = 450;
 export class GameScene extends Phaser.Scene {
     #controls!: VirtualInputComponent;
     #player!: Player;
+    #clickMovement = new ClickMovement();
     #villageNpcs: WanderingNpc[] = [];
     #animalNpcs: WanderingNpc[] = [];
     #worldObjectLoader!: WorldObjectLoader;
@@ -69,7 +72,6 @@ export class GameScene extends Phaser.Scene {
     #phase: ActivityPhase = "idle";
     #initialProgress?: ActivityProgress;
     #overlayOpen = false;
-    #equipmentPickerOpen = false;
     #lastEquipmentState = "";
     #marker?: TargetMarker;
     #nameTag?: Phaser.GameObjects.Text;
@@ -78,6 +80,7 @@ export class GameScene extends Phaser.Scene {
     #shadows?: WorldShadows;
     #overcast?: OvercastAtmosphere;
     #hubLighting?: HubLighting;
+    #villageWeather?: VillageWeather;
     #inventory: InventoryItems = { wood: 0 };
     #unsubscribeInventory?: () => void;
     #inventorySaveFailed = false;
@@ -118,22 +121,19 @@ export class GameScene extends Phaser.Scene {
             returnToHub: () => this.#travelTo(HUB_MAP_ID, null),
             primaryAction: () => this.#controls?.pressPrimaryAction(),
             equip: (equipment) => this.#equip(equipment),
-            setEquipmentPickerOpen: (open) => {
-                if (!this.#isReady) return;
-                this.#equipmentPickerOpen = open;
-                this.#applyControlsEnabled();
-            },
             questionClosed: (id) => this.#activity?.questionClosed?.(id),
             fishingReelInput: (id, input) => this.#activity?.fishingReelInput?.(id, input),
             serenadeRhythmInput: (id, input) => this.#activity?.serenadeRhythmInput?.(id, input),
             cricketChaseInput: (id, input) => this.#activity?.cricketChaseInput?.(id, input),
             setActivitySuspended: (paused) => {
                 // No held direction/action may survive a menu, blur or resumed challenge.
+                this.#cancelClickMovement();
                 this.#controls?.reset(); this.input?.keyboard?.resetKeys();
                 this.#activity?.setSuspended?.(paused);
             },
             answer: (answer) => this.#activity?.answer(answer),
             restart: () => {
+                this.#cancelClickMovement();
                 this.#controls?.reset();
                 this.#marker?.hide();
                 this.#activity?.restart();
@@ -172,11 +172,11 @@ export class GameScene extends Phaser.Scene {
         this.#villageNpcs = [];
         this.#animalNpcs = [];
         this.#playerBodyDebug = undefined;
+        this.#clickMovement.cancel();
         this.#equipped = defaultEquipment(this.#quiz?.activityId);
         this.#phase = "idle";
         this.#overlayOpen = false;
         this.#inventorySaveFailed = false;
-        this.#equipmentPickerOpen = false;
         this.#lastEquipmentState = "";
         this.#marker = undefined;
         this.#nameTag = undefined;
@@ -208,6 +208,7 @@ export class GameScene extends Phaser.Scene {
         this.#initSystems();
         this.#marker = new TargetMarker(this);
         this.#collisionSystem.setup();
+        this.#initClickMovement();
         this.#breeze = new TreeBreeze(this, this.#worldObjectRegistry.objects, this.#worldMap);
         this.#shadows = new WorldShadows(this, this.#player, this.#worldObjectRegistry.objects, this.#worldMap, this.#mapSprites);
         this.#initDebug();
@@ -250,6 +251,8 @@ export class GameScene extends Phaser.Scene {
         this.#activity?.destroy();
         this.#activity = undefined;
         this.#isReady = false;
+        this.input?.off("pointerdown", this.#onWorldPointerDown, this);
+        this.#cancelClickMovement();
         this.#controls?.destroy();
         this.#villageNpcs.forEach((npc) => npc.destroy());
         this.#animalNpcs.forEach((npc) => npc.destroy());
@@ -262,6 +265,8 @@ export class GameScene extends Phaser.Scene {
         this.#shadows?.destroy();
         this.#hubLighting?.destroy();
         this.#hubLighting = undefined;
+        this.#villageWeather?.destroy();
+        this.#villageWeather = undefined;
         this.#overcast?.destroy();
         this.#overcast = undefined;
         this.events.off(INVENTORY_PICKUP, this.#pickUp, this);
@@ -294,7 +299,8 @@ export class GameScene extends Phaser.Scene {
     }
 
     #applyControlsEnabled(): void {
-        const allowInput = !this.#overlayOpen && !this.#equipmentPickerOpen && !this.#isTravelling;
+        const allowInput = !this.#overlayOpen && !this.#isTravelling;
+        if (!allowInput) this.#cancelClickMovement();
         this.#controls?.setEnabled(allowInput);
         this.#player?.setControlsPaused(!allowInput);
         const keyboard = this.input?.keyboard;
@@ -309,6 +315,93 @@ export class GameScene extends Phaser.Scene {
             this.#nameConnector?.setVisible(false);
         }
         this.#syncEquipment();
+    }
+
+    #initClickMovement(): void {
+        this.input.setDefaultCursor('url("/assets/images/ui/hud-pointer.png") 1 1, pointer');
+        this.input.on("pointerdown", this.#onWorldPointerDown, this);
+    }
+
+    #createClickWalkGrid(): ClickWalkGrid {
+        const map = this.#worldMap.map;
+        const tileWidth = this.#worldMap.tileWidth;
+        const tileHeight = this.#worldMap.tileHeight;
+        const getTileLayer = (name: string) => this.#worldMap.getLayer(name) as Phaser.Tilemaps.TilemapLayer | undefined;
+        const isFloorLayer = (name: string) => name === this.mapDefinition.layers.ground ||
+            (/^(ground|sand)(?:_|$)/i.test(name) && !/(cliff|cilff|decoration|overlay|shadow|water)/i.test(name));
+        const floorLayers = [...new Set(map.layers.map(layer => layer.name).filter(isFloorLayer))].map(getTileLayer).filter(Boolean);
+        const blockedLayerNames = new Set([
+            ...getWaterLayerNames(this.mapDefinition.layers),
+            ...this.#worldMap.collisionLayerNames,
+            "fence", "ground_cliff", "higher_ground_edge",
+        ]);
+        const blockedLayers = [...blockedLayerNames].map(getTileLayer).filter(Boolean);
+        const hasTile = (layer: Phaser.Tilemaps.TilemapLayer, column: number, row: number) =>
+            (layer.getTileAt(column, row)?.index ?? -1) >= 0;
+
+        const playerBody = this.#player.body as Phaser.Physics.Arcade.Body;
+        const bodyOffset = {
+            left: playerBody.left - this.#player.x, right: playerBody.right - this.#player.x,
+            top: playerBody.top - this.#player.y, bottom: playerBody.bottom - this.#player.y,
+        };
+        const blockers: WalkBounds[] = [...this.physics.world.staticBodies].filter(body => body.enable && body.width > 0 && body.height > 0).map(body => ({
+            // Convert solid world bodies into forbidden sprite-center regions, padded by the player's feet.
+            x: body.left - bodyOffset.right,
+            y: body.top - bodyOffset.bottom,
+            width: body.width + bodyOffset.right - bodyOffset.left,
+            height: body.height + bodyOffset.bottom - bodyOffset.top,
+        }));
+        const bodyCenterOffset = { x: (bodyOffset.left + bodyOffset.right) / 2, y: (bodyOffset.top + bodyOffset.bottom) / 2 };
+        const points: WalkPoint[] = [];
+        for (let row = 0; row < map.height; row += 1) for (let column = 0; column < map.width; column += 1) {
+            if (!floorLayers.some(layer => layer && hasTile(layer, column, row))) continue;
+            if (blockedLayers.some(layer => layer && hasTile(layer, column, row))) continue;
+            points.push({
+                x: (column + 0.5) * tileWidth - bodyCenterOffset.x,
+                y: (row + 0.5) * tileHeight - bodyCenterOffset.y,
+            });
+        }
+        return new ClickWalkGrid(points, tileWidth, tileHeight, blockers);
+    }
+
+    #onWorldPointerDown(pointer: Phaser.Input.Pointer): void {
+        if (pointer.button !== 0 || pointer.event?.target !== this.game.canvas || !this.#isReady) return;
+        if (this.input.hitTestPointer(pointer).length > 0) return; // Keep pickups and other world UI interactions intact.
+        if (this.#overlayOpen || this.#isTravelling || !this.#controls?.isEnabled || !this.#player.visible ||
+            this.#player.isInputLocked || this.#player.isActionBusy) return;
+
+        const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+        // Build from live colliders so a chopped tree immediately opens a new route.
+        const grid = this.#createClickWalkGrid();
+        const body = this.#player.body as Phaser.Physics.Arcade.Body;
+        const bodyOffset = { x: body.center.x - this.#player.x, y: body.center.y - this.#player.y };
+        const route = grid.route(
+            { x: this.#player.x, y: this.#player.y },
+            { x: world.x - bodyOffset.x, y: world.y - bodyOffset.y },
+        );
+        if (!route.length) { this.#cancelClickMovement(); return; }
+        this.#clickMovement.setRoute(route);
+        this.#clearClickMovementInput();
+    }
+
+    #updateClickMovement(delta: number): void {
+        if (!this.#clickMovement.active) { this.#clearClickMovementInput(); return; }
+        if (this.#controls.hasManualMovement || this.#overlayOpen || this.#isTravelling || !this.#controls.isEnabled ||
+            this.#player.isInputLocked || this.#player.isActionBusy || !this.#player.visible) {
+            this.#cancelClickMovement();
+            return;
+        }
+        const direction = this.#clickMovement.update({ x: this.#player.x, y: this.#player.y }, delta);
+        this.#controls.setPointerVector(direction);
+    }
+
+    #clearClickMovementInput(): void {
+        this.#controls?.setPointerVector(null);
+    }
+
+    #cancelClickMovement(): void {
+        this.#clickMovement.cancel();
+        this.#clearClickMovementInput();
     }
 
     // ─────────────────────────────────────────
@@ -329,6 +422,7 @@ export class GameScene extends Phaser.Scene {
             this.#worldMap.widthInPixels,
             this.#worldMap.heightInPixels
         );
+        this.#villageWeather = new VillageWeather(this);
     }
 
     #initHubLighting(): void {
@@ -454,7 +548,7 @@ export class GameScene extends Phaser.Scene {
 
     #equipmentState(): EquipmentState {
         return equipmentState(this.#equipped, {
-            phase: this.#phase, overlayOpen: this.#overlayOpen, pickerOpen: this.#equipmentPickerOpen, travelling: this.#isTravelling,
+            phase: this.#phase, overlayOpen: this.#overlayOpen, travelling: this.#isTravelling,
             playerBusy: this.#player?.isActionBusy ?? false, playerLocked: this.#player?.isInputLocked ?? false,
         });
     }
@@ -469,6 +563,7 @@ export class GameScene extends Phaser.Scene {
 
     #equip(equipment: EquipmentId): void {
         if (!this.#isReady || !isEquipmentId(equipment) || !EQUIPMENT[equipment].available || this.#equipmentState().locked) return;
+        this.#cancelClickMovement();
         this.#controls.reset();
         this.#equipped = equipment;
         this.#player.wearAxe(equipment === "axe");
@@ -493,6 +588,7 @@ export class GameScene extends Phaser.Scene {
         const prepared = this.#prepareEquipment();
         this.#marker?.show(prepared.target);
         this.#marker?.pulse();
+        this.#cancelClickMovement();
         // A chase sweep plants the feet briefly, then continues the still-held
         // direction (especially a mobile D-pad). Other tools retain their reset.
         if (this.#phase !== "chasing") this.#controls.reset();
@@ -501,7 +597,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     #pickUp(request: PickupRequest): void {
-        if (!this.#isReady || this.#isTravelling || this.#overlayOpen || this.#equipmentPickerOpen) { request.complete(false); return; }
+        if (!this.#isReady || this.#isTravelling || this.#overlayOpen) { request.complete(false); return; }
         try {
             const owner = this.#options?.inventoryOwner;
             const items = owner ? collectItem(owner, request.itemId, request.quantity) : addItem(this.#inventory, request.itemId, request.quantity);
@@ -648,6 +744,7 @@ export class GameScene extends Phaser.Scene {
         // Cancel gates/timers immediately, not 450ms later when the fade finishes.
         this.#activity?.destroy();
         this.#activity = undefined;
+        this.#cancelClickMovement();
         this.#controls.setEnabled(false);
         this.#marker?.hide();
         this.#nameTag?.setVisible(false);
@@ -671,8 +768,11 @@ export class GameScene extends Phaser.Scene {
     // ─────────────────────────────────────────
     public update(time: number, delta: number): void {
         if (!this.#isReady) return;
+        this.#updateClickMovement(delta);
         const minuteChanged = this.#gameClock.advance(delta);
         if (this.#mapId === HUB_MAP_ID) {
+            this.#overcast?.update(delta);
+            this.#villageWeather?.update(delta);
             this.#hubLighting?.update(this.#gameClock.fractionalMinuteOfDay);
             if (minuteChanged) this.#publishHubClock();
         }
@@ -683,7 +783,7 @@ export class GameScene extends Phaser.Scene {
             this.#player.setDepth(playerBody.bottom);
         }
 
-        const residentsSuspended = this.#overlayOpen || this.#equipmentPickerOpen || this.#isTravelling || this.#player.isInputLocked;
+        const residentsSuspended = this.#overlayOpen || this.#isTravelling || this.#player.isInputLocked;
         this.#villageNpcs.forEach((npc) => npc.update(time, delta, residentsSuspended));
         this.#animalNpcs.forEach((npc) => npc.update(time, delta, residentsSuspended));
 
@@ -704,10 +804,10 @@ export class GameScene extends Phaser.Scene {
         this.#breeze?.update(time);
         this.#shadows?.update();
         const state = this.#equipmentState();
-        if (this.#overlayOpen || this.#equipmentPickerOpen || this.#isTravelling) this.#marker?.hide();
+        if (this.#overlayOpen || this.#isTravelling) this.#marker?.hide();
         else this.#marker?.show(state.actionEnabled ? this.#prepareEquipment().target : null);
         this.#marker?.update(delta);
-        const roaming = !state.locked && !this.#equipmentPickerOpen && this.#player.visible;
+        const roaming = !state.locked && this.#player.visible;
         this.#nameTag?.setPosition(Math.round(this.#player.x), Math.round(this.#player.y - 23)).setVisible(roaming);
         if (this.#nameConnector) {
             this.#nameConnector.clear().setVisible(roaming && Boolean(this.#nameTag));

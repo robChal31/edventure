@@ -110,7 +110,6 @@ function createAnimalsInZones(
                 initialPauseMs: 500 + number * 375,
                 // Wildlife spends longer grazing/looking around than walking between stops.
                 waypointPauseMs: [4_000, 6_000, 4_500, 6_500],
-                showNameTag: false,
             });
         });
     });

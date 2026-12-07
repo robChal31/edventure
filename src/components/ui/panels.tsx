@@ -2,6 +2,7 @@
 
 import { useI18n } from "@/i18n/provider";
 import type { ReactNode } from "react";
+import AssetIconText from "./asset-icon-text";
 
 export function StatCard({
     icon,
@@ -10,7 +11,7 @@ export function StatCard({
     hint,
     tone = "sky",
 }: {
-    icon: string;
+    icon: ReactNode;
     label: string;
     value: ReactNode;
     hint?: ReactNode;
@@ -31,7 +32,7 @@ export function StatCard({
                     {label}
                 </span>
                 <span className="text-xl" aria-hidden>
-                    {icon}
+                    <AssetIconText size={24}>{icon}</AssetIconText>
                 </span>
             </div>
             <div className="mt-2 font-pixel text-xl">{value}</div>
@@ -46,7 +47,7 @@ export function EmptyState({
     children,
     action,
 }: {
-    icon: string;
+    icon: ReactNode;
     title: string;
     children?: ReactNode;
     action?: ReactNode;
@@ -54,7 +55,7 @@ export function EmptyState({
     return (
         <div className="flex flex-col items-center rounded-xl border-2 border-dashed border-slate-700 px-6 py-10 text-center">
             <div className="lw-bob text-4xl" aria-hidden>
-                {icon}
+                <AssetIconText size={48}>{icon}</AssetIconText>
             </div>
             <h3 className="mt-3 font-pixel text-xs text-amber-300">{title}</h3>
             {children && <p className="mt-2 max-w-md text-sm text-slate-400">{children}</p>}

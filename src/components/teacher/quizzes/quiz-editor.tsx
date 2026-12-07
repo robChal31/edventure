@@ -23,6 +23,8 @@ import Modal from "@/components/ui/modal";
 import { ErrorList, Field, inputClass } from "@/components/ui/panels";
 import PixelButton from "@/components/ui/pixel-button";
 import { ActivityGuideDetails } from "@/components/ui/activity-guide";
+import ActivityIcon from "@/components/ui/activity-icon";
+import AssetIconText from "@/components/ui/asset-icon-text";
 import ClassificationFields from "../classification/classification-fields";
 import QuestionEditor from "../questions/question-editor";
 import AssignmentPicker from "./assignment-picker";
@@ -88,9 +90,9 @@ function ActivityPicker({ value, onChange }: { value: ActivityId; onChange: (id:
                                 active ? "border-amber-400 bg-amber-400/15" : "border-slate-700 hover:border-slate-500"
                             }`}
                         >
-                            <span className="text-2xl" aria-hidden>{activity.icon}</span>
+                            <span aria-hidden><ActivityIcon activityId={activity.id} size={32} /></span>
                             <span className="text-sm font-bold text-slate-100">{t(activity.label)}</span>
-                            <span className="text-[11px] text-slate-400">📍 {t(activity.location)}</span>
+                            <span className="text-[11px] text-slate-400"><AssetIconText size={14}>📍 {t(activity.location)}</AssetIconText></span>
                             <span className="text-[11px] text-slate-500">{t(activity.tagline)}</span>
                         </button>
                     );

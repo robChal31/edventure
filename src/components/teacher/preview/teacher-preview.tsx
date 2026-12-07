@@ -9,6 +9,7 @@ import { toPlayableQuiz } from "@/lms/services/playable-quiz";
 import GameScreen from "@/components/student/game-screen";
 import WorldLoading from "@/components/ui/world-loading";
 import { pixelButtonClass } from "@/components/ui/pixel-button";
+import AssetIconText from "@/components/ui/asset-icon-text";
 
 /** Play a quiz exactly like a student would — nothing is recorded. */
 export default function TeacherPreview({ quizId }: { quizId: string }) {
@@ -36,7 +37,7 @@ export default function TeacherPreview({ quizId }: { quizId: string }) {
             <div className="flex h-full flex-col items-center justify-center gap-4 bg-slate-950 p-6 text-center">
                 <p className="font-pixel text-xs text-amber-300">{t("NOTHING TO PREVIEW")}</p>
                 <p className="text-sm text-slate-400">{t("This quiz doesn't exist or has no questions yet.")}</p>
-                <Link href="/teacher/quizzes" className={pixelButtonClass("sky")}>{t("← Back to quizzes")}</Link>
+                <Link href="/teacher/quizzes" className={pixelButtonClass("sky")}><AssetIconText size={16}>{t("← Back to quizzes")}</AssetIconText></Link>
             </div>
         );
     }

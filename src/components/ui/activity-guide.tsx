@@ -3,6 +3,7 @@
 import { useI18n } from "@/i18n/provider";
 import type { ActivityDefinition } from "@/quiz/activities";
 import ActivityDialogue from "./activity-dialogue";
+import HudIcon from "./hud-icon";
 
 /** The goal, numbered steps and controls of one activity. Used everywhere it is explained. */
 export function ActivityGuideContent({ activity }: { activity: ActivityDefinition }) {
@@ -42,7 +43,8 @@ export function ActivityGuideDetails({ activity }: { activity: ActivityDefinitio
     const { t } = useI18n();
     return (
         <details className="group rounded-lg border border-slate-700 bg-slate-950/40 px-3 py-2">
-            <summary className="cursor-pointer select-none text-xs font-semibold text-sky-300 hover:text-sky-200">{t("❔ How to play")}{" "}{t(activity.label)}
+            <summary className="cursor-pointer select-none text-xs font-semibold text-sky-300 hover:text-sky-200">
+                <span className="inline-flex items-center gap-2"><HudIcon name="book" size={18} />{t("How to play")} {t(activity.label)}</span>
             </summary>
             <div className="mt-3">
                 <ActivityGuideContent activity={activity} />

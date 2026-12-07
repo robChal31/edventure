@@ -21,10 +21,13 @@ test("inventory UI: the original inventory sheet frames the count and keeps wood
     assert.equal(sheet.readUInt32BE(16), 112);
     assert.equal(sheet.readUInt32BE(20), 112);
     const panel = readFileSync("src/components/student/inventory-panel.tsx", "utf8");
+    const hotbar = readFileSync("src/components/student/equipment-hotbar.tsx", "utf8");
     const styles = readFileSync("src/app/globals.css", "utf8");
     assert.ok(panel.includes("INVENTORY_UI_SHEET"));
     assert.ok(panel.includes("<ItemIcon />"));
-    assert.ok(styles.includes("background-size: 224px 224px; background-position: 0 -64px"));
+    assert.ok(hotbar.includes("INVENTORY_SLOTS"));
+    assert.ok(hotbar.includes("HOTBAR_SLOTS"));
+    assert.ok(hotbar.includes("items.wood"));
     assert.ok(styles.includes("background-size: 224px 224px; background-position: 0 -128px"));
 });
 
@@ -96,13 +99,13 @@ test("form options: SSR has stable accessible combobox markup and retains groupe
     assert.equal(html.includes("<select"), false);
 });
 
-test("profile: the student avatar uses a lossless original player frame rather than a fish icon", () => {
+test("profile: the student avatar uses a lossless original player frame and unified login routes by account role", () => {
     const original = readFileSync("public/assets/animations/player/idle/Idle-sheet.png");
     const portrait = readFileSync("public/assets/images/ui/josh-portrait.png");
     assert.equal(original.readUInt32BE(16), 128); assert.equal(portrait.readUInt32BE(16), 32); assert.equal(portrait.readUInt32BE(20), 32);
-    // The avatar belongs to the student's village profile/login, not a duplicate activity score card.
-    for (const path of ["src/components/student/hub/student-badge.tsx", "src/components/student/student-login.tsx"]) {
-        const profile = readFileSync(path, "utf8");
-        assert.ok(profile.includes("CharacterPortrait")); assert.equal(profile.includes("scoreIcon"), false);
-    }
+    const badge = readFileSync("src/components/student/hub/student-badge.tsx", "utf8");
+    assert.ok(badge.includes("CharacterPortrait")); assert.equal(badge.includes("scoreIcon"), false);
+    const login = readFileSync("src/components/auth/account-login.tsx", "utf8");
+    assert.ok(login.includes("authenticateAccount")); assert.ok(login.includes("destinationForRole"));
+    assert.equal(login.includes("I'M A STUDENT"), false); assert.equal(login.includes("I'M A TEACHER"), false);
 });

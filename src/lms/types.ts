@@ -16,11 +16,11 @@ import type { ActivityId, AnswerRecord, Classification, FishingCatchSummary, Cri
  * - school_admin: runs one school. Manages its teachers, students, classes,
  *   and its own questions and quizzes.
  * - teacher: sees and assigns quizzes to the students of their own classes.
- * - student: plays quests on the game (signs in with a login code).
+ * - student: plays quests on the game (signs in with a username and password).
  */
 export type Role = "super_admin" | "school_admin" | "teacher" | "student";
 
-/** Roles that sign in with username + password to the LMS. */
+/** Non-student roles managed in the LMS workspace. */
 export type StaffRole = Exclude<Role, "student">;
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -75,8 +75,10 @@ export type Student = {
     classId: string | null;
     /** Mirrors the class name for display and CSV ("4A"); derived from classId. */
     className: string;
-    /** Login code the student types to sign in (unique, uppercase). */
+    /** Unique username (stored uppercase; case-insensitive at sign-in). */
     code: string;
+    /** Prototype credential; stored in this browser alongside staff passwords. */
+    password: string;
     /** Emoji avatar shown in the game HUD and teacher lists. */
     avatar: string;
     createdAt: string;

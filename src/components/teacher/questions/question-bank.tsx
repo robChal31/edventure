@@ -38,6 +38,7 @@ import ConfirmDialog from "@/components/ui/confirm-dialog";
 import Modal from "@/components/ui/modal";
 import { EmptyState, inputClass, PageHeader, Skeleton } from "@/components/ui/panels";
 import PixelButton from "@/components/ui/pixel-button";
+import AssetIconText from "@/components/ui/asset-icon-text";
 import QuestionEditor from "./question-editor";
 import QuestionPreview from "./question-preview";
 
@@ -246,12 +247,12 @@ export default function QuestionBank() {
                                     <p className="mt-1 text-xs text-slate-400">
                                         {question.type === "multiple_choice" && (
                                             <>
-                                                {question.options.length}{" "}{t("options · ✔")}{" "}
+                                                {question.options.length}{" "}<AssetIconText size={14}>{t("options · ✔")}</AssetIconText>{" "}
                                                 <span className="text-emerald-300">{describeCorrectAnswer(question)}</span>
                                             </>
                                         )}
                                         {question.type === "true_false" && (
-                                            <>✔ <span className="text-emerald-300">{t(describeCorrectAnswer(question))}</span></>
+                                            <><AssetIconText size={14}>✔</AssetIconText> <span className="text-emerald-300">{t(describeCorrectAnswer(question))}</span></>
                                         )}
                                         {question.type === "short_answer" && (
                                             <>{t("Accepts:")}{" "}<span className="text-emerald-300">{describeCorrectAnswer(question)}</span>

@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes } from "react";
+import AssetIconText from "./asset-icon-text";
 
 export type ButtonTone = "amber" | "emerald" | "sky" | "rose" | "slate" | "violet";
 export type ButtonSize = "sm" | "md" | "lg";
@@ -37,13 +38,16 @@ export default function PixelButton({
     size = "md",
     className = "",
     type = "button",
-    ...props
+    children,
+    ...buttonProps
 }: PixelButtonProps) {
     return (
         <button
             type={type}
             className={pixelButtonClass(tone, size, className)}
-            {...props}
-        />
+            {...buttonProps}
+        >
+            <AssetIconText size={size === "sm" ? 14 : 16}>{children}</AssetIconText>
+        </button>
     );
 }

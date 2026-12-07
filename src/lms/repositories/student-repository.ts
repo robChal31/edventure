@@ -16,7 +16,7 @@ const CODE_WORDS = [
     "PANDA", "KOALA", "MANGO", "BERRY", "ORBIT", "PIXEL", "SUNNY", "FOREST",
 ];
 
-function sanitizeStudent(raw: unknown): Student | null {
+export function sanitizeStudent(raw: unknown): Student | null {
     if (!raw || typeof raw !== "object") return null;
     const value = raw as Record<string, unknown>;
 
@@ -28,13 +28,16 @@ function sanitizeStudent(raw: unknown): Student | null {
         return null;
     }
 
+    const code = normalizeCode(value.code);
     return {
         id: value.id,
         name: value.name,
         schoolId: typeof value.schoolId === "string" ? value.schoolId : null,
         classId: typeof value.classId === "string" ? value.classId : null,
         className: typeof value.className === "string" ? value.className : "",
-        code: normalizeCode(value.code),
+        code,
+        // Existing code-only student accounts keep working as username + password.
+        password: typeof value.password === "string" && value.password.length > 0 ? value.password : code,
         avatar: typeof value.avatar === "string" ? value.avatar : STUDENT_AVATARS[0],
         createdAt: typeof value.createdAt === "string" ? value.createdAt : nowIso(),
     };
@@ -50,7 +53,7 @@ export function normalizeCode(code: string): string {
     return code.replace(/[^a-z0-9]/gi, "").toUpperCase();
 }
 
-/** A memorable, unique code such as "ORCA47". */
+/** A memorable, unique student username such as "ORCA47". */
 export function generateStudentCode(taken: ReadonlySet<string>): string {
     for (let i = 0; i < 200; i++) {
         const word = CODE_WORDS[Math.floor(Math.random() * CODE_WORDS.length)];
@@ -71,6 +74,12 @@ function takenCodes(exceptId?: string): Set<string> {
     );
 }
 
+export function generateStudentPassword(username: string): string {
+    let password = generateStudentCode(new Set([normalizeCode(username)]));
+    while (password === normalizeCode(username)) password = generateStudentCode(new Set([normalizeCode(username)]));
+    return password;
+}
+
 export type StudentDraft = {
     id?: string;
     name: string;
@@ -78,16 +87,19 @@ export type StudentDraft = {
     classId: string | null;
     avatar: string;
     code: string;
+    password: string;
     createdAt?: string;
 };
 
 export function emptyStudentDraft(schoolId: string | null = null, classId: string | null = null): StudentDraft {
+    const code = generateStudentCode(takenCodes());
     return {
         name: "",
         schoolId,
         classId,
         avatar: STUDENT_AVATARS[Math.floor(Math.random() * STUDENT_AVATARS.length)],
-        code: generateStudentCode(takenCodes()),
+        code,
+        password: generateStudentPassword(code),
     };
 }
 
@@ -101,10 +113,11 @@ export function validateStudentDraft(draft: StudentDraft): string[] {
         errors.push("Choose the school for this student.");
     }
     if (code.length < 4) {
-        errors.push("Login codes need at least 4 letters or numbers.");
+        errors.push("Usernames need at least 4 letters or numbers.");
     } else if (takenCodes(draft.id).has(code)) {
-        errors.push("Another student already uses that login code.");
+        errors.push("Another student already uses that username.");
     }
+    if (draft.password.length < 6) errors.push("Passwords need at least 6 characters.");
     return errors;
 }
 
@@ -123,6 +136,7 @@ export function saveStudent(draft: StudentDraft): Student {
         className: classNameOf(draft.classId),
         avatar: draft.avatar,
         code: normalizeCode(draft.code),
+        password: draft.password,
         createdAt: draft.createdAt ?? nowIso(),
     });
 }
@@ -147,6 +161,7 @@ export function addStudents(
                 className: classNameOf(target.classId),
                 avatar: STUDENT_AVATARS[index % STUDENT_AVATARS.length],
                 code,
+                password: generateStudentPassword(code),
                 createdAt: nowIso(),
             } satisfies Student;
         });
@@ -156,10 +171,10 @@ export function addStudents(
 }
 
 export function regenerateStudentCode(id: string): void {
-    studentStore.update(id, (student) => ({
-        ...student,
-        code: generateStudentCode(takenCodes(id)),
-    }));
+    studentStore.update(id, (student) => {
+        const code = generateStudentCode(takenCodes(id));
+        return { ...student, code, password: student.password === student.code ? code : student.password };
+    });
 }
 
 /** Removes the student, their attempts and their quiz assignments. */
@@ -169,6 +184,17 @@ export function deleteStudent(id: string): void {
     removeStudentFromAssignments(id);
 }
 
+export function studentCredentialsMatch(student: Pick<Student, "code" | "password">, username: string, password: string): boolean {
+    const normalized = normalizeCode(username);
+    return Boolean(normalized && password && student.code === normalized && student.password === password);
+}
+
+export function authenticateStudent(username: string, password: string): Student | null {
+    if (!normalizeCode(username) || !password) return null;
+    return studentStore.getSnapshot().find((student) => studentCredentialsMatch(student, username, password)) ?? null;
+}
+
+/** Kept for compatibility with older roster helpers; sign-in also requires the student's password. */
 export function findStudentByCode(code: string): Student | undefined {
     const normalized = normalizeCode(code);
     if (!normalized) return undefined;

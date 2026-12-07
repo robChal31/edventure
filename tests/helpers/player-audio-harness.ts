@@ -20,6 +20,7 @@ export function playerAudioHarness(enabled = true) {
     const window = new BrowserEvents();
     const document = Object.assign(new BrowserEvents(), { hidden: false, focused: true, hasFocus() { return this.focused; } });
     const controls = { isUpDown: false, isDownDown: false, isLeftDown: false, isRightDown: true,
+        pointerVector: null as { x: number; y: number } | null,
         get isPrimaryActionJustDown() { const value = pressed; pressed = false; return value; } };
     const body = { velocity: { x: 0, y: 0 }, offset: { x: 0, y: 0 }, setSize() {}, setOffset() {},
         setVelocity(x: number, y = x) { this.velocity.x = x; this.velocity.y = y; },

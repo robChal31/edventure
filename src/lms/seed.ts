@@ -12,7 +12,7 @@ import type { Quiz, School, SchoolClass, StaffUser, Student } from "./types";
  * Each collection seeds itself only when its storage key is empty, and
  * everything can be edited or deleted afterwards.
  *
- * Demo logins (staff, username / password) are listed on the login page.
+ * Demo staff logins and one student login are listed on the shared login page.
  */
 
 export const DEMO_SCHOOL_IDS = {
@@ -81,14 +81,15 @@ export function seedStudents(): Student[] {
         classId: string,
         className: string,
         code: string,
+        password: string,
         avatar: string
-    ): Student => ({ id, name, schoolId, classId, className, code, avatar, createdAt: SEED_DATE });
+    ): Student => ({ id, name, schoolId, classId, className, code, password, avatar, createdAt: SEED_DATE });
 
     return [
-        student("student-demo-josh", "Josh", DEMO_SCHOOL_IDS.harapan, "class-4a", "4A", "TUNA11", "🐠"),
-        student("student-demo-budi", "Budi", DEMO_SCHOOL_IDS.harapan, "class-4a", "4A", "CRAB22", "🦀"),
-        student("student-demo-citra", "Citra", DEMO_SCHOOL_IDS.harapan, "class-4b", "4B", "SEAL33", "🦭"),
-        student("student-demo-dewi", "Dewi", DEMO_SCHOOL_IDS.cendekia, "class-7a", "7A", "OTTER44", "🦦"),
+        student("student-demo-josh", "Josh", DEMO_SCHOOL_IDS.harapan, "class-4a", "4A", "TUNA11", "TUNA11", "🐠"),
+        student("student-demo-budi", "Budi", DEMO_SCHOOL_IDS.harapan, "class-4a", "4A", "CRAB22", "CRAB22", "🦀"),
+        student("student-demo-citra", "Citra", DEMO_SCHOOL_IDS.harapan, "class-4b", "4B", "SEAL33", "SEAL33", "🦭"),
+        student("student-demo-dewi", "Dewi", DEMO_SCHOOL_IDS.cendekia, "class-7a", "7A", "OTTER44", "OTTER44", "🦦"),
     ];
 }
 

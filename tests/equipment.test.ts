@@ -4,7 +4,8 @@ import { existsSync, readFileSync } from "node:fs";
 import type Phaser from "phaser";
 import type { Player } from "../src/game/game-objects/player/player";
 import type { Interactable } from "../src/game/common/types/interaction";
-import { EQUIPMENT, INVENTORY_SLOTS, defaultEquipment, equipmentRoute, equipmentState, isEquipmentId, type EquipmentContext } from "../src/game/equipment/equipment";
+import { EQUIPMENT, INVENTORY_SLOTS, defaultEquipment, equipmentRoute, equipmentState, isEquipmentId, toggleEquipmentSelection, type EquipmentContext } from "../src/game/equipment/equipment";
+import { HOTBAR_SLOTS } from "../src/game/hotbar/hotbar";
 import { selectObjectTarget, tileInFront } from "../src/game/equipment/targeting";
 import { TARGET_CORNER_SIZE, targetCornerPositions } from "../src/game/equipment/target-marker-layout";
 import { InteractionSystem } from "../src/game/systems/interaction-system";
@@ -32,6 +33,21 @@ test("equipment: map defaults do not prevent selecting tools; unimplemented tool
     assert.equal(EQUIPMENT.log.available, false);
 });
 
+test("hotbar: eight original slots omit the unequip slot, move wood to six, and keep selection owned by equipment", () => {
+    assert.deepEqual(HOTBAR_SLOTS.map((slot) => slot && `${slot.type}:${slot.id}`), [
+        "tool:axe", "tool:rod", "tool:net", "tool:flute", "tool:shovel", "item:wood", null, null,
+    ]);
+    assert.equal(toggleEquipmentSelection("axe", "axe"), "none", "clicking the active tool again unequips it");
+    assert.equal(toggleEquipmentSelection("none", "axe"), "axe", "clicking a different tool equips it");
+    assert.equal(toggleEquipmentSelection("rod", "axe"), "axe");
+    const slots = readFileSync(`public${INVENTORY_SLOTS}`);
+    assert.equal(slots.readUInt32BE(16), 224);
+    assert.equal(slots.readUInt32BE(20), 288);
+    for (const slot of HOTBAR_SLOTS) {
+        if (slot?.type === "tool") assert.ok(Object.hasOwn(EQUIPMENT, slot.id));
+    }
+});
+
 test("equipment: action/modal/travel locks switching, while the rod can still reel during waiting", () => {
     assert.deepEqual(equipmentState("net", roaming), { equipped: "net", locked: false, actionEnabled: true });
     for (const patch of [{ overlayOpen: true }, { travelling: true }, { playerBusy: true }, { playerLocked: true }]) {
@@ -42,8 +58,6 @@ test("equipment: action/modal/travel locks switching, while the rod can still re
         assert.equal(state.locked, true, phase);
         assert.equal(state.actionEnabled, false, phase);
     }
-    // Opening the mini picker pauses world actions, not the equipment choices themselves.
-    assert.deepEqual(equipmentState("net", { ...roaming, pickerOpen: true }), { equipped: "net", locked: false, actionEnabled: false });
     const waiting = { ...roaming, phase: "waiting", playerBusy: true };
     assert.deepEqual(equipmentState("rod", waiting), { equipped: "rod", locked: true, actionEnabled: true });
     assert.equal(equipmentState("rod", { ...waiting, overlayOpen: true }).actionEnabled, false);
@@ -196,7 +210,21 @@ test("equipment art: every icon/slot/marker is an existing original sheet", () =
         const png = readFileSync(path);
         assert.equal(png.readUInt32BE(16), tool.icon.width);
         assert.equal(png.readUInt32BE(20), tool.icon.height);
+        const frameWidth = tool.icon.frameWidth ?? tool.icon.width;
+        const frameHeight = tool.icon.frameHeight ?? tool.icon.height;
+        assert.ok(frameWidth <= tool.icon.width && frameHeight <= tool.icon.height, tool.id);
+        assert.ok((tool.icon.x ?? 0) + frameWidth <= tool.icon.width, tool.id);
+        assert.ok((tool.icon.y ?? 0) + frameHeight <= tool.icon.height, tool.id);
     }
+    for (const id of ["axe", "rod", "shovel"] as const) {
+        assert.deepEqual([EQUIPMENT[id].icon?.frameWidth, EQUIPMENT[id].icon?.frameHeight], [16, 16], `${id} uses one icon tile`);
+    }
+    assert.equal(EQUIPMENT.flute.icon?.url, "/assets/images/farm asset pack/Icons/RPG icons/Extras/Flutes.png");
+    assert.deepEqual(
+        [EQUIPMENT.flute.icon?.x ?? 0, EQUIPMENT.flute.icon?.y ?? 0, EQUIPMENT.flute.icon?.frameWidth, EQUIPMENT.flute.icon?.frameHeight],
+        [0, 0, 16, 16],
+        "flute uses one tile from the original flute icon sheet",
+    );
     assert.ok(existsSync(`public${INVENTORY_SLOTS}`));
     const marker = readFileSync("public/assets/images/farm asset pack/UI/Extras.png");
     assert.equal(marker.readUInt32BE(16), 368);

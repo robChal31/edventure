@@ -79,7 +79,6 @@ test("Hub wildlife: all deer and sheep variants roam within their authored Tiled
             const next = animal.route[(index + 1) % animal.route.length];
             assert.ok(point.x === next.x || point.y === next.y, `${animal.name} has axis-aligned waypoint segments`);
         });
-        assert.equal(animal.showNameTag, false, "wildlife does not show a human nameplate");
         assert.equal(animal.mirrorRight, true, "rightward travel flips the left-facing source art");
         assert.notEqual(animal.mirrorLeft, true, "leftward travel keeps the source's natural left-facing pose");
         assert.ok(animal.waypointPauseMs?.every((pause) => pause >= 4_000), "animals idle for several seconds between steps");
@@ -103,11 +102,17 @@ test("collision avoidance: wanderers pause and pick an alternate waypoint away f
     assert.ok(wanderingNpc.includes("COLLISION_PAUSE_MS"));
 });
 
-test("Hub overcast: keep a cool color wash but render no cloud sprites", () => {
-    const weather = readFileSync("src/game/world/overcast-atmosphere.ts", "utf8");
-    assert.ok(weather.includes("overcast-color-wash"));
-    assert.ok(!weather.includes("ASSET_KEYS.CLOUDS"));
-    assert.ok(!weather.includes("scene.add.image"));
+test("Village weather: drifting cloud shadows and occasional rain render no clouds", () => {
+    const atmosphere = readFileSync("src/game/world/overcast-atmosphere.ts", "utf8");
+    const rain = readFileSync("src/game/world/village-weather.ts", "utf8");
+    assert.ok(atmosphere.includes("overcast-color-wash"));
+    assert.ok(atmosphere.includes("uCloudTime"));
+    assert.ok(atmosphere.includes("movingCloudShadow"), "soft shader shade drifts across the map");
+    assert.ok(!atmosphere.includes("ASSET_KEYS.CLOUDS"));
+    assert.ok(!atmosphere.includes("scene.add.image"), "no cloud sprites or images are created");
+    assert.ok(rain.includes("IntermittentRainCycle"));
+    assert.ok(rain.includes("lineBetween"), "rain is drawn as small moving streaks");
+    assert.ok(!rain.includes("ASSET_KEYS.CLOUDS"));
 });
 
 test("wildlife collision pairs: each pair is configured once without self-collisions", () => {

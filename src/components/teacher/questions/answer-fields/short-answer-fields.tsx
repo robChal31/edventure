@@ -3,6 +3,8 @@
 import { useI18n } from "@/i18n/provider";
 import type { QuestionDraft } from "@/quiz/question-types";
 import { inputClass } from "@/components/ui/panels";
+import HudIcon from "@/components/ui/hud-icon";
+import AssetIconText from "@/components/ui/asset-icon-text";
 
 type Props = {
     draft: QuestionDraft;
@@ -23,8 +25,8 @@ export default function ShortAnswerFields({ draft, onChange }: Props) {
 
             {draft.acceptedAnswers.map((answer, index) => (
                 <div key={index} className="flex items-center gap-2">
-                    <span className="w-6 text-center text-emerald-400" aria-hidden>
-                        ✔
+                    <span className="flex w-6 justify-center" aria-hidden>
+                        <HudIcon name="check" size={16} />
                     </span>
                     <input
                         value={answer}
@@ -44,7 +46,7 @@ export default function ShortAnswerFields({ draft, onChange }: Props) {
                         className="rounded px-2 py-1 text-slate-500 hover:bg-slate-800 hover:text-rose-300 disabled:opacity-30"
                         aria-label={t("Remove accepted answer {value0}", { value0: index + 1 })}
                     >
-                        ✕
+                        <HudIcon name="close" size={16} />
                     </button>
                 </div>
             ))}
@@ -53,7 +55,7 @@ export default function ShortAnswerFields({ draft, onChange }: Props) {
                 type="button"
                 onClick={() => onChange({ acceptedAnswers: [...draft.acceptedAnswers, ""] })}
                 className="self-start rounded-lg border-2 border-dashed border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:border-sky-500 hover:text-sky-300"
-            >{t("+ Add another accepted answer")}</button>
+            ><AssetIconText size={16}>{t("+ Add another accepted answer")}</AssetIconText></button>
 
             <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm text-slate-300">
                 <input

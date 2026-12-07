@@ -10,6 +10,7 @@ import { quizStore } from "@/lms/repositories/quiz-repository";
 import { progressByQuiz } from "@/lms/services/reports";
 import { questsForStudent, resolveQuizQuestions, toPlayableQuiz } from "@/lms/services/playable-quiz";
 import { signOutStudent } from "@/lms/session/student-session";
+import { signOutStaff } from "@/lms/session/staff-session";
 import type { QuestionType, QuizSummary } from "@/quiz/types";
 import GameScreen from "./game-screen";
 import QuestBoard, { type QuestInfo } from "./hub/quest-board";
@@ -35,7 +36,7 @@ export default function StudentPlay() {
 
     useEffect(() => {
         if (hydrated && !student) {
-            router.replace("/student");
+            router.replace("/login");
         }
     }, [hydrated, student, router]);
 
@@ -79,7 +80,8 @@ export default function StudentPlay() {
 
     const signOut = useCallback(() => {
         signOutStudent();
-        router.replace("/student");
+        signOutStaff();
+        router.replace("/login");
     }, [router]);
 
     if (!hydrated || !student) {

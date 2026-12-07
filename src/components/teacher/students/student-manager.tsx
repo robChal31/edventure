@@ -20,6 +20,7 @@ import { ScorePill } from "@/components/ui/badges";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { EmptyState, inputClass, PageHeader, Skeleton } from "@/components/ui/panels";
 import PixelButton from "@/components/ui/pixel-button";
+import AssetIconText from "@/components/ui/asset-icon-text";
 import BulkAddStudents from "./bulk-add-students";
 import StudentEditor from "./student-editor";
 
@@ -54,13 +55,13 @@ export default function StudentManager() {
         classId: null as string | null,
     };
 
-    const copyCode = async (student: Student) => {
+    const copyCredentials = async (student: Student) => {
         try {
-            await navigator.clipboard.writeText(student.code);
+            await navigator.clipboard.writeText(`${student.code}\t${student.password}`);
             setCopied(student.id);
             setTimeout(() => setCopied((id) => (id === student.id ? null : id)), 1500);
         } catch {
-            // Clipboard blocked — the code is visible anyway.
+            // Clipboard blocked — credentials remain visible in the roster.
         }
     };
 
@@ -70,7 +71,7 @@ export default function StudentManager() {
         <>
             <PageHeader
                 title={t("Students")}
-                description={t("Each student logs in at /student with their code. Results show up in their report.")}
+                description={t("Students sign in at /login with the username and password shown here. Results show up in their report.")}
                 actions={
                     canEdit ? (
                         <>
@@ -124,7 +125,7 @@ export default function StudentManager() {
                             <tr>
                                 <th className="px-4 py-2.5">{t("Student")}</th>
                                 <th className="px-4 py-2.5">{t("Class")}</th>
-                                <th className="px-4 py-2.5">{t("Login code")}</th>
+                                <th className="px-4 py-2.5">{t("Login credentials")}</th>
                                 <th className="px-4 py-2.5">{t("Quizzes done")}</th>
                                 <th className="px-4 py-2.5">{t("Average")}</th>
                                 <th className="px-4 py-2.5">{t("Last played")}</th>
@@ -152,16 +153,21 @@ export default function StudentManager() {
                                             )}
                                         </td>
                                         <td className="px-4 py-2.5">
-                                            <div className="flex items-center gap-1.5">
-                                                <code className="rounded bg-slate-800 px-2 py-1 font-pixel text-[10px] tracking-widest text-amber-300">
-                                                    {student.code}
-                                                </code>
-                                                <button type="button" onClick={() => copyCode(student)} className="rounded px-1.5 py-1 text-xs text-slate-400 hover:bg-slate-800" title={t("Copy code")}>
-                                                    {copied === student.id ? "✔" : "⧉"}
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-2 py-1">
+                                                    <span className="text-[9px] text-slate-500">{t("Username")}</span>
+                                                    <code className="font-pixel text-[10px] tracking-widest text-amber-300">{student.code}</code>
+                                                </span>
+                                                <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-2 py-1">
+                                                    <span className="text-[9px] text-slate-500">{t("Password")}</span>
+                                                    <code className="font-mono text-[10px] text-sky-200">{student.password}</code>
+                                                </span>
+                                                <button type="button" onClick={() => copyCredentials(student)} className="rounded px-1.5 py-1 text-xs text-slate-400 hover:bg-slate-800" title={t("Copy login credentials")}>
+                                                    <AssetIconText size={14}>{copied === student.id ? "✔" : "⧉"}</AssetIconText>
                                                 </button>
                                                 {canEdit && (
-                                                    <button type="button" onClick={() => regenerateStudentCode(student.id)} className="rounded px-1.5 py-1 text-xs text-slate-400 hover:bg-slate-800" title={t("New code")}>
-                                                        🎲
+                                                    <button type="button" onClick={() => regenerateStudentCode(student.id)} className="rounded px-1.5 py-1 text-xs text-slate-400 hover:bg-slate-800" title={t("New username")}>
+                                                        <AssetIconText size={16}>🎲</AssetIconText>
                                                     </button>
                                                 )}
                                             </div>
