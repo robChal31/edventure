@@ -39,7 +39,7 @@ test("Tiled collision: invalid extents/scales and unsupported shapes never becom
     assert.equal(readTiledCollisionRectangles([{ name: "collision", objects: [rectangle({ rotation: 360 })] }]).length, 1);
 });
 
-for (const [path, count] of [["world/system_map.json", 5], ["farm/barn.json", 1], ["deep_forest/deep_forest.tmj", 2]] as const) {
+for (const [path, count] of [["world/system_map.json", 5], ["farm/barn.json", 3], ["deep_forest/deep_forest.tmj", 2]] as const) {
     test(`Tiled collision: preserve all ${count} authored rectangles in the latest ${path}`, () => {
         const raw = JSON.parse(readFileSync(`public/assets/images/levels/${path}`, "utf8"));
         const layers = raw.layers.filter((layer: { type: string }) => layer.type === "objectgroup");

@@ -70,7 +70,7 @@ void main() {
 }
 `;
 
-/** A cool Hub tint with soft, transparent cutouts around existing lamps. */
+/** A shared time-of-day tint with soft drifting shade and optional lamp cutouts. */
 export class OvercastAtmosphere {
     readonly #shade: Phaser.GameObjects.Shader;
     readonly #mapSize: [number, number];

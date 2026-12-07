@@ -7,6 +7,7 @@ import { addItem, EMPTY_INVENTORY, INVENTORY_UI_SHEET, isItemId, readInventoryIt
 import { collectItem, inventoryStore, sanitizeInventory } from "../src/lms/repositories/inventory-repository";
 import { BushLifecycle, BUSH_CHOPS } from "../src/game/game-objects/bush-lifecycle";
 import { BREEZE_CONFIG } from "../src/game/world/breeze-config";
+import { collectWheatBrushContacts } from "../src/game/world/crop-brush";
 import FormSelect from "../src/components/ui/form-select";
 
 const storage = new Map<string, string>();
@@ -75,6 +76,34 @@ test("vegetation: gusts are substantially more frequent but remain staggered and
     assert.ok(BREEZE_CONFIG.intervalMin > 1000); assert.ok(BREEZE_CONFIG.maxTargets <= 20); assert.ok(BREEZE_CONFIG.stagger > 0);
     const source = readFileSync("src/game/world/tree-breeze.ts", "utf8");
     assert.ok(source.includes("prefers-reduced-motion")); assert.ok(source.includes("instanceof Bush")); assert.ok(source.includes('"wheat-canopy"'));
+    assert.ok(source.includes("collectWheatBrushContacts")); assert.ok(source.includes("canopy.brush"));
+});
+
+test("wheat brush: moving feet push overlapping canopies apart without tile collision", () => {
+    const crops = [
+        { x: 0, y: 0, width: 16, height: 16 },
+        { x: 16, y: 0, width: 16, height: 16 },
+    ];
+    const feet = { x: 5, y: 3, width: 12, height: 8 };
+    const entering = collectWheatBrushContacts(feet, { x: 0, y: 100 }, crops, new Set());
+    assert.deepEqual(entering.entering.map(({ index, pushX, pushY }) => ({ index, pushX, pushY })), [
+        { index: 0, pushX: -1, pushY: 0 },
+        { index: 1, pushX: 1, pushY: 0 },
+    ], "plants on each side of a downward-moving player lean outward");
+    assert.equal(collectWheatBrushContacts(feet, { x: 0, y: 100 }, crops, entering.touching).entering.length, 0,
+        "standing in one tile does not restart the brush animation every frame");
+    assert.equal(collectWheatBrushContacts(feet, { x: 0, y: 0 }, crops, entering.touching).touching.size, 0,
+        "stopping clears the contact state");
+
+    const acrossCrops = [
+        { x: 0, y: 0, width: 16, height: 16 },
+        { x: 0, y: 16, width: 16, height: 16 },
+    ];
+    const across = collectWheatBrushContacts({ x: 3, y: 5, width: 8, height: 12 }, { x: 100, y: 0 }, acrossCrops, new Set());
+    assert.deepEqual(across.entering.map(({ pushX, pushY }) => ({ pushX, pushY })), [
+        { pushX: 0, pushY: -1 },
+        { pushX: 0, pushY: 1 },
+    ], "horizontal movement parts crops to either side of the path too");
 });
 
 test("clouds: maps without Tiled cloud data have no fallback generator or scene update", () => {

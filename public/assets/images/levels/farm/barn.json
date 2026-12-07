@@ -1834,6 +1834,30 @@
                  "width":107.5,
                  "x":442,
                  "y":146.5
+                },
+                {
+                 "height":32,
+                 "id":56,
+                 "name":"hay_stack_1",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":32,
+                 "x":448,
+                 "y":224
+                },
+                {
+                 "height":32,
+                 "id":57,
+                 "name":"hay_stack_2",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":32,
+                 "x":512,
+                 "y":240
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -1842,7 +1866,7 @@
          "y":0
         }],
  "nextlayerid":32,
- "nextobjectid":56,
+ "nextobjectid":58,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",

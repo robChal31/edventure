@@ -17,10 +17,10 @@ export const INITIAL_MINUTE_OF_DAY = 17 * 60;
 const MINUTES_PER_DAY = 24 * 60;
 
 // The cool Hub wash is retained in daylight; dawn and dusk add gentle color,
-// while night stays readable with faint warm lamps as the only local highlights.
+// while the slightly deeper night grade keeps faint warm lamps as the local highlights.
 const LIGHTING_KEYFRAMES: readonly Keyframe[] = [
-    { minuteOfDay: 0, ambientColor: 0x95a6c8, tintColor: 0x10203f, tintAlpha: 0.22, lampIntensity: 1 },
-    { minuteOfDay: 240, ambientColor: 0x8e9dbe, tintColor: 0x17294d, tintAlpha: 0.24, lampIntensity: 1 },
+    { minuteOfDay: 0, ambientColor: 0x8999bb, tintColor: 0x10203f, tintAlpha: 0.24, lampIntensity: 1 },
+    { minuteOfDay: 240, ambientColor: 0x8191b2, tintColor: 0x17294d, tintAlpha: 0.26, lampIntensity: 1 },
     { minuteOfDay: 330, ambientColor: 0xa6a9c1, tintColor: 0x534763, tintAlpha: 0.18, lampIntensity: 0.92 },
     { minuteOfDay: 390, ambientColor: 0xd7b9ac, tintColor: 0x9c625e, tintAlpha: 0.12, lampIntensity: 0.55 },
     { minuteOfDay: 450, ambientColor: 0xf0f4fb, tintColor: 0x71828d, tintAlpha: 0.055, lampIntensity: 0 },
@@ -28,8 +28,8 @@ const LIGHTING_KEYFRAMES: readonly Keyframe[] = [
     { minuteOfDay: 930, ambientColor: 0xf0f1ee, tintColor: 0x78848c, tintAlpha: 0.045, lampIntensity: 0 },
     { minuteOfDay: 990, ambientColor: 0xffddb5, tintColor: 0xb67352, tintAlpha: 0.085, lampIntensity: 0 },
     { minuteOfDay: 1080, ambientColor: 0xf6b67c, tintColor: 0x934f4d, tintAlpha: 0.16, lampIntensity: 0.45 },
-    { minuteOfDay: 1170, ambientColor: 0xbcc8df, tintColor: 0x1e3154, tintAlpha: 0.21, lampIntensity: 0.94 },
-    { minuteOfDay: 1260, ambientColor: 0x95a6c8, tintColor: 0x10203f, tintAlpha: 0.24, lampIntensity: 1 },
+    { minuteOfDay: 1170, ambientColor: 0xb4c0d8, tintColor: 0x1e3154, tintAlpha: 0.23, lampIntensity: 0.94 },
+    { minuteOfDay: 1260, ambientColor: 0x8999bb, tintColor: 0x10203f, tintAlpha: 0.25, lampIntensity: 1 },
 ];
 
 function smoothStep(value: number): number {

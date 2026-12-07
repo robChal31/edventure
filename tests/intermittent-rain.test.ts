@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { IntermittentRainCycle, RAIN_TIMING } from "../src/game/world/intermittent-rain-cycle";
 
-test("village rain: a dry interval is followed by a short shower, then a long clear break", () => {
+test("world rain: a dry interval is followed by a short shower, then a long clear break", () => {
     const weather = new IntermittentRainCycle(() => 0);
     assert.equal(weather.raining, false);
     assert.equal(weather.advance(RAIN_TIMING.firstShowerMs[0] - 1), false);
@@ -13,7 +13,7 @@ test("village rain: a dry interval is followed by a short shower, then a long cl
     assert.equal(weather.advance(1), true, "showers return only after another clear interval");
 });
 
-test("village rain: invalid deltas do not change state and long frames catch up across weather phases", () => {
+test("world rain: invalid deltas do not change state and long frames catch up across weather phases", () => {
     const weather = new IntermittentRainCycle(() => 0);
     assert.equal(weather.advance(Number.NaN), false);
     assert.equal(weather.advance(-10), false);
@@ -23,7 +23,7 @@ test("village rain: invalid deltas do not change state and long frames catch up 
     ), true);
 });
 
-test("village weather: shower timing stays occasional with readable rain durations", () => {
+test("world weather: shower timing stays occasional with readable rain durations", () => {
     const [firstMin, firstMax] = RAIN_TIMING.firstShowerMs;
     const [rainMin, rainMax] = RAIN_TIMING.showerMs;
     const [clearMin, clearMax] = RAIN_TIMING.clearMs;

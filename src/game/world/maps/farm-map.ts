@@ -23,6 +23,7 @@ export const FARM_MAP: WorldMapDefinition = {
         { name: "wheat", assetKey: ASSET_KEYS.WHEAT },
         { name: "bushes", assetKey: ASSET_KEYS.BUSHES },
     ],
+    // Hay art stays on its tile layer; one hidden collision rectangle per pile lives in Tiled.
     layers: { ground: "ground_grass", water: "water" },
     // Inside the fence, immediately above the crop field.
     spawn: { x: 264, y: 88, facing: "down" },

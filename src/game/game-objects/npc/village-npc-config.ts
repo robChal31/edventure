@@ -3,10 +3,27 @@ import { ASSET_KEYS, VILLAGE_NPC_ANIMATION_KEYS as ANIM } from "@/game/common/as
 import type { Position } from "@/game/common/types";
 import type { WanderingNpcConfig } from "./wandering-npc";
 
+function buildingFronts(map: Phaser.Tilemaps.Tilemap, layerName: string): Position[] {
+    return (map.getObjectLayer(layerName)?.objects ?? []).flatMap((object) => {
+        if (object.visible === false || typeof object.x !== "number" || typeof object.y !== "number") return [];
+        return [{ x: object.x + (object.width ?? 0) / 2, y: object.y }];
+    });
+}
+
 function buildingFront(map: Phaser.Tilemaps.Tilemap, layerName: string): Position | null {
-    const object = map.getObjectLayer(layerName)?.objects.find((candidate) => candidate.visible !== false);
-    if (!object || typeof object.x !== "number" || typeof object.y !== "number") return null;
-    return { x: object.x + (object.width ?? 0) / 2, y: object.y };
+    return buildingFronts(map, layerName)[0] ?? null;
+}
+
+function houseFrontNearBlacksmith(map: Phaser.Tilemaps.Tilemap, blacksmith: Position | null): Position | null {
+    const houses = ["house", "house1", "house2"].flatMap((layerName) => buildingFronts(map, layerName));
+    if (!houses.length) return null;
+    if (!blacksmith) return houses[0];
+    return houses.reduce((nearest, candidate) =>
+        Math.hypot(candidate.x - blacksmith.x, candidate.y - blacksmith.y) <
+        Math.hypot(nearest.x - blacksmith.x, nearest.y - blacksmith.y)
+            ? candidate
+            : nearest
+    );
 }
 
 function offset(anchor: Position, x: number, y: number): Position {
@@ -41,7 +58,8 @@ export function createJoshVillageNpcConfig(school: Position): WanderingNpcConfig
         },
         speed: 23,
         mirrorLeft: true,
-        initialPauseMs: 1_100,
+        initialPauseMs: 6_000,
+        waypointPauseMs: [10_000, 12_000, 10_000, 14_000],
     };
 }
 
@@ -49,6 +67,8 @@ export function createJoshVillageNpcConfig(school: Position): WanderingNpcConfig
 export function createVillageNpcConfigs(map: Phaser.Tilemaps.Tilemap): WanderingNpcConfig[] {
     const school = buildingFront(map, "school");
     const blacksmithHouse = buildingFront(map, "blacksmith_house") ?? buildingFront(map, "blacksmith2");
+    const manuHouseFront = houseFrontNearBlacksmith(map, blacksmithHouse);
+    const manuPost = manuHouseFront ?? (school ? offset(school, 48, 46) : null);
     const residents: WanderingNpcConfig[] = [];
 
     // Prefer Alaric's authored shop-front post; fall back to the school plaza
@@ -91,78 +111,77 @@ export function createVillageNpcConfigs(map: Phaser.Tilemaps.Tilemap): Wandering
                 },
             },
             speed: 24,
-            initialPauseMs: 5_500,
-            waypointPauseMs: [7_500, 9_000, 8_000, 10_000, 8_500],
+            initialPauseMs: 8_000,
+            waypointPauseMs: [10_000, 14_000, 12_000, 16_000, 11_000],
         });
     }
 
     if (school) {
-        residents.push(
-            {
-                name: "Alex",
-                assetKey: ASSET_KEYS.ALEX_IDLE,
-                position: offset(school, -48, 32),
-                // Alex takes a relaxed four-point stroll along the left path:
-                // two longer sides with a short turn at each end.
-                route: [
-                    offset(school, -18, 32),
-                    offset(school, -18, 46),
-                    offset(school, -48, 46),
-                    offset(school, -48, 32),
-                ],
-                animations: {
-                    idle: {
-                        down: ANIM.ALEX.IDLE_DOWN,
-                        up: ANIM.ALEX.IDLE_UP,
-                        right: ANIM.ALEX.IDLE_SIDE,
-                        left: ANIM.ALEX.IDLE_SIDE,
-                    },
-                    walk: {
-                        down: ANIM.ALEX.WALK_DOWN,
-                        up: ANIM.ALEX.WALK_UP,
-                        right: ANIM.ALEX.WALK_SIDE,
-                        left: ANIM.ALEX.WALK_SIDE,
-                    },
+        residents.push({
+            name: "Alex",
+            assetKey: ASSET_KEYS.ALEX_IDLE,
+            position: offset(school, -48, 32),
+            // Alex takes a relaxed four-point stroll along the left path:
+            // two longer sides with a short turn at each end.
+            route: [
+                offset(school, -18, 32),
+                offset(school, -18, 46),
+                offset(school, -48, 46),
+                offset(school, -48, 32),
+            ],
+            animations: {
+                idle: {
+                    down: ANIM.ALEX.IDLE_DOWN,
+                    up: ANIM.ALEX.IDLE_UP,
+                    right: ANIM.ALEX.IDLE_SIDE,
+                    left: ANIM.ALEX.IDLE_SIDE,
                 },
-                speed: 22,
-                mirrorLeft: true,
-                initialPauseMs: 5_000,
-                waypointPauseMs: [7_000, 9_000, 6_000, 10_000],
-            },
-            {
-                name: "Manu",
-                assetKey: ASSET_KEYS.MANU_IDLE,
-                position: offset(school, 48, 46),
-                // Manu follows a distinct stepped route on the right, turning
-                // toward the entrance before heading back along the path.
-                route: [
-                    offset(school, 18, 46),
-                    offset(school, 18, 30),
-                    offset(school, 34, 30),
-                    offset(school, 34, 38),
-                    offset(school, 48, 38),
-                    offset(school, 48, 46),
-                ],
-                animations: {
-                    idle: {
-                        down: ANIM.MANU.IDLE_DOWN,
-                        up: ANIM.MANU.IDLE_UP,
-                        right: ANIM.MANU.IDLE_SIDE,
-                        left: ANIM.MANU.IDLE_SIDE,
-                    },
-                    walk: {
-                        down: ANIM.MANU.WALK_DOWN,
-                        up: ANIM.MANU.WALK_UP,
-                        right: ANIM.MANU.WALK_SIDE,
-                        left: ANIM.MANU.WALK_SIDE,
-                    },
+                walk: {
+                    down: ANIM.ALEX.WALK_DOWN,
+                    up: ANIM.ALEX.WALK_UP,
+                    right: ANIM.ALEX.WALK_SIDE,
+                    left: ANIM.ALEX.WALK_SIDE,
                 },
-                speed: 19,
-                mirrorLeft: true,
-                initialPauseMs: 8_000,
-                waypointPauseMs: [10_000, 6_500, 8_500, 7_000, 10_500, 12_000],
             },
-        );
+            speed: 22,
+            mirrorLeft: true,
+            initialPauseMs: 7_000,
+            waypointPauseMs: [10_000, 14_000, 11_000, 15_000],
+        });
+    }
+
+    if (manuPost) {
+        residents.push({
+            name: "Manu",
+            assetKey: ASSET_KEYS.MANU_IDLE,
+            position: manuPost,
+            // Manu idles and strolls on the frontage of the house nearest the blacksmith.
+            route: [
+                offset(manuPost, 10, 0),
+                offset(manuPost, 10, 12),
+                offset(manuPost, -22, 12),
+                offset(manuPost, -22, 0),
+                manuPost,
+            ],
+            animations: {
+                idle: {
+                    down: ANIM.MANU.IDLE_DOWN,
+                    up: ANIM.MANU.IDLE_UP,
+                    right: ANIM.MANU.IDLE_SIDE,
+                    left: ANIM.MANU.IDLE_SIDE,
+                },
+                walk: {
+                    down: ANIM.MANU.WALK_DOWN,
+                    up: ANIM.MANU.WALK_UP,
+                    right: ANIM.MANU.WALK_SIDE,
+                    left: ANIM.MANU.WALK_SIDE,
+                },
+            },
+            speed: 19,
+            mirrorLeft: true,
+            initialPauseMs: 9_000,
+            waypointPauseMs: [14_000, 10_000, 12_000, 16_000, 14_000],
+        });
     }
 
     return residents;

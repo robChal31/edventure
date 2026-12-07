@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import type Phaser from "phaser";
 import { ASSET_KEYS, VILLAGE_NPC_ANIMATION_KEYS as ANIM } from "../src/game/common/assets";
 import { createJoshVillageNpcConfig, createVillageNpcConfigs } from "../src/game/game-objects/npc/village-npc-config";
+import type { WanderingNpcConfig } from "../src/game/game-objects/npc/wandering-npc";
 import { VILLAGE_MAP } from "../src/game/world/maps/village-map";
 
 type ManifestFile = {
@@ -14,6 +15,19 @@ type ManifestFile = {
 };
 
 type AsepriteTag = { name: string; from: number; to: number };
+
+function assertIdleDominatesMovement(npc: WanderingNpcConfig, minimumPauseMs: number): void {
+    const pauses = npc.waypointPauseMs ?? [];
+    assert.equal(pauses.length, npc.route.length, `${npc.name} idles at every route waypoint`);
+    const speed = npc.speed ?? 28;
+    for (let index = 0; index < npc.route.length; index += 1) {
+        const from = npc.route[index];
+        const to = npc.route[(index + 1) % npc.route.length];
+        const travelMs = Math.hypot(to.x - from.x, to.y - from.y) / speed * 1_000;
+        assert.ok(pauses[index] >= minimumPauseMs, `${npc.name} has a long idle at waypoint ${index}`);
+        assert.ok(pauses[index] >= travelMs * 2, `${npc.name} rests longer than twice the next walk`);
+    }
+}
 
 function manifestFiles(): Array<ManifestFile & { path: string }> {
     const groups = JSON.parse(readFileSync("public/assets/data/assets.json", "utf8")) as Array<{ path: string; files: ManifestFile[] }>;
@@ -72,10 +86,10 @@ test("village: player spawns centered immediately outside the school in the auth
     const school = map.layers.find((layer: { name: string }) => layer.name === "school").objects[0];
     assert.ok(Math.abs(VILLAGE_MAP.spawn!.x - (school.x + school.width / 2)) < 0.1);
     assert.ok(Math.abs(VILLAGE_MAP.spawn!.y - school.y) < 0.1);
-    assert.equal(VILLAGE_MAP.spawn!.facing, "up");
+    assert.equal(VILLAGE_MAP.spawn!.facing, "down");
 });
 
-test("village NPCs: Alaric patrols by his original shop while Alex and Manu keep distinct school routines", () => {
+test("village NPCs: Alaric patrols the blacksmith while Manu spawns at the nearby house", () => {
     const map = JSON.parse(readFileSync("public/assets/images/levels/world/system_map.json", "utf8"));
     const layers = new Map(map.layers.filter((layer: { type: string }) => layer.type === "objectgroup").map((layer: { name: string; objects: unknown[] }) => [layer.name, layer]));
     const fakeTilemap = { getObjectLayer: (name: string) => layers.get(name) } as unknown as Phaser.Tilemaps.Tilemap;
@@ -87,21 +101,25 @@ test("village NPCs: Alaric patrols by his original shop while Alex and Manu keep
     assert.ok(Math.abs(configs[0].position.y - house.y) < 0.1);
     assert.equal(configs[0].assetKey, ASSET_KEYS.BLACKSMITH_IDLE);
     assert.equal(configs[0].animations.walk.down, ANIM.BLACKSMITH.WALK_DOWN);
-    assert.equal(configs[0].waypointPauseMs?.length, configs[0].route.length);
-    assert.ok((configs[0].initialPauseMs ?? 0) >= 5_000);
-    assert.ok(configs[0].waypointPauseMs?.every((pause) => pause >= 7_000));
+    assert.ok((configs[0].initialPauseMs ?? 0) >= 8_000);
+    assertIdleDominatesMovement(configs[0], 10_000);
 
     const school = map.layers.find((layer: { name: string }) => layer.name === "school").objects[0];
     const centerX = school.x + school.width / 2;
     const dormantJosh = createJoshVillageNpcConfig({ x: centerX, y: school.y });
     assert.equal(dormantJosh.name, "Josh");
     assert.equal(dormantJosh.assetKey, ASSET_KEYS.JOSH_IDLE);
+    assertIdleDominatesMovement(dormantJosh, 10_000);
+    assert.ok((dormantJosh.initialPauseMs ?? 0) >= 6_000);
     assert.equal(configs.some((npc) => npc.name === dormantJosh.name), false);
-    assert.ok(Math.abs(configs[1].position.x - (centerX - 48)) < 0.1);
-    assert.ok(Math.abs(configs[2].position.x - (centerX + 48)) < 0.1);
-    assert.ok(configs[1].position.y > school.y && configs[2].position.y > school.y);
+    const nearbyHouse = map.layers.find((layer: { name: string }) => layer.name === "house1").objects[0];
+    assert.ok(Math.abs(configs[1].position.x - (centerX - 48)) < 0.1, "Alex stays by the school");
+    assert.ok(Math.abs(configs[2].position.x - (nearbyHouse.x + nearbyHouse.width / 2)) < 0.1);
+    assert.ok(Math.abs(configs[2].position.y - nearbyHouse.y) < 0.1, "Manu stands in front of the house nearest the blacksmith");
+    assert.ok(configs[1].position.y > school.y);
     for (const npc of configs) {
         assert.ok(npc.route.length >= 4);
+        assertIdleDominatesMovement(npc, 10_000);
         for (let index = 1; index < npc.route.length; index += 1) {
             const before = npc.route[index - 1];
             const after = npc.route[index];
@@ -120,13 +138,13 @@ test("village NPCs: Alaric patrols by his original shop while Alex and Manu keep
     assert.equal(alex.waypointPauseMs?.length, alex.route.length);
     assert.equal(manu.waypointPauseMs?.length, manu.route.length);
     assert.notDeepEqual(alex.waypointPauseMs, manu.waypointPauseMs);
-    assert.ok((alex.initialPauseMs ?? 0) >= 4_000);
-    assert.ok((manu.initialPauseMs ?? 0) >= 6_500);
-    assert.ok(alex.waypointPauseMs?.every((pause) => pause >= 4_500));
-    assert.ok(manu.waypointPauseMs?.every((pause) => pause >= 5_000));
+    assert.ok((alex.initialPauseMs ?? 0) >= 7_000);
+    assert.ok((manu.initialPauseMs ?? 0) >= 9_000);
+    assertIdleDominatesMovement(alex, 10_000);
+    assertIdleDominatesMovement(manu, 10_000);
 });
 
-test("village NPCs: Alaric patrols the authored Hub blacksmith with a safe route", () => {
+test("village NPCs: Alaric and Manu patrol the blacksmith and neighboring house frontages safely", () => {
     const map = JSON.parse(readFileSync("public/assets/images/levels/world/hub.json", "utf8"));
     const layers = new Map<string, { name: string; objects: unknown[] }>(map.layers
         .filter((layer: { type: string }) => layer.type === "objectgroup")
@@ -142,6 +160,7 @@ test("village NPCs: Alaric patrols the authored Hub blacksmith with a safe route
     assert.deepEqual(configs.map((npc) => npc.name), ["Alaric", "Alex", "Manu"]);
 
     const school = map.layers.find((layer: { name: string }) => layer.name === "school").objects[0];
+    const nearbyHouse = layers.get("house")!.objects[0] as { x: number; y: number; width: number };
     const blacksmith = layers.get("blacksmith_house")!.objects[0] as { x: number; y: number; width: number };
     const centerX = school.x + school.width / 2;
     const alaric = configs[0];
@@ -149,16 +168,17 @@ test("village NPCs: Alaric patrols the authored Hub blacksmith with a safe route
     assert.ok(Math.abs(alaric.position.x - (blacksmith.x + blacksmith.width / 2)) < 0.1);
     assert.ok(Math.abs(alaric.position.y - blacksmith.y) < 0.1);
     assert.equal(alaric.route.length, 5);
-    assert.equal(alaric.waypointPauseMs?.length, alaric.route.length);
-    assert.ok((alaric.initialPauseMs ?? 0) >= 5_000);
-    assert.ok(alaric.waypointPauseMs?.every((pause) => pause >= 7_000));
+    assert.ok((alaric.initialPauseMs ?? 0) >= 8_000);
+    assertIdleDominatesMovement(alaric, 10_000);
 
     const [alex, manu] = configs.slice(1);
     assert.ok(Math.abs(alex.position.x - (centerX - 48)) < 0.1);
-    assert.ok(Math.abs(manu.position.x - (centerX + 48)) < 0.1);
-    assert.ok(alex.position.y > school.y && manu.position.y > school.y);
+    assert.ok(Math.abs(manu.position.x - (nearbyHouse.x + nearbyHouse.width / 2)) < 0.1);
+    assert.ok(Math.abs(manu.position.y - nearbyHouse.y) < 0.1);
+    assert.ok(alex.position.y > school.y);
     const solidLayers = ["water", "summer_cliff"].map((name) => map.layers.find((layer: { name: string }) => layer.name === name));
     for (const npc of configs) {
+        assertIdleDominatesMovement(npc, 10_000);
         for (const waypoint of [npc.position, ...npc.route]) {
             const column = Math.floor(waypoint.x / map.tilewidth);
             const row = Math.floor(waypoint.y / map.tileheight);
@@ -179,6 +199,8 @@ test("village NPCs: Alaric patrols the authored Hub blacksmith with a safe route
     const dormantJosh = createJoshVillageNpcConfig({ x: centerX, y: school.y });
     assert.equal(dormantJosh.name, "Josh");
     assert.equal(dormantJosh.assetKey, ASSET_KEYS.JOSH_IDLE);
+    assertIdleDominatesMovement(dormantJosh, 10_000);
+    assert.ok((dormantJosh.initialPauseMs ?? 0) >= 6_000);
     assert.equal(configs.some((npc) => npc.name === dormantJosh.name), false);
 });
 

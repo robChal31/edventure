@@ -31,8 +31,7 @@ import type { CricketChaseState } from "@/game/activities/catching-bugs/cricket-
 import InventoryPanel from "./inventory-panel";
 import type { InventoryItems } from "@/game/inventory/inventory";
 import { EQUIPMENT, defaultEquipment, type EquipmentId, type EquipmentState } from "@/game/equipment/equipment";
-import HubClock from "./hub-clock";
-import { HUB_MAP_ID } from "@/game/world/maps/map-registry";
+import WorldClock from "./world-clock";
 
 export type HubControls = {
     ready: boolean;
@@ -70,7 +69,7 @@ export default function GameScreen({ initialQuiz, playerName, renderHub, badge, 
     const [music, setMusic] = useState<MusicState>({ available: false, enabled: true, playing: false });
     const [footstepsEnabled, setFootstepsEnabled] = useState(true);
     const [mapId, setMapId] = useState<MapId | null>(null);
-    const [hubClock, setHubClock] = useState<Extract<GameEvent, { type: "hub:clock" }> | null>(null);
+    const [worldClock, setWorldClock] = useState<Extract<GameEvent, { type: "world:clock" }> | null>(null);
     const [activityId, setActivityId] = useState<ActivityId | null>(null);
     const [travelling, setTravelling] = useState(false);
     const [phase, setPhase] = useState<ActivityPhase>("idle");
@@ -166,11 +165,10 @@ export default function GameScreen({ initialQuiz, playerName, renderHub, badge, 
             case "fishing:reel": setReel(event.state); break;
             case "serenade:rhythm": setRhythm(event.state); break;
             case "cricket:chase": setChase(event.state); break;
-            case "hub:clock": setHubClock(event); break;
+            case "world:clock": setWorldClock(event); break;
             case "game:ready": setReady(true); break;
             case "map:loaded": {
                 resetActivityUi(); setMapId(event.mapId); setActivityId(event.activityId); setTravelling(false); setLeaveAction(null);
-                if (event.mapId !== HUB_MAP_ID) setHubClock(null);
                 if (event.activityId) {
                     if (!run.current && live.current.initialQuiz) run.current = { id: createId("run"), startedAt: new Date().toISOString(), quiz: live.current.initialQuiz, resumed: false };
                     completed.current = false;
@@ -326,7 +324,7 @@ export default function GameScreen({ initialQuiz, playerName, renderHub, badge, 
 
     return <div className="relative h-full w-full overflow-hidden bg-[#edf9fb]">
         <PhaserGame options={gameOptions} onReady={handleReady} />
-        {isHub && !travelling && hubClock && <HubClock minutesOfDay={hubClock.minutesOfDay} />}
+        {mapId && !travelling && worldClock && <WorldClock minutesOfDay={worldClock.minutesOfDay} />}
         {!mapId && <div className="absolute inset-0"><WorldLoading progress={loading} /></div>}
         {ribbon && <div className="pointer-events-auto absolute left-1/2 top-2 z-10 -translate-x-1/2 rounded-md bg-violet-600/90 px-3 py-1 font-pixel text-[9px] text-white shadow">{t(ribbon)}</div>}
         {isHub && !travelling && !resumeCandidate && renderHub && <HubOverlay renderHub={renderHub} controls={hubControls} />}

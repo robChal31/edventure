@@ -75,8 +75,8 @@ export type GameEvent =
     | { type: "fishing:reel"; state: FishingReelState | null }
     | { type: "serenade:rhythm"; state: SerenadeRhythmState | null }
     | { type: "cricket:chase"; state: CricketChaseState | null }
-    /** Display clock for the Hub's continuously advancing in-game day. */
-    | { type: "hub:clock"; minutesOfDay: number; phase: DayPhase }
+    /** Display clock for the continuously advancing in-game day, shared across map travel. */
+    | { type: "world:clock"; minutesOfDay: number; phase: DayPhase }
     /** A map finished loading (first boot or after travelling). */
     | {
           type: "map:loaded";

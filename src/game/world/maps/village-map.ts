@@ -65,7 +65,7 @@ export const VILLAGE_MAP: WorldMapDefinition = {
         collision: ["summer_cliff"],
     },
     // The school tile object's y-coordinate is its front edge in Tiled.
-    spawn: { x: 905, y: 189, facing: "up" },
+    spawn: { x: 905, y: 189, facing: "down" },
     objectLayers: [
         "school",
         "water_fountain",

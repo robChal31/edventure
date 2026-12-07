@@ -4,6 +4,7 @@ import { Bush } from "../game-objects/bush";
 import { ASSET_KEYS } from "../common/assets";
 import { WORLD_CONFIG } from "../config/world-config";
 import { BREEZE_CONFIG } from "./breeze-config";
+import { collectWheatBrushContacts, type CropBrushRect } from "./crop-brush";
 import type { WorldObject } from "./world-object";
 import type { WorldMap } from "./world-map";
 
@@ -35,8 +36,19 @@ class PinnedCanopy implements BreezeTarget {
     }
     breeze(): void {
         if (!this.active || this.#gust) return;
-        this.#gust = this.scene.tweens.add({ targets: this.#canopy, x: this.image.x + 1, duration: this.wheat ? 260 : 380,
-            ease: "Sine.inOut", yoyo: true, repeat: 1, onComplete: () => { this.#gust = undefined; } });
+        this.#moveCanopy(1, 0, this.wheat ? 260 : 380, 1);
+    }
+    brush(pushX: number, pushY: number): void {
+        if (!this.active || !this.wheat) return;
+        const strength = 2;
+        this.#moveCanopy(Math.round(pushX * strength), Math.round(pushY * strength), 95, 0);
+    }
+    #moveCanopy(offsetX: number, offsetY: number, duration: number, repeat: number): void {
+        this.#gust?.remove();
+        this.#canopy.setPosition(this.image.x, this.image.y);
+        this.#gust = this.scene.tweens.add({ targets: this.#canopy, x: this.image.x + offsetX, y: this.image.y + offsetY,
+            duration, ease: "Sine.out", yoyo: true, repeat,
+            onComplete: () => { this.#canopy.setPosition(this.image.x, this.image.y); this.#gust = undefined; } });
     }
     destroy(): void {
         this.#gust?.remove(); this.#canopy.destroy();
@@ -50,7 +62,8 @@ export class TreeBreeze {
     #pending = new Set<Phaser.Time.TimerEvent>();
     #targets: BreezeTarget[] = [];
     #canopies: PinnedCanopy[] = [];
-    #wheat: { image: Phaser.GameObjects.Image; tile: Phaser.Tilemaps.Tile; alpha: number }[] = [];
+    #wheat: (CropBrushRect & { image: Phaser.GameObjects.Image; tile: Phaser.Tilemaps.Tile; alpha: number; canopy: PinnedCanopy })[] = [];
+    #touchingWheat = new Map<Phaser.Physics.Arcade.Body, Set<number>>();
     #reducedMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     constructor(private scene: Phaser.Scene, objects: readonly WorldObject[], map?: WorldMap) {
         this.#nextGust = scene.time.now + Phaser.Math.Between(BREEZE_CONFIG.firstMin, BREEZE_CONFIG.firstMax);
@@ -73,21 +86,29 @@ export class TreeBreeze {
                 const local = tile.index - tileset.firstgid;
                 if (!texture.has(frame)) texture.add(frame, 0, (local % tileset.columns) * tileset.tileWidth,
                     Math.floor(local / tileset.columns) * tileset.tileHeight, tileset.tileWidth, tileset.tileHeight);
-                const image = scene.add.image(layer.x + tile.pixelX * layer.scaleX, layer.y + (tile.pixelY + tile.height) * layer.scaleY, ASSET_KEYS.WHEAT, frame)
-                    .setOrigin(0, 1).setScale(layer.scaleX, layer.scaleY).setDepth(layer.depth).setAlpha(tile.alpha * layer.alpha).setName("wheat-roots");
+                const x = layer.x + tile.pixelX * layer.scaleX;
+                const y = layer.y + tile.pixelY * layer.scaleY;
+                const width = tile.width * layer.scaleX;
+                const height = tile.height * layer.scaleY;
+                const alpha = tile.alpha;
+                const image = scene.add.image(x, y + height, ASSET_KEYS.WHEAT, frame)
+                    .setOrigin(0, 1).setScale(layer.scaleX, layer.scaleY).setDepth(Math.max(layer.depth, y + height))
+                    .setAlpha(alpha * layer.alpha).setName("wheat-roots");
                 image.setFlip(tile.flipX, tile.flipY);
-                this.#wheat.push({ image, tile, alpha: tile.alpha });
                 tile.alpha = 0;
-                this.#addCanopy(image, true);
+                const canopy = this.#addCanopy(image, true);
+                this.#wheat.push({ image, tile, alpha, canopy, x, y, width, height });
             });
         });
     }
-    #addCanopy(image: Phaser.GameObjects.Image, wheat = false): void {
+    #addCanopy(image: Phaser.GameObjects.Image, wheat = false): PinnedCanopy {
         const canopy = new PinnedCanopy(this.scene, image, wheat);
         this.#canopies.push(canopy); this.#targets.push(canopy);
+        return canopy;
     }
-    update(time: number): void {
+    update(time: number, movingBodies: readonly (Phaser.Physics.Arcade.Body | null | undefined)[] = []): void {
         this.#canopies.forEach((canopy) => canopy.sync());
+        if (!this.#reducedMotion) this.#updateWheatBrush(movingBodies);
         if (this.#reducedMotion || time < this.#nextGust) return;
         this.#nextGust = time + Phaser.Math.Between(BREEZE_CONFIG.intervalMin, BREEZE_CONFIG.intervalMax);
         const view = this.scene.cameras.main.worldView;
@@ -104,9 +125,29 @@ export class TreeBreeze {
                 this.#pending.add(timer);
             });
     }
+    #updateWheatBrush(movingBodies: readonly (Phaser.Physics.Arcade.Body | null | undefined)[]): void {
+        if (!this.#wheat.length) return;
+        const activeBodies = new Set<Phaser.Physics.Arcade.Body>();
+        movingBodies.forEach((body) => {
+            if (!body?.enable) return;
+            activeBodies.add(body);
+            const contacts = collectWheatBrushContacts(
+                { x: body.x, y: body.y, width: body.width, height: body.height },
+                body.velocity,
+                this.#wheat,
+                this.#touchingWheat.get(body) ?? new Set(),
+            );
+            contacts.entering.forEach(({ index, pushX, pushY }) => this.#wheat[index]?.canopy.brush(pushX, pushY));
+            this.#touchingWheat.set(body, contacts.touching);
+        });
+        this.#touchingWheat.forEach((_touching, body) => {
+            if (!activeBodies.has(body)) this.#touchingWheat.delete(body);
+        });
+    }
     destroy(): void {
         this.#pending.forEach((timer) => timer.remove()); this.#pending.clear();
         this.#canopies.forEach((canopy) => canopy.destroy()); this.#canopies = []; this.#targets = [];
         this.#wheat.forEach(({ image, tile, alpha }) => { image.destroy(); tile.alpha = alpha; }); this.#wheat = [];
+        this.#touchingWheat.clear();
     }
 }

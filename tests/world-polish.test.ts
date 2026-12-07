@@ -208,13 +208,12 @@ test("Hub: export the authored map and wire every tile/object layer and tileset 
     };
     const hubBytes = readFileSync("public/assets/images/levels/world/hub.json");
     const sourceBytes = readFileSync("public/assets/images/levels/world/hub.tmj");
-    const exportText = hubBytes.toString("utf8").replace(/[ \t]+$/gm, "");
-    const authoredText = sourceBytes.toString("utf8").replace(/[ \t]+$/gm, "");
-    assert.ok(exportText === authoredText, "runtime hub.json exports authored hub.tmj data (ignoring trailing whitespace)");
     const hub = JSON.parse(hubBytes.toString("utf8")) as {
         width: number; height: number; tilewidth: number; tileheight: number;
         nextlayerid: number; nextobjectid: number; tilesets: Tileset[]; layers: MapLayer[];
     };
+    const authored = JSON.parse(sourceBytes.toString("utf8")) as typeof hub;
+    assert.deepEqual(hub, authored, "runtime hub.json exports the authored hub.tmj map data");
     const pack = JSON.parse(readFileSync("public/assets/data/assets.json", "utf8")) as {
         path: string; files: AssetFile[];
     }[];
